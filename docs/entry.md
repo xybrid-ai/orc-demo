@@ -1,5 +1,7 @@
 # Entering the camp
 
+> The night watch uses three choices after admission and a business-specific send-off. The walk and end card below still apply. See [Night watch](night-watch.md) for the default encounter. The earlier dialogue examples below describe the legacy scenario.
+
 Once Trola admits the player, by passage or by friendship, the gate opens and the conversation goes on. The
 encounter now finishes when the player chooses to go in. They can say "Go in" or "Enter camp", or click the small
 **Enter camp** button. Trola then gives a short send-off, the camera walks around him and through the gate, the

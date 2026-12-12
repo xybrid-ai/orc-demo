@@ -456,7 +456,9 @@ public sealed class ExperienceDirector : MonoBehaviour
     {
         if (card == null) BuildCard();
         cardHeading.text = title;
-        cardLine.text = line;
+        // The night watch supplies the actual outcome, including a gate closed again after admission.
+        var detail = Controller?.Prompt.EndDetail;
+        cardLine.text = string.IsNullOrWhiteSpace(detail) ? line : detail;
         cardGroup.alpha = 0;
         card.SetActive(true);
     }

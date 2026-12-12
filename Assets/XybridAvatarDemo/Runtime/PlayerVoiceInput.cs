@@ -32,8 +32,11 @@ public sealed class PlayerVoiceInput : MonoBehaviour
 
     private GatekeeperController controller;
     private GatekeeperView view;
+    private GatekeeperDecisionService decisions;
     private Xybrid.Model model;
     private AudioClip mic;
+    private bool microphonePresent, microphoneFailed;
+    private float nextDeviceCheck;
     private int micRate, pressPosition;
     private float pressedAt, flashUntil;
     private bool holding;
@@ -52,7 +55,7 @@ public sealed class PlayerVoiceInput : MonoBehaviour
     private int inputVersion;
     private bool captureActive, delivering;
     private Task<string> transcription;
-    // d1 /choose is skipped for 5 s after a failure, 30 s after a 404 (a server from before /choose); keywords meanwhile.
+    // d1 /choose is skipped for 5 s after a failure, 30 s after a 404. Night watch shows buttons during recovery.
     private float choiceRetryAt;
     private string choiceProblem = "";
     private GatekeeperStory.Document story;
@@ -115,8 +118,32 @@ public sealed class PlayerVoiceInput : MonoBehaviour
     }
 
     // Hint visibility and Vesper's advice never determine which answers are accepted.
+    private GatekeeperDecisionService Decisions
+    {
+        get
+        {
+            if (decisions == null && controller != null) decisions = controller.GetComponent<GatekeeperDecisionService>();
+            return decisions;
+        }
+    }
+    private bool NightServiceReady => Time.unscaledTime >= choiceRetryAt && Decisions != null
+        && decisions.isActiveAndEnabled && decisions.NightWatchAvailable;
+    public bool NightSpeechAvailable
+    {
+        get
+        {
+            if (!isActiveAndEnabled || model == null || !NightServiceReady || microphoneFailed) return false;
+            if (Time.unscaledTime >= nextDeviceCheck)
+            {
+                microphonePresent = Microphone.devices.Length > 0;
+                nextDeviceCheck = Time.unscaledTime + 2;
+            }
+            return microphonePresent;
+        }
+    }
     private bool Wanted => controller != null && (controller.AcceptsText || controller.CanSubmitText || ButtonsListen);
-    private bool ButtonsListen => !answering && controller.AcceptsChoice && !controller.IsSuspended && Checkpoint(out _) != null;
+    private bool ButtonsListen => !answering && controller.AcceptsChoice && !controller.IsSuspended
+        && (string.IsNullOrEmpty(controller.Prompt.NightNode) ? Checkpoint(out _) != null : NightServiceReady);
 
     private void Update()
     {
@@ -130,7 +157,8 @@ public sealed class PlayerVoiceInput : MonoBehaviour
         if (State == Status.Ready && key && !holding && keyboard.leftAltKey.wasPressedThisFrame)
         {
             if (Wanted) BeginListening();
-            else Flash(answering ? "One answer at a time" : "Nothing to answer yet");
+            else Flash(answering ? "One answer at a time" : controller.AcceptsChoice && !string.IsNullOrEmpty(controller.Prompt.NightNode)
+                ? "Use a button · spoken answers need d1" : "Nothing to answer yet");
         }
         else if (holding && (!key || Time.unscaledTime - pressedAt > maxSeconds)) StartCoroutine(EndListening());
         if (autoSendText != null) AutoSend();
@@ -140,13 +168,14 @@ public sealed class PlayerVoiceInput : MonoBehaviour
     private bool EnsureMicrophone()
     {
         if (mic != null && Microphone.IsRecording(null)) return true;
-        if (Microphone.devices.Length == 0) { Flash("No microphone"); return false; }
+        if (Microphone.devices.Length == 0) { microphonePresent = false; Flash("No microphone"); return false; }
         Microphone.GetDeviceCaps(null, out int min, out int max);
         // 16 kHz when the device offers it, so nothing needs resampling; otherwise its best rate, filtered down.
         micRate = min == 0 && max == 0 || min <= PlayerSpeechAudio.Rate && PlayerSpeechAudio.Rate <= max ? PlayerSpeechAudio.Rate : max;
         // Kept open while the session lasts: a ring of ten seconds gives each press its pre-roll.
         mic = Microphone.Start(null, true, 10, micRate);
-        if (mic == null) { Flash("Microphone blocked"); return false; }
+        microphoneFailed = mic == null;
+        if (microphoneFailed) { Flash("Microphone blocked"); return false; }
         return true;
     }
 
@@ -173,8 +202,8 @@ public sealed class PlayerVoiceInput : MonoBehaviour
     // The buttons on screen and the story turn: a round of the hub shows the same labels again on a later turn.
     private string Signature()
     {
-        var text = new System.Text.StringBuilder().Append(controller.Turns);
-        foreach (var choice in controller.CurrentChoices) text.Append('\n').Append(choice?.label);
+        var text = new System.Text.StringBuilder().Append(controller.Turns).Append('\n').Append(controller.Prompt.NightNode);
+        foreach (var choice in controller.CurrentChoices) text.Append('\n').Append(choice?.target).Append(':').Append(choice?.label);
         return text.ToString();
     }
 
@@ -287,7 +316,7 @@ public sealed class PlayerVoiceInput : MonoBehaviour
         view.Submit();
     }
 
-    // Words spoken at the buttons: d1 (or keywords) reads them, then a button lights up and is clicked, or Trola reacts.
+    // Words spoken at the buttons: d1 reads them, then a button lights up and is clicked, or Trola reacts.
     // Only while the buttons the key went down at are still live: a click, a restart or the next turn always wins.
     private IEnumerator AnswerButtons(string text, string at)
     {
@@ -295,25 +324,50 @@ public sealed class PlayerVoiceInput : MonoBehaviour
         try
         {
             Flash("Heard \"" + text + "\"");
-            var node = Checkpoint(out var targets);
-            if (node == null) { Flash("Trola moved on"); yield break; }
-            var service = controller.GetComponent<GatekeeperDecisionService>(); // Added at the first restart, so not cached.
+            string stage = controller.Prompt.NightNode;
+            bool night = !string.IsNullOrEmpty(stage);
+            GatekeeperStory.Node node = null;
+            string[] targets;
+            if (night)
+            {
+                var choices = controller.CurrentChoices;
+                targets = new string[choices.Count];
+                for (int i = 0; i < choices.Count; i++) targets[i] = choices[i].target;
+            }
+            else
+            {
+                node = Checkpoint(out targets);
+                if (node == null) { Flash("Trola moved on"); yield break; }
+                stage = node.id;
+            }
+            var service = Decisions;
             SpokenChoice result = null;
-            if (service != null && service.IsAvailable && Time.unscaledTime >= choiceRetryAt)
+            if (night ? NightServiceReady : service != null && service.IsAvailable && Time.unscaledTime >= choiceRetryAt)
             {
                 Task<GatekeeperDecisionClient.ChoiceReply> asked = null;
                 var timer = System.Diagnostics.Stopwatch.StartNew();
                 answerCancel = new CancellationTokenSource();
-                try { asked = service.ChooseAsync(controller.Conversation, node.id, targets, text, answerCancel.Token); }
+                try { asked = service.ChooseAsync(controller.Conversation, stage, targets, text, answerCancel.Token); }
                 catch (Exception error) { ChoiceFailed(error); }
                 if (asked != null)
                 {
                     asked.ContinueWith(t => { var ignored = t.Exception; }, CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted, TaskScheduler.Default);
                     while (!asked.IsCompleted) yield return null;
-                    if (asked.Status == TaskStatus.RanToCompletion) { choiceProblem = ""; result = GatekeeperSpokenChoice.FromD1(asked.Result, node, targets, timer.Elapsed.TotalMilliseconds, text); }
+                    if (asked.Status == TaskStatus.RanToCompletion && asked.Result != null)
+                    {
+                        choiceProblem = "";
+                        result = night ? GatekeeperSpokenChoice.FromNightD1(asked.Result, targets, timer.Elapsed.TotalMilliseconds, text)
+                            : GatekeeperSpokenChoice.FromD1(asked.Result, node, targets, timer.Elapsed.TotalMilliseconds, text);
+                    }
                     else ChoiceFailed(asked.Exception?.GetBaseException());
                 }
                 answerCancel?.Dispose(); answerCancel = null;
+            }
+            if (result == null && night)
+            {
+                LastChoice = "No action · " + (choiceProblem.Length > 0 ? choiceProblem : "d1 offline");
+                Flash("Use a button · d1 unavailable");
+                yield break;
             }
             if (result == null)
                 result = GatekeeperSpokenChoice.FromKeywords(text, node, targets, service == null ? "no d1 service" : !GatekeeperDecisionService.UseD1 ? "d1 off (F4)"
@@ -358,7 +412,7 @@ public sealed class PlayerVoiceInput : MonoBehaviour
         bool old = message.Contains(" 404"); // A server from before /choose: "d1 server returned 404: ..."
         choiceRetryAt = Time.unscaledTime + (old ? 30 : 5);
         choiceProblem = old ? "restart serve_decisions.py for spoken choices" : "d1 failed: " + message;
-        Debug.LogWarning("[Voice input] Spoken choice: " + choiceProblem + "; keywords for " + (old ? 30 : 5) + " s.", this);
+        Debug.LogWarning("[Voice input] Spoken choice: " + choiceProblem + "; retry in " + (old ? 30 : 5) + " s.", this);
     }
 
     // A restart or teardown drops a pending spoken answer: no late click, idle hold or lit button survives it.
@@ -434,7 +488,7 @@ public sealed class PlayerVoiceInput : MonoBehaviour
         rect.pivot = new Vector2(0, 0); rect.sizeDelta = new Vector2(0, 28);
         status = line.GetComponent<Text>();
         status.font = view.sentence.font; status.fontSize = 18; status.alignment = TextAnchor.LowerLeft;
-        status.horizontalOverflow = HorizontalWrapMode.Wrap; status.verticalOverflow = VerticalWrapMode.Overflow;
+        status.horizontalOverflow = HorizontalWrapMode.Wrap; status.verticalOverflow = VerticalWrapMode.Truncate;
         status.supportRichText = false; status.raycastTarget = false; status.color = new Color(.8f, .76f, .68f, .75f);
         line.GetComponent<Shadow>().effectColor = new Color(0, 0, 0, .9f);
         return status;
@@ -445,5 +499,5 @@ public sealed class PlayerVoiceInput : MonoBehaviour
         + (LastTranscript.Length > 0 ? "; last \"" + LastTranscript + "\" in " + LastTranscribeMs.ToString("0") + " ms" : "")
         + (LastError.Length > 0 && State != Status.Ready ? "; " + LastError : "")
         + (LastChoice.Length > 0 ? "\nSpoken choice: " + LastChoice : "")
-        + (choiceProblem.Length > 0 && Time.unscaledTime < choiceRetryAt ? "\nSpoken choice: keywords until d1 answers (" + choiceProblem + ")" : "");
+        + (choiceProblem.Length > 0 && Time.unscaledTime < choiceRetryAt ? "\nSpoken choice: retry pending (" + choiceProblem + ")" : "");
 }

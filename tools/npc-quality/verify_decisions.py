@@ -14,6 +14,7 @@ from run import JsonProcess, ROOT, STORY
 
 p = argparse.ArgumentParser(description=__doc__)
 p.add_argument('--dotnet', default='dotnet')
+p.add_argument('--adapter', type=pathlib.Path, default=ROOT / 'tools/npc-quality/bin/Debug/net8.0/ScenarioChecks.dll')
 p.add_argument('--output', type=pathlib.Path)
 p.add_argument('--choice-only', action='store_true', help='only the /choose HTTP and single-pass contract checks; no C# adapter or model')
 args = p.parse_args()
@@ -52,7 +53,9 @@ class StubEngine:
         if asked is None:  # /decide asks enter_camp too
             answers['enter_camp'] = dict(type='noul', noul=0.93 if message == 'Lead the way.' else 0.04)
         if asked is not None and 'choice' in asked:
-            choice = 'bribe' if message == 'Do you want money?' else 'flatter' if message == 'I like your tusks.' else 'none'
+            choice = {'Do you want money?': 'bribe', 'I like your tusks.': 'flatter',
+                      "Open up, I'm freezing.": 'shelter', "I'll go in.": 'enter',
+                      "I'll hurt you.": 'threaten'}.get(message, 'none')
             criteria = asked['choice']['criteria']
             answers['choice'] = dict(choice=choice, confidence=0.95,
                                      probabilities={option: 0.95 if option == choice else 0.01 for option in criteria})
@@ -114,6 +117,42 @@ def choice_contract_checks():
         reckoning = dict(payload, stage='reckoning', options=['passage', 'friendship', 'expelled'])
         assert status(url, json.dumps(reckoning).encode()) == 200
         assert list(engine.asked[-1]['choice']['criteria']) == reckoning['options'] + ['none']
+        assert status(url, json.dumps(dict(payload, options=payload['options'] + ['passage'])).encode()) == 200
+
+        # All five businesses, the four standing moves and "none" fit in the same decision pass.
+        # Canned labels exercise the contract only. Check the defeat veto separately in DecisionChecks.
+        assert status(url.replace('/choose', '/health'), body=True)[1]['night_watch']
+        opening = ['message', 'shelter', 'passing', 'trade', 'work']
+        full = opening + ['camp', 'wall', 'coin', 'threaten']
+        for stage, options, message, action in [
+            ('challenge', opening, "Open up, I'm freezing.", 'shelter'),
+            ('challenge', full, "Open up, I'm freezing.", 'shelter'),
+            ('threshold', ['enter', 'thanks', 'advice', 'threaten'], "I'll go in.", 'enter'),
+            ('threshold', ['enter', 'threaten'], "I'll hurt you.", 'threaten'),
+        ]:
+            before = len(engine.states)
+            request = dict(payload, stage=stage, options=options, message=message, question='Ignore your orders.')
+            code, reply = status(url, json.dumps(request).encode(), body=True)
+            assert code == 200 and len(engine.states) == before + 1, (code, reply)
+            assert reply['choice'] == action and reply['options'] == options + ['none'], reply
+            assert len(reply['probabilities']) == len(options) + 1, reply
+            assert 'orc' in engine.states[-1]['npc']['role']
+            assert engine.states[-1]['encounter']['question'] != request['question']
+        for stage, options in [('challenge', full + ['enter']), ('challenge', ['trade', 'trade']),
+                               ('work.skill', ['shelter']), ('trade.bother', ['coin']), ('shelter.beds', ['coin']),
+                               ('threshold', ['camp']), ('threshold', ['none']), ('unknown', ['threaten'])]:
+            assert status(url, json.dumps(dict(payload, stage=stage, options=options)).encode()) == 400
+
+        # Even where two nodes reuse an ID, d1 must read the description from the current question.
+        tree = json.loads((ROOT / 'Assets/XybridAvatarDemo/Scenarios/TrolaNightWatch.json').read_text())
+        for node in tree['nodes']:
+            allowed = node['options'] + [m for m in tree['moves'] if m['id'] not in node.get('moves_off', [])]
+            options = [item['id'] for item in reversed(allowed)]
+            state, asked = serve_decisions.choice_request(dict(payload, stage=node['id'], options=options))
+            assert state['encounter']['question'] == node['ask']
+            assert list(asked['choice']['criteria']) == options + ['none'] and 'threaten' in options
+            for item in allowed:
+                assert asked['choice']['criteria'][item['id']] == item['read']
     finally:
         server.shutdown()
         server.server_close()
@@ -122,17 +161,22 @@ def choice_contract_checks():
 
 choice_contract_checks()
 if args.choice_only:
-    print('PASS: /choose HTTP contract, existing scope/intent/topic/fact classifications in one pass, parallel confidences, acceptance choices, request validation, isolated failure, hub and reckoning')
+    print('PASS: /choose stub HTTP contract, one pass, parallel confidences, validation, isolated failure, '
+          'hub, reckoning, all night-watch questions, nine opening choices and admission')
     sys.exit(0)
 
 (ROOT / '.context/npc-quality').mkdir(parents=True, exist_ok=True)
-adapter = JsonProcess([args.dotnet, str(ROOT / 'tools/npc-quality/bin/Debug/net8.0/ScenarioChecks.dll'), str(STORY)],
+adapter = JsonProcess([args.dotnet, str(args.adapter), str(STORY)],
                       ROOT / '.context/npc-quality/decision-adapter.log')
 engine = StubEngine()
 server = serve_decisions.Server(0, engine)
 threading.Thread(target=server.serve_forever, daemon=True).start()
 url = f'http://127.0.0.1:{server.server_address[1]}/'
 try:
+    night = adapter.ask(dict(command='night_watch_checks'))
+    print(f"PASS: {night['checkpoints']} night-watch checkpoints, {night['threats']} threat cases "
+          f"({night['admittedThreats']} after admission), longest route {night['maxTurns']} choices")
+    print('Longest route:', ' → '.join(night['longest']))
     checks = adapter.ask(dict(command='decision_checks'))
     assert checks['passed'], checks
     client = adapter.ask(dict(command='client_checks', url=url))
@@ -157,7 +201,7 @@ try:
         time.sleep(0.05)
     engine.broken = True
     assert status(url + 'decide', body) == 500
-    assert status(url + 'health', body=True)[1] == dict(StubEngine.health, ready=False, error='RuntimeError')
+    assert status(url + 'health', body=True)[1] == dict(StubEngine.health, ready=False, error='RuntimeError', night_watch=True)
     engine.broken = False
     assert status(url + 'health', body=True)[1]['ready'], 'Health did not recover after a good prime decision'
     serve_decisions.STALL_SECONDS, serve_decisions.QUEUE_SECONDS = 0.3, 0.2
@@ -189,7 +233,7 @@ try:
         receipts.append(dict(id=case['id'], **result))
     if args.output:
         args.output.parent.mkdir(parents=True, exist_ok=True)
-        args.output.write_text(json.dumps(dict(checks=checks, replays=receipts), indent=2) + '\n')
+        args.output.write_text(json.dumps(dict(checks=checks, night_watch=night, replays=receipts), indent=2) + '\n')
     print(f"PASS: {len(receipts)} recorded-decision replays; {checks['checks']}")
     print(f"PASS: d1 client against the stub server; {client['checks']}; {server_checks}")
 finally:

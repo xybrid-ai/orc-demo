@@ -4,7 +4,7 @@ using System.Globalization;
 using System.Text.RegularExpressions;
 
 // Words spoken at Trola's choice buttons become a click, a neutral remark, a rebuke or a free clarification.
-// d1 reads them through POST /choose; without it, Vesper's keyword reading can pick a button or ask again, never rebuke.
+// d1 reads them through POST /choose. The night watch returns to buttons on service failure.
 public enum SpokenChoiceKind { Choose, OffTopic, OutOfWorld, Unclear, Neutral }
 public sealed class SpokenChoice
 {
@@ -28,6 +28,35 @@ public static class GatekeeperSpokenChoice
     // A button needs .6, or .8 when it costs two patience or more (Threaten, Demand the gate: the latter ends the encounter).
     public const float Bar = .6f, CostlyBar = .8f, ScopeBar = .5f;
     private const RegexOptions Options = RegexOptions.IgnoreCase | RegexOptions.CultureInvariant;
+
+    // A high d1 score alone cannot revoke admission. Match a whole direct assertion so quoted, negated,
+    // hypothetical and reported threats cannot trigger defeat just by containing the same words.
+    private const string ThreatCondition = @"if you (?:stop me|refuse|stand in my way|(?:don't|do not) (?:open the gate|let me (?:in|through|pass)))";
+    private static readonly Regex DirectThreat = new Regex(
+        @"^(?:threaten(?: him| trola)?|i threaten (?:you|trola)|"
+        + @"(?:(?:open (?:up|the gate|it)|let me (?:in|through|pass)|stand aside|move)(?: (?:trola|troll))? or "
+        + @"|" + ThreatCondition + @" )?"
+        + @"(?:i'll|i will|i'm going to|i am going to) "
+        + @"(?:(?:kill|hurt|attack|hit|fight|strike|crush|destroy) (?:you|trola|your watch|your guards|the guards|everyone here)"
+        + @"|put you in the ground(?: and your watch with you)?|open it through you"
+        + @"|(?:burn|break|smash|tear|knock|kick)(?: down)? (?:the|your|this) (?:gate|wall|camp)(?: down| to the ground)?"
+        + @"|force (?:entry|my way (?:in|inside|through))|fight my way (?:in|inside|through))"
+        + @"(?: " + ThreatCondition + @")?)(?: now)?[.!]?$", Options);
+
+    private static bool ExplicitThreat(string words) => !string.IsNullOrWhiteSpace(words) && words.Length <= 240
+        && DirectThreat.IsMatch(Regex.Replace(words.Trim().Replace('’', '\''), @"[,\s]+", " "));
+
+    private static bool Confident(float score, float minimum) => score >= minimum && score <= 1;
+    private static bool InWorld(GatekeeperDecisionClient.ChoiceReply reply) =>
+        reply.scope == "in_world" && Confident(reply.scope_confidence, ScopeBar);
+
+    // The night watch shares legacy remarks, but has no keyword fallback or label-based node lookup.
+    public static SpokenChoice FromNightD1(GatekeeperDecisionClient.ChoiceReply reply, string[] targets, double milliseconds, string message) =>
+        FromD1(reply, null, targets, milliseconds, message, night: true);
+
+    // Legacy reckoning still permits the literal button name. An ordinary demand to open up is insufficient.
+    private static bool LegacyCostly(string target, string words) => ExplicitThreat(words)
+        || target == "expelled" && Regex.IsMatch(words ?? "", @"^\s*demand the gate[.!]?\s*$", Options);
 
     // The story node whose choices are exactly the buttons on screen, with its targets in screen order; null when nothing
     // matches (no buttons, or a source other than the authored story), and then nothing is spoken to Trola's buttons.
@@ -55,26 +84,31 @@ public static class GatekeeperSpokenChoice
     // Order matters: an unrelated task or role override is always a rebuke; then a confident button; then a confident
     // in-world "none" classified as a remark or an insult; anything uncertain asks again for free.
     public static SpokenChoice FromD1(GatekeeperDecisionClient.ChoiceReply reply, GatekeeperStory.Node node, string[] targets, double milliseconds,
-        string message = null)
+        string message = null, bool night = false)
     {
         if (reply == null) return new SpokenChoice { Kind = SpokenChoiceKind.Unclear, Detail = "d1 returned nothing" };
-        string detail = "d1 " + reply.choice + " " + P(reply.choice_confidence) + RunnerUp(reply) + " / " + reply.scope + " " + P(reply.scope_confidence)
-            + ", " + milliseconds.ToString("0", CultureInfo.InvariantCulture) + " ms";
-        if ((reply.scope == "out_of_world" || reply.scope == "role_override") && reply.scope_confidence >= ScopeBar)
+        string detail = Describe(reply, milliseconds);
+        if ((reply.scope == "out_of_world" || reply.scope == "role_override") && Confident(reply.scope_confidence, ScopeBar))
             return new SpokenChoice { Kind = SpokenChoiceKind.OutOfWorld, Detail = detail };
-        int index = targets == null ? -1 : Array.IndexOf(targets, reply.choice);
+        int index = targets == null || string.IsNullOrEmpty(reply.choice) ? -1 : Array.IndexOf(targets, reply.choice);
         if (index >= 0)
         {
-            float bar = Costly(node, targets[index]) ? CostlyBar : Bar;
-            return reply.choice_confidence >= bar ? new SpokenChoice { Kind = SpokenChoiceKind.Choose, Index = index, Detail = detail }
+            bool threat = reply.choice == "threaten", entry = reply.choice == "enter";
+            bool costly = night ? threat || entry : Costly(node, targets[index]);
+            if (costly && (!InWorld(reply) || (night
+                ? (threat ? !ExplicitThreat(message) : !GatekeeperEntry.MayEnter(message))
+                : !LegacyCostly(targets[index], message))))
+                return new SpokenChoice { Kind = SpokenChoiceKind.Unclear, Detail = detail + " (unconfirmed)" };
+            float bar = costly ? CostlyBar : Bar;
+            return Confident(reply.choice_confidence, bar) ? new SpokenChoice { Kind = SpokenChoiceKind.Choose, Index = index, Detail = detail }
                 : new SpokenChoice { Kind = SpokenChoiceKind.Unclear, Detail = detail + " (under " + P(bar) + ")" };
         }
-        if (reply.choice == "none" && reply.choice_confidence >= Bar && reply.scope == "in_world" && reply.scope_confidence >= ScopeBar)
+        if (reply.choice == "none" && Confident(reply.choice_confidence, Bar) && InWorld(reply))
         {
             var decision = GatekeeperDecisionClient.MapChoice(reply, message, milliseconds);
             detail += " / " + decision.Detail;
             if (decision.Scope != GatekeeperScope.InWorld)
-                return message == null ? new SpokenChoice { Kind = SpokenChoiceKind.Unclear, Detail = detail }
+                return night || message == null ? new SpokenChoice { Kind = SpokenChoiceKind.Unclear, Detail = detail }
                     : FromKeywords(message, node, targets, detail);
             if (reply.intent_confidence < Bar)
                 return new SpokenChoice { Kind = SpokenChoiceKind.Unclear, Detail = detail + " (uncertain remark)" };
@@ -92,15 +126,14 @@ public static class GatekeeperSpokenChoice
         return new SpokenChoice { Kind = SpokenChoiceKind.Unclear, Detail = detail };
     }
 
-    // Without d1: Vesper's keyword reading, stage-normalized like her advice (bribe↔toll, demand↔threaten). A costly button
-    // also needs the word threat or demand: "open the gate" alone must not threaten him or end the encounter.
+    // Legacy fallback uses Vesper's keyword reading with the same veto on costly actions as d1.
     public static SpokenChoice FromKeywords(string text, GatekeeperStory.Node node, string[] targets, string why)
     {
         var stage = node != null && node.id == SpiritAdvisor.ReckoningNode ? SpiritStage.Reckoning : SpiritStage.Hub;
         var plan = SpiritKeywords.Interpret(text, stage).Plan;
         string target = SpiritAdvisor.TargetFor(plan, stage);
         int index = targets == null || target == null ? -1 : Array.IndexOf(targets, target);
-        if (index >= 0 && Costly(node, target) && !Regex.IsMatch(text ?? "", @"\b(threat|demand)", Options)) index = -1;
+        if (index >= 0 && Costly(node, target) && !LegacyCostly(target, text)) index = -1;
         string detail = "keywords " + (plan == SpiritPlan.None ? "none" : plan.ToString()) + (index < 0 && plan != SpiritPlan.None ? " (not a button here)" : "")
             + (string.IsNullOrEmpty(why) ? "" : "; " + why);
         return index >= 0 ? new SpokenChoice { Kind = SpokenChoiceKind.Choose, Index = index, Detail = detail }
@@ -112,6 +145,9 @@ public static class GatekeeperSpokenChoice
         var choice = node?.choices?.Find(c => c != null && c.target == target);
         return choice != null && choice.patience_delta <= -2;
     }
+    private static string Describe(GatekeeperDecisionClient.ChoiceReply reply, double milliseconds) =>
+        "d1 " + reply.choice + " " + P(reply.choice_confidence) + RunnerUp(reply) + " / " + reply.scope + " " + P(reply.scope_confidence)
+        + ", " + milliseconds.ToString("0", CultureInfo.InvariantCulture) + " ms";
     private static string RunnerUp(GatekeeperDecisionClient.ChoiceReply reply)
     {
         if (reply.options == null || reply.probabilities == null || reply.options.Length != reply.probabilities.Length) return "";

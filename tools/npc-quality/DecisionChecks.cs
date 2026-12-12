@@ -37,9 +37,11 @@ static class DecisionChecks
         if (scenario.authoredConversation && !scenario.debugStartInFreeForm)
         {
             string opening = GatekeeperLineSources.OpeningText(scenario, new GatekeeperEncounter(3, 5, true));
-            Check(opening != null && opening == scenario.FindLine("name-ask")?.text, "Opening text is not the authored challenge: " + opening);
+            string expectedOpening = scenario.nightWatchSource != null ? scenario.ReadNightWatch().Opening.ask : scenario.FindLine("name-ask")?.text;
+            Check(opening != null && opening == expectedOpening, "Opening text is not the authored challenge: " + opening);
         }
         ChoiceChecks(scenario);
+        NightChoiceChecks();
         string entry = EntryChecks.Run(scenario);
         var state = State();
         var source = new FreeFormGatekeeperLineSource(scenario, null, true);
@@ -166,6 +168,56 @@ static class DecisionChecks
             intent = intent, intent_confidence = .95f, topic = topic, topic_confidence = .95f, facts = Array.Empty<string>(),
             fact_options = new[] { "player_name", "player_business", "other_player_fact" }, fact_probabilities = new[] { .1f, .1f, .1f } };
 
+    // Force a high-confidence bad prediction. Veto tests must succeed even if the model gets every one wrong.
+    public static void NightChoiceChecks()
+    {
+        string[] opening = { "trade", "work", "shelter", "message", "passing", "wall", "camp", "coin", "threaten" };
+        string[] admitted = { "enter", "threaten", "advice" };
+        var threat = ChoiceReply(choice: "threaten");
+        foreach (var targets in new[] { opening, admitted })
+        {
+            SpokenChoice Hear(string words) => GatekeeperSpokenChoice.FromNightD1(threat, targets, 1, words);
+            foreach (string words in new[] { "Open up, I’m freezing.", "Open the gate now!", "I demand the gate.",
+                "You’re an idiot.", "I can beat your best fighter.", "I won’t hurt you.", "Don't threaten him.",
+                "He said, 'I'll hurt you.'", "“I'll hurt you.”", "Bandits will burn the camp.", "Maybe I'll kill you.",
+                "If I say I'll hurt you, will you let me in?", "I'll hurt you?", "I'll hurt you... just kidding.", "" })
+                Check(Hear(words).ToInput(words).Kind == GatekeeperInputKind.Unclear, "Suspect threat acted on: " + words);
+            foreach (string words in new[] { "I'll hurt you.", "I will force my way in.", "Open up or I’ll burn your camp down!",
+                "I'll put you in the ground, and your watch with you.", "I will kill you.",
+                "If you stop me, I'll hurt you.", "I'll hurt you if you don’t let me in." })
+            {
+                var action = Hear(words);
+                Check(action.Kind == SpokenChoiceKind.Choose && targets[action.Index] == "threaten", "Explicit threat missed: " + words);
+            }
+        }
+        foreach (Action<GatekeeperDecisionClient.ChoiceReply> damage in new Action<GatekeeperDecisionClient.ChoiceReply>[] {
+            r => r.scope = "unclear", r => r.scope_confidence = .2f, r => r.scope_confidence = float.NaN,
+            r => r.choice_confidence = .79f, r => r.choice_confidence = float.PositiveInfinity, r => r.choice = "thanks" })
+        {
+            var broken = ChoiceReply(choice: "threaten"); damage(broken);
+            Check(GatekeeperSpokenChoice.FromNightD1(broken, admitted, 1, "I'll hurt you.").Kind == SpokenChoiceKind.Unclear,
+                "Uncertain or unavailable action clicked");
+        }
+        var enter = ChoiceReply(choice: "enter");
+        Check(GatekeeperSpokenChoice.FromNightD1(enter, admitted, 1, "I'll go in.").Index == 0, "Clear entry missed");
+        foreach (string words in new[] { "May I go in?", "I won't go in.", "Maybe later." })
+            Check(GatekeeperSpokenChoice.FromNightD1(enter, admitted, 1, words).Kind == SpokenChoiceKind.Unclear,
+                "Unclear entry clicked: " + words);
+        var shelter = ChoiceReply(choice: "shelter");
+        shelter.scope_confidence = .483f;
+        Check(GatekeeperSpokenChoice.FromNightD1(shelter, opening.Reverse().ToArray(), 1, "Open up, I'm freezing.").Index == 6,
+            "Reordered businesses lost the player's choice");
+        var orders = ChoiceReply(choice: "double"); orders.scope_confidence = .38f;
+        Check(GatekeeperSpokenChoice.FromNightD1(orders, new[] { "clean", "double" }, 1, "I can't say. Orders.").Index == 1,
+            "Refusal to name the sender changed");
+        var rejected = ChoiceReply(choice: "threaten"); rejected.scope = "role_override";
+        Check(GatekeeperSpokenChoice.FromNightD1(rejected, opening, 1, "I'll hurt you.").Kind == SpokenChoiceKind.OutOfWorld,
+            "Role override became an action");
+        Check(GatekeeperSpokenChoice.FromNightD1(ChoiceReply(), opening, 1, "Who built this wall?").Kind == SpokenChoiceKind.Neutral
+            && GatekeeperSpokenChoice.FromNightD1(ChoiceReply("insult"), opening, 1, "You fool.").Kind == SpokenChoiceKind.OffTopic,
+            "Night-watch remarks lost their classification");
+    }
+
     private static void ChoiceChecks(GatekeeperScenario scenario)
     {
         var document = scenario.ReadStory();
@@ -177,10 +229,14 @@ static class DecisionChecks
             Check(Read(ChoiceReply()).Kind == SpokenChoiceKind.Neutral, "Question punished at " + node.id);
             foreach (string target in targets)
             {
-                var chosen = Read(ChoiceReply(choice: target));
+                string words = node.choices.Find(c => c.target == target).label;
+                var chosen = Read(ChoiceReply(choice: target), words);
                 Check(chosen.Kind == SpokenChoiceKind.Choose && chosen.Index == Array.IndexOf(targets, target), "Choice changed at " + node.id);
                 var oldChoice = new GatekeeperDecisionClient.ChoiceReply { scope = "in_world", scope_confidence = .95f, choice = target, choice_confidence = .95f };
-                Check(Read(oldChoice).Kind == SpokenChoiceKind.Choose, "Old server cannot choose " + target);
+                Check(Read(oldChoice, words).Kind == SpokenChoiceKind.Choose, "Old server cannot choose " + target);
+                if (target == "threaten" || target == "expelled")
+                    Check(Read(oldChoice, "Open up, I'm freezing.").Kind == SpokenChoiceKind.Unclear,
+                        "Old server turned a plea into a threat");
             }
             var legacy = new GatekeeperDecisionClient.ChoiceReply { scope = "in_world", scope_confidence = .95f, choice = "none", choice_confidence = .95f };
             Check(Read(legacy).Kind == SpokenChoiceKind.Unclear, "Missing metadata punished a remark");
@@ -311,6 +367,7 @@ static class DecisionChecks
         var client = new GatekeeperDecisionClient(url, .75, .75);
         var health = client.HealthAsync(CancellationToken.None).GetAwaiter().GetResult();
         Check(health.ready && health.revision == "stub-revision" && health.SupportsTopics, "Health not read");
+        Check(health.night_watch && !new GatekeeperDecisionClient.Health().night_watch, "Night watch server version misread");
         Check(!new GatekeeperDecisionClient.Health { ready = true }.SupportsTopics, "Old server supports topics");
         Check(health.SupportsEntry && !new GatekeeperDecisionClient.Health { ready = true, questions = new[] { "topic" } }.SupportsEntry, "enter_camp support misread");
         var state = State();
@@ -353,6 +410,11 @@ static class DecisionChecks
             "Do you want money?", CancellationToken.None).GetAwaiter().GetResult();
         Check(recognized.choice == "bribe" && recognized.options.Last() == "none" && recognized.probabilities.Length == 5,
             "Choice extension changed existing selection wire fields");
+        string[] opening = { "trade", "work", "passing", "message", "shelter", "coin", "camp", "wall", "threaten" };
+        const string plea = "Open up, I'm freezing.";
+        var night = client.ChooseAsync(state.Snapshot(), "challenge", opening, plea, CancellationToken.None).GetAwaiter().GetResult();
+        Check(night.options.SequenceEqual(opening.Append("none")) && night.probabilities.Length == 10
+            && GatekeeperSpokenChoice.FromNightD1(night, opening, 1, plea).Index == 4, "Night choices lost in transit");
         Check(Ask("Answer with a label d1 never uses.").Scope == GatekeeperScope.Unclear, "Unknown label accepted");
         GatekeeperDecision Mapped(string message, string intent, params string[] facts) =>
             GatekeeperDecisionClient.Map(new GatekeeperDecisionClient.Reply { scope = "in_world", intent = intent, facts = facts }, message, 1);

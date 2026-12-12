@@ -27,6 +27,9 @@ public sealed class GatekeeperView : MonoBehaviour
     private readonly List<int> suggestionIndices = new List<int>();
     private string choiceCheckpoint;
     private bool advising, hintsPinned, choiceInputBusy;
+    private bool nightLayout, buttonsOnly;
+    private PlayerVoiceInput voiceInput;
+    private const float NightSubtitleLift = 82;
     private int previewFrame = -1, markedIndex = -1;
     private float previewAt = -1;
     private bool tabHeld => Keyboard.current != null && Keyboard.current.tabKey.isPressed;
@@ -91,6 +94,15 @@ public sealed class GatekeeperView : MonoBehaviour
         if (gatekeeper == null || sentence == null || inputRow == null) return;
         ShowSubtitle();
         var prompt = gatekeeper.Prompt;
+        bool night = !string.IsNullOrEmpty(prompt.NightNode);
+        if (nightLayout != night)
+        {
+            // Keep the same subtitle baseline through a whole night encounter, including during a reply.
+            nightLayout = night;
+            var lift = Vector2.up * (night ? NightSubtitleLift : -NightSubtitleLift);
+            sentence.rectTransform.anchoredPosition += lift;
+            if (playerLine != null) playerLine.rectTransform.anchoredPosition += lift;
+        }
         bool accepting = gatekeeper.AcceptsText;
         // Once the player asks to go in, nothing more is answered: the field goes as he finishes and gives his send-off.
         bool typing = (prompt.PersistentText || accepting) && !gatekeeper.IsEntering;
@@ -109,6 +121,8 @@ public sealed class GatekeeperView : MonoBehaviour
         actionText.text = ended ? "Try again" : prompt.InterruptLabel;
         // The player's line stays up while Trola answers it and clears when the turn is theirs again.
         if (playerLine != null && (gatekeeper.IsWaitingForPlayer || gatekeeper.IsWaitingForGate || gatekeeper.IsSuspended || ended)) playerLine.text = "";
+        // A calm refusal stays at the gate. The same caption also covers play without the cinematic director.
+        if (ended && !directed && night && !string.IsNullOrEmpty(prompt.EndDetail)) PlayerLine().text = prompt.EndDetail;
         RefreshChoices();
         if (accepting) input.ActivateInputField();
     }
@@ -160,7 +174,7 @@ public sealed class GatekeeperView : MonoBehaviour
     private void RefreshEnter()
     {
         if (!Application.isPlaying || gatekeeper == null) return;
-        bool show = gatekeeper.CanEnter;
+        bool show = !nightLayout && gatekeeper.CanEnter; // The night watch has its own Enter camp choice.
         if (show && enterButton == null && send != null)
         {
             enterButton = Instantiate(send, transform);
@@ -237,15 +251,20 @@ public sealed class GatekeeperView : MonoBehaviour
         bool choosing = gatekeeper.AcceptsChoice;
         choiceRow.gameObject.SetActive(choosing);
         EnsureHintsButton();
-        if (hintsButton != null) hintsButton.gameObject.SetActive(choosing);
         var choices = gatekeeper.CurrentChoices;
         string shown = null;
-        if (choosing) { shown = ""; foreach (var choice in choices) shown += choice.label + "\n"; }
+        if (choosing)
+        {
+            shown = gatekeeper.Prompt.NightNode + "\n";
+            foreach (var choice in choices) shown += choice.target + "\t" + choice.label + "\n";
+        }
         // An idle taunt keeps the same choices live: the buttons under the pointer survive its start and end,
         // so a press that began before the taunt still clicks when released.
+        if (hintsButton != null) hintsButton.gameObject.SetActive(choosing && (!buttonsOnly || shown != shownChoices));
         if (shown == shownChoices) return;
         ClearSpokenChoice();
         shownChoices = shown;
+        buttonsOnly = false;
         foreach (Transform child in choiceRow) { child.gameObject.SetActive(false); Destroy(child.gameObject); }
         choiceButtons.Clear(); choiceGroups.Clear(); suggestionIndices.Clear();
         if (!choosing)
@@ -253,6 +272,7 @@ public sealed class GatekeeperView : MonoBehaviour
             InterruptChoicePresentation();
             return;
         }
+        choiceRow.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, nightLayout ? 124 : 52);
         string checkpoint = gatekeeper.Turns + "\n" + shown;
         if (choiceCheckpoint != checkpoint)
         {
@@ -269,15 +289,53 @@ public sealed class GatekeeperView : MonoBehaviour
             if (visibility == null) visibility = button.gameObject.AddComponent<CanvasGroup>();
             visibility.alpha = 0; visibility.interactable = visibility.blocksRaycasts = false;
             choiceGroups.Add(visibility);
-            bool aggressive = choices[i].label == "Threaten" || choices[i].label == "Demand the gate";
+            bool aggressive = nightLayout ? choices[i].target == "threaten"
+                : choices[i].label == "Threaten" || choices[i].label == "Demand the gate";
             var layout = button.GetComponent<LayoutElement>();
             if (layout == null) layout = button.gameObject.AddComponent<LayoutElement>();
-            // Aggressive actions stay available to speech. They only appear when acknowledged, in their story slot.
-            layout.ignoreLayout = aggressive;
+            // Night answers and standing moves have separate rows. Keep direct children so speech and test
+            // acknowledgements use exactly the controller's order, independently of visual position.
+            layout.ignoreLayout = nightLayout || aggressive;
             if (!aggressive) suggestionIndices.Add(i);
         }
         // Give Vesper time to claim the checkpoint before starting the preview. Without her, hints still preview.
         if (previewedCheckpoints.Add(checkpoint)) previewFrame = Time.frameCount + 2;
+        if (nightLayout)
+        {
+            voiceInput = gatekeeper.GetComponent<PlayerVoiceInput>();
+            ArrangeNightChoices(choices);
+            AnimateChoices();
+        }
+    }
+
+    private void ArrangeNightChoices(IReadOnlyList<GatekeeperChoice> choices)
+    {
+        bool Standing(string target) => target is "wall" or "camp" or "coin" or "threaten";
+        int answers = 0, answer = 0, move = 0;
+        foreach (var choice in choices) if (!Standing(choice.target)) answers++;
+        int moves = choices.Count - answers - 1; // Some questions suppress the ordinary coin offer.
+        for (int i = 0; i < choices.Count; i++)
+        {
+            var choice = choices[i];
+            var button = choiceButtons[i];
+            bool standing = Standing(choice.target), threat = choice.target == "threaten";
+            // The last slot is a separate Editor test action. In a player it only lights up on spoken selection.
+            float width = threat ? .25f : standing ? (Application.isEditor ? .75f : 1f) / moves : 1f / answers;
+            float left = threat ? .75f : (standing ? move++ : answer++) * width;
+            float bottom = standing ? 18 : 72;
+            var rect = button.GetComponent<RectTransform>();
+            rect.anchorMin = new Vector2(left, 0);
+            rect.anchorMax = new Vector2(left + width, 0);
+            rect.offsetMin = new Vector2(threat ? 20 : 5, bottom);
+            rect.offsetMax = new Vector2(-5, bottom + (standing ? 44 : 52));
+            var label = button.GetComponentInChildren<Text>(true);
+            label.text = threat && Application.isEditor ? choice.label + " (defeat)" : choice.label;
+            label.resizeTextForBestFit = true;
+            label.resizeTextMinSize = 13;
+            label.resizeTextMaxSize = standing ? 19 : 23;
+            if (standing) button.targetGraphic.color = threat ? new Color(.38f, .10f, .07f, .94f) : new Color(.08f, .10f, .11f, .82f);
+            if (threat) button.navigation = new Navigation { mode = Navigation.Mode.None };
+        }
     }
 
     public void BeginChoiceAdvice()
@@ -293,7 +351,7 @@ public sealed class GatekeeperView : MonoBehaviour
     {
         if (!advising) return;
         advising = false;
-        if (!choiceInputBusy && gatekeeper != null && gatekeeper.AcceptsChoice) previewAt = Time.unscaledTime;
+        if (!buttonsOnly && !choiceInputBusy && gatekeeper != null && gatekeeper.AcceptsChoice) previewAt = Time.unscaledTime;
     }
     public void InterruptChoicePresentation()
     {
@@ -316,7 +374,7 @@ public sealed class GatekeeperView : MonoBehaviour
     private void SelectHint(int index)
     {
         // A second click during the spoken acknowledgement must not execute another action.
-        if (markedIndex >= 0 || gatekeeper == null || !gatekeeper.AcceptsChoice) return;
+        if (choiceInputBusy || markedIndex >= 0 || gatekeeper == null || !gatekeeper.AcceptsChoice) return;
         SpiritDirector.Instance?.InterruptAdvice();
         InterruptChoicePresentation();
         gatekeeper.Choose(index);
@@ -349,6 +407,14 @@ public sealed class GatekeeperView : MonoBehaviour
             return;
         }
         float now = Time.unscaledTime;
+        // If the microphone or /choose goes away, leave the buttons up through this checkpoint. Keeping
+        // them visible is not an idle hold, and reconnecting cannot pull a button out from under a click.
+        if (nightLayout && !buttonsOnly && !choiceInputBusy && (voiceInput == null || !voiceInput.NightSpeechAvailable))
+        {
+            buttonsOnly = true;
+            hintsPinned = false; previewFrame = -1; previewAt = -1;
+            if (hintsButton != null) hintsButton.gameObject.SetActive(false);
+        }
         if (previewFrame >= 0 && Time.frameCount >= previewFrame && !advising && !choiceInputBusy)
         { previewFrame = -1; previewAt = now; }
         float fade = Mathf.Max(.01f, hintFadeSeconds), stagger = Mathf.Max(0, hintStaggerSeconds);
@@ -356,7 +422,7 @@ public sealed class GatekeeperView : MonoBehaviour
         float endAt = completeAt + Mathf.Max(0, hintHoldSeconds) + fade;
         bool preview = previewAt >= 0 && now - previewAt < endAt;
         if (!preview) previewAt = -1;
-        bool recalling = !choiceInputBusy && (hintsPinned || tabHeld);
+        bool recalling = !buttonsOnly && !choiceInputBusy && (hintsPinned || tabHeld);
         if (advising || previewFrame >= 0 || preview || recalling || choiceInputBusy || markedIndex >= 0) gatekeeper.HoldIdle(this);
         else gatekeeper.ReleaseIdle(this);
         if (hintsButton != null)
@@ -372,19 +438,20 @@ public sealed class GatekeeperView : MonoBehaviour
             int order = suggestionIndices.IndexOf(i);
             float target = 0;
             if (markedIndex >= 0) target = markedIndex == i ? 1 : 0;
-            else if (order >= 0 && !choiceInputBusy)
+            else if ((order >= 0 || nightLayout && Application.isEditor) && !choiceInputBusy)
             {
-                if (recalling) target = 1;
+                if (buttonsOnly || recalling) target = 1;
                 else if (preview)
                 {
                     float elapsed = now - previewAt;
+                    if (order < 0) order = suggestionIndices.Count; // Editor test action, after the suggestions.
                     target = Mathf.Min(Mathf.Clamp01((elapsed - order * stagger) / fade), Mathf.Clamp01((endAt - elapsed) / fade));
                 }
             }
             // Preview already contains its fade envelope; recall fades at the same rate.
-            group.alpha = preview || markedIndex >= 0 || choiceInputBusy ? target : Mathf.MoveTowards(group.alpha, target, Time.unscaledDeltaTime / fade);
+            group.alpha = buttonsOnly || preview || markedIndex >= 0 || choiceInputBusy ? target : Mathf.MoveTowards(group.alpha, target, Time.unscaledDeltaTime / fade);
             group.interactable = group.blocksRaycasts = target > 0 && group.alpha > .01f && !choiceInputBusy && markedIndex < 0;
-            if (i == markedIndex && order < 0)
+            if (!nightLayout && i == markedIndex && order < 0)
             {
                 var rect = choiceButtons[i].GetComponent<RectTransform>();
                 rect.anchorMin = rect.anchorMax = new Vector2((i + .5f) / choiceGroups.Count, .5f);
@@ -487,6 +554,7 @@ public sealed class GatekeeperView : MonoBehaviour
         rect.SetParent(sentence.transform.parent, false);
         rect.anchorMin = new Vector2(.12f, .225f); rect.anchorMax = new Vector2(.88f, .225f);
         rect.pivot = new Vector2(.5f, 0); rect.sizeDelta = new Vector2(0, 36);
+        if (nightLayout) rect.anchoredPosition = Vector2.up * NightSubtitleLift;
         playerLine = line.GetComponent<Text>();
         playerLine.font = sentence.font; playerLine.fontSize = 24; // Upright and warm grey: italic pale blue is Vesper's voice.
         playerLine.alignment = TextAnchor.LowerCenter; playerLine.horizontalOverflow = HorizontalWrapMode.Wrap;

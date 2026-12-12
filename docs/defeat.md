@@ -1,5 +1,7 @@
 # Provoked defeat
 
+> An explicit threat immediately triggers defeat on the night watch. Ordinary patience exhaustion is a calm refusal. See [Night watch](night-watch.md) for the default encounter. The earlier dialogue examples below describe the legacy scenario.
+
 When the player pushes Trola too far, he strikes. This happens when they demand the gate, or when their provocations use up his patience. He winds up and swings at the viewer. The viewpoint jolts back and falls to the ground, Vesper reacts, and the screen fades to an end card with **Try again**. A calm refusal never turns violent.
 
 This is milestone 4 of the encounter UX roadmap. It relies on the ending reasons added in milestone 3 ([docs/entry.md](entry.md)). Only `Expelled` strikes; `Refused`, `Departed` and `Entered` never do.

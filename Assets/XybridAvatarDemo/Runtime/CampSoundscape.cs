@@ -300,16 +300,20 @@ public sealed class CampSoundscape : MonoBehaviour
         }
         catch (Exception error) { Debug.LogWarning("[Camp soundscape] " + error.Message, this); }
     }
-    // Outcome is set once the ending lines are done; Passed and Liked flip it as the gate starts to open.
+    // The night watch decides the outcome before Trola speaks his verdict. Wait for the action it cues.
     private void Endings(float now)
     {
         var current = controller.Outcome;
         if (current == outcome) return;
+        if (current == GatekeeperOutcome.Refused && controller.State != GatekeeperController.Phase.Ended) return;
+        if ((current == GatekeeperOutcome.Passed || current == GatekeeperOutcome.Liked) && !controller.GateOpenRequested) return;
         outcome = current;
         if (current == GatekeeperOutcome.Playing) return;
         drumStopped = true;
         if (current == GatekeeperOutcome.Refused)
         {
+            success = false;
+            bigLaughAt = -1;
             // A provoked expulsion ends on Trola's strike (docs/defeat.md): its one heavy hit replaces the three.
             var director = ExperienceDirector.Instance;
             bool struck = controller.Ending == GatekeeperEnding.Expelled && director != null && director.OwnsEnding;

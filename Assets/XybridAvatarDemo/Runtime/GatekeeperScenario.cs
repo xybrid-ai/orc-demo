@@ -34,6 +34,20 @@ public sealed class GatekeeperScenario : ScriptableObject
     public bool authoredConversation;
     public bool debugStartInFreeForm;
     public bool debugUsePlaceholderReplies;
+    public TextAsset nightWatchSource;
+    [NonSerialized] private TextAsset loadedNightWatch;
+    [NonSerialized] private NightWatchTree nightWatch;
+    public NightWatchTree ReadNightWatch()
+    {
+        if (nightWatch == null || loadedNightWatch != nightWatchSource)
+        {
+            var parsed = JsonUtility.FromJson<NightWatchTree>(nightWatchSource.text);
+            parsed.Validate();
+            nightWatch = parsed;
+            loadedNightWatch = nightWatchSource;
+        }
+        return nightWatch;
+    }
     public TextAsset authoredSource;
     public GatekeeperStory.Document ReadStory() => JsonUtility.FromJson<GatekeeperStory.Document>(authoredSource.text);
     public string[] fallbackNames = { "Worm", "Turnip", "Pebble" };
@@ -51,6 +65,15 @@ public sealed class GatekeeperScenario : ScriptableObject
 
     public bool Validate(out string error)
     {
+        if (authoredConversation && nightWatchSource != null)
+        {
+            try { ReadNightWatch(); }
+            catch (Exception ex) { error = "Invalid night watch: " + ex.Message; return false; }
+            foreach (GatekeeperMood mood in Enum.GetValues(typeof(GatekeeperMood)))
+                if (Voice(mood) == null) { error = "Missing voice profile: " + mood; return false; }
+            error = null;
+            return true;
+        }
         if (authoredConversation) return GatekeeperStory.Validate(this, out error);
         if (initialPatience < 1 || initialPatience > 100 || maxTurns < 2 || maxTurns > 12) { error = "Invalid encounter limits."; return false; }
         if (lines == null || voices == null) { error = "Missing line or voice list."; return false; }

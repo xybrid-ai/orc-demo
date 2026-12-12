@@ -31,11 +31,14 @@ public readonly struct GatekeeperPlayerInput
 }
 public sealed class GatekeeperChoice
 {
-    public readonly string label, say;
-    public GatekeeperChoice(string label, string say = null) { this.label = label; this.say = say; }
+    public readonly string label, say, target;
+    public GatekeeperChoice(string label, string say = null, string target = null)
+    { this.label = label; this.say = say; this.target = target; }
 }
 public sealed class GatekeeperPresentation
 {
+    // Stable identity for the spoken choices, and authored cues for this checkpoint only.
+    public string NightNode, NightAdvice, NightAdviceAgain, EndDetail;
     public GatekeeperInputSlot InputSlot;
     public string Placeholder = "";
     public int CharacterLimit = 240;

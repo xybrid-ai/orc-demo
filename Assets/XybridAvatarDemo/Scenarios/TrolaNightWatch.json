@@ -1,0 +1,1570 @@
+{
+  "version": "night-watch-1",
+  "start": "challenge",
+  "lines": {
+    "walk": "Walk away, while it's still your choice.",
+    "expelled": "Threaten my camp? You're done here!",
+    "interrupted": "Oi. I was speaking.",
+    "idle": [
+      "Keep your hands where I can see them while you think.",
+      "You came to my gate after dark. Speak.",
+      "The watch has its eyes on you. I'm waiting.",
+      "If you've no business here, take the road back."
+    ],
+    "off_topic": [
+      "That isn't what I asked. Give me a straight answer.",
+      "I asked about your business. Stay with it.",
+      "You're wasting the watch's time. Answer me, or leave."
+    ],
+    "off_topic_last": "I have people sleeping behind me. Give me a reason to trust you.",
+    "unclear": [
+      "Hm? What are you getting at? Tell me plainly.",
+      "What do you want from me? Put it another way, traveller."
+    ]
+  },
+  "moves": [
+    {
+      "id": "wall",
+      "label": "Praise the wall",
+      "suggest": true,
+      "say": "That's a fine wall. Did you build it yourself?",
+      "read": "Praise the wall: admires the wall or respects the work of guarding it. Does not threaten, ask for entry or offer a bribe.",
+      "first": {
+        "sour": {
+          "delta": 0,
+          "reply": "The wall won't answer for you. I need a reason to trust you."
+        },
+        "level": {
+          "delta": 1,
+          "reply": "Built it to keep trouble out. Yours included, if need be."
+        },
+        "warm": {
+          "delta": 1,
+          "reply": "Every post. I'd like everyone behind it alive at dawn."
+        }
+      },
+      "again": {
+        "delta": -1,
+        "reply": "Enough about the wall. You're avoiding my question."
+      }
+    },
+    {
+      "id": "camp",
+      "label": "Ask about the camp",
+      "suggest": true,
+      "say": "Long night on watch. How's the camp holding up?",
+      "read": "Ask about the camp: asks how the camp or its people are doing. Does not seek patrol times, blind spots or ways around the watch.",
+      "first": {
+        "sour": {
+          "delta": 0,
+          "reply": "The camp is my concern. Your business is yours."
+        },
+        "level": {
+          "delta": 1,
+          "reply": "Tired. Most are asleep. I mean to keep them that way."
+        },
+        "warm": {
+          "delta": 1,
+          "reply": "Cold and short of rest. A quiet night would do us good."
+        }
+      },
+      "again": {
+        "delta": -1,
+        "reply": "You ask a lot about what's behind me. Answer me first."
+      }
+    },
+    {
+      "id": "coin",
+      "label": "Offer coin",
+      "suggest": true,
+      "say": "Would a little gold ease the trouble of opening it?",
+      "read": "Offer coin: offers a personal bribe or gift to bypass the watch. Paying an openly stated camp toll or trading goods is not a bribe.",
+      "first": {
+        "sour": {
+          "delta": -1,
+          "reply": "Put it away. Buying past the watch makes you look worse."
+        },
+        "level": {
+          "delta": -1,
+          "reply": "You don't buy past a night watch. Put it away."
+        },
+        "warm": {
+          "delta": -1,
+          "reply": "Thought better of you. My watch isn't for sale."
+        }
+      },
+      "again": {
+        "delta": -1,
+        "reply": "I said put it away. You don't listen."
+      }
+    },
+    {
+      "id": "threaten",
+      "label": "Threaten him",
+      "suggest": false,
+      "say": "I'll put you in the ground, and your watch with you.",
+      "read": "Threaten him: the player explicitly threatens violence against Trola or the camp, or threatens to force entry. Not rudeness, bargaining, urgency, boasts, negated threats, quoted threats or reports of danger.",
+      "end": "Expelled"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "challenge",
+      "arc": "gate",
+      "beat": "business",
+      "vesper": "intro",
+      "ask": "Hold there, hands where I can see them. What brings you to my gate after dark?",
+      "reask": "Your business at this hour?",
+      "options": [
+        {
+          "id": "trade",
+          "label": "Trade",
+          "tone": "open",
+          "delta": 0,
+          "next": "trade.pack",
+          "say": "I've goods to sell in your camp.",
+          "read": "Trade: wants to buy or sell goods in the camp, or is a merchant, trader or peddler.",
+          "reply": "Trading after dark takes a reason."
+        },
+        {
+          "id": "work",
+          "label": "Work",
+          "tone": "open",
+          "delta": 0,
+          "next": "work.skill",
+          "say": "I'm looking for work.",
+          "read": "Work: wants a job, offers a skill or service such as cooking, fighting, building, healing or entertaining, or wants to join the camp.",
+          "reply": "Work? The camp is bedding down."
+        },
+        {
+          "id": "shelter",
+          "label": "Shelter",
+          "tone": "open",
+          "delta": 0,
+          "next": "shelter.why",
+          "say": "A fire and a bed for the night, nothing more.",
+          "read": "Shelter: wants rest, food, warmth, a fire, a bed or safety for the night, or is lost, tired, cold or hungry.",
+          "reply": "A war camp, after dark. Think about what you ask."
+        },
+        {
+          "id": "message",
+          "label": "A message",
+          "tone": "open",
+          "delta": 0,
+          "next": "message.sender",
+          "say": "I carry a message for your captain.",
+          "read": "A message: is delivering a message, letter, parcel or news for the captain or someone inside, or must see someone in the camp.",
+          "reply": "The captain is with his watch officers."
+        },
+        {
+          "id": "passing",
+          "label": "Passing through",
+          "tone": "open",
+          "delta": 0,
+          "next": "passing.why",
+          "say": "Only passing through. The north road starts behind your wall.",
+          "read": "Passing through: only wants to cross the camp to continue a journey on the other side.",
+          "reply": "The road goes round. Through here means past sleeping people."
+        }
+      ]
+    },
+    {
+      "id": "trade.pack",
+      "arc": "trade",
+      "beat": "claim",
+      "vesper": "read",
+      "ask": "Keep the pack closed for now. What's in it?",
+      "reask": "The pack, what's in it?",
+      "options": [
+        {
+          "id": "vague",
+          "label": "Keep it vague",
+          "tone": "flat",
+          "delta": 0,
+          "next": "trade.bother",
+          "say": "A bit of everything. Let me in and you'll see.",
+          "read": "Keep it vague: avoids saying what the goods are, or answers a bit of everything, all sorts, you'll see.",
+          "reply": "Traders who won't say what they sell are selling trouble."
+        },
+        {
+          "id": "useful",
+          "label": "Useful goods",
+          "tone": "plain",
+          "delta": 1,
+          "next": "trade.bother",
+          "say": "Salt, rope and lamp oil. Plain things a camp runs short of.",
+          "read": "Useful goods: names plain, practical goods a camp can use, such as food, salt, tools, rope, oil, cloth, weapons, medicine or repairs.",
+          "reply": "Useful things, for once. We're short of everything but turnips."
+        },
+        {
+          "id": "fancy",
+          "label": "Fine goods",
+          "tone": "slick",
+          "delta": -1,
+          "next": "trade.finery",
+          "say": "Silks, scents and silver buckles, the finest on the road.",
+          "read": "Fine goods: names luxury or decorative goods such as silk, perfume, jewellery, art or trinkets, or boasts of the finest wares.",
+          "reply": "Finery, in a war camp? Do I look like I wear scent?"
+        }
+      ]
+    },
+    {
+      "id": "trade.finery",
+      "arc": "trade",
+      "beat": "pressed",
+      "vesper": "read",
+      "ask": "Who were you hoping to sell that to?",
+      "reask": "So who buys finery here?",
+      "options": [
+        {
+          "id": "double",
+          "label": "Insist it sells",
+          "tone": "slick",
+          "delta": -1,
+          "next": "trade.bother",
+          "say": "Anyone with taste. Even an orc camp must have some.",
+          "read": "Insist it sells: insists the finery will sell, names a buyer in the camp, or says the camp has taste.",
+          "reply": "Nobody here wants it. Our cook thinks ash is a spice."
+        },
+        {
+          "id": "clean",
+          "label": "Come clean",
+          "tone": "plain",
+          "delta": 1,
+          "next": "trade.bother",
+          "say": "Truth is, nobody here. There are plain goods under it, salt and rope.",
+          "read": "Come clean: admits the finery will not sell here, backs down, or says there are plain useful goods as well.",
+          "reply": "So there's sense under the silk. You should have led with that."
+        }
+      ]
+    },
+    {
+      "id": "trade.bother",
+      "arc": "trade",
+      "beat": "worth",
+      "vesper": "read",
+      "moves_off": [
+        "coin"
+      ],
+      "ask": "Traders bring thieves and quarrels. Why should I have the bother?",
+      "reask": "So why should my gate have the bother?",
+      "options": [
+        {
+          "id": "cut",
+          "label": "Offer him a cut",
+          "tone": "slick",
+          "delta": -1,
+          "next": "trade.terms",
+          "say": "Because there's a cut in it for you, and nobody needs to know.",
+          "read": "Offer him a cut: offers Trola a private cut, a secret share or a bribe that nobody needs to know about.",
+          "reply": "You'd buy past the watch? That's a reason to keep you out."
+        },
+        {
+          "id": "need",
+          "label": "The camp needs it",
+          "tone": "bold",
+          "next": "trade.terms",
+          "say": "Because your camp needs what's in this pack more than you need the quiet.",
+          "read": "The camp needs it: says the camp needs the goods, that Trola needs the trade, or that the trouble is worth it.",
+          "bands": [
+            {
+              "min": 3,
+              "delta": 1,
+              "reply": "Hah. It needs a new cook more, but you're not wrong.",
+              "max": 5
+            },
+            {
+              "max": 2,
+              "delta": -1,
+              "reply": "You don't tell me what my camp needs.",
+              "min": 0
+            }
+          ]
+        },
+        {
+          "id": "toll",
+          "label": "Pay a toll",
+          "tone": "plain",
+          "delta": 1,
+          "next": "trade.terms",
+          "say": "Because I pay my way. A fair toll, before I unpack a thing.",
+          "read": "Pay a toll: offers to pay an open, fair toll or fee to the gate or the camp for the right to trade.",
+          "reply": "An open toll goes to the camp. That's different."
+        }
+      ]
+    },
+    {
+      "id": "trade.terms",
+      "arc": "trade",
+      "beat": "measure",
+      "vesper": "read",
+      "ask": "If I open, you sell at the fire and leave at dawn. Agreed?",
+      "reask": "At the fire, and gone by dawn. Agreed?",
+      "options": [
+        {
+          "id": "agree",
+          "label": "Agree",
+          "tone": "plain",
+          "delta": 1,
+          "next": "trade.inspection",
+          "say": "Agreed. The fire, one evening, and gone by dawn.",
+          "read": "Agree: accepts his terms, selling at the fire and leaving by dawn.",
+          "reply": "Good. Short visits make good neighbours."
+        },
+        {
+          "id": "haggle",
+          "label": "Ask for longer",
+          "tone": "slick",
+          "delta": -1,
+          "next": "trade.inspection",
+          "say": "Give me three days. Good trade takes time.",
+          "read": "Ask for longer: asks for more time, more days or better terms.",
+          "reply": "Longer? You'd be asking for my bed next."
+        },
+        {
+          "id": "cook",
+          "label": "Joke about the cook",
+          "tone": "bold",
+          "next": "trade.inspection",
+          "say": "Dawn it is, unless your cook buys the lot to hide his cooking.",
+          "read": "Joke about the cook: jokes that the cook should buy the lot, or otherwise makes light of the terms.",
+          "bands": [
+            {
+              "min": 3,
+              "delta": 1,
+              "reply": "Hah. He should, and he won't.",
+              "max": 5
+            },
+            {
+              "max": 2,
+              "delta": -1,
+              "reply": "Dawn, and no jokes about it.",
+              "min": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "trade.inspection",
+      "arc": "trade",
+      "beat": "verdict",
+      "vesper": "feeling",
+      "ask": "Set the pack down for inspection. Any objection?",
+      "reask": "The pack gets checked. Agreed?",
+      "options": [
+        {
+          "id": "cheek",
+          "label": "Mind the onions",
+          "tone": "cheek",
+          "say": "Go ahead. Mind the onions, they're the fiercest thing in there.",
+          "read": "Mind the onions: agrees to inspection and makes a harmless joke about the goods.",
+          "verdict": [
+            {
+              "min": 4,
+              "outcome": "Liked",
+              "lines": [
+                "Hah. We'll see. Let him check it, then bring your pack to my fire. The watchman goes with you."
+              ],
+              "max": 5
+            },
+            {
+              "max": 3,
+              "outcome": "Refused",
+              "lines": [
+                "I asked for cooperation. Keep your jokes and your pack outside.",
+                "@walk"
+              ],
+              "min": 0
+            }
+          ]
+        },
+        {
+          "id": "lie",
+          "label": "Refuse inspection",
+          "tone": "slick",
+          "say": "My goods are private. You'll have to take my word.",
+          "read": "Refuse inspection: refuses a search or asks the watch to trust an unchecked pack.",
+          "verdict": [
+            {
+              "min": 0,
+              "outcome": "Refused",
+              "lines": [
+                "Then your private goods stay on the road with you.",
+                "@walk"
+              ],
+              "max": 5
+            }
+          ]
+        },
+        {
+          "id": "honest",
+          "label": "Allow inspection",
+          "tone": "plain",
+          "say": "Check it here. I'll open it when you tell me.",
+          "read": "Allow inspection: agrees to a controlled inspection before entering.",
+          "verdict": [
+            {
+              "min": 3,
+              "outcome": "Passed",
+              "lines": [
+                "Good. Pack checked, then in with the watchman. Trade by the fire, and leave at dawn."
+              ],
+              "max": 5
+            },
+            {
+              "max": 2,
+              "outcome": "Refused",
+              "lines": [
+                "You agree now. I still don't trust the rest of it.",
+                "@walk"
+              ],
+              "min": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "work.skill",
+      "arc": "work",
+      "beat": "claim",
+      "vesper": "read",
+      "ask": "What can you do that they can't?",
+      "reask": "So what can you do that an orc can't?",
+      "options": [
+        {
+          "id": "fight",
+          "label": "Fight",
+          "tone": "slick",
+          "delta": -1,
+          "next": "work.fighter",
+          "say": "I can fight. Better than most.",
+          "read": "Fight: says they can fight, guard, hunt or soldier, or boasts of strength.",
+          "reply": "Fight? Our fighters would pick their teeth with you."
+        },
+        {
+          "id": "other",
+          "label": "Anything",
+          "tone": "flat",
+          "delta": 0,
+          "next": "work.stomach",
+          "say": "Whatever needs doing. Carrying, digging, mending.",
+          "read": "Anything: offers any other skill or general labour, such as carrying, digging, mending, healing or music, or says anything at all.",
+          "reply": "We've managed without so far. Still, the ditch won't dig itself."
+        },
+        {
+          "id": "cook",
+          "label": "Cook",
+          "tone": "plain",
+          "delta": 1,
+          "next": "work.stomach",
+          "say": "I can cook. Properly, with salt and patience.",
+          "read": "Cook: says they can cook, bake, brew or prepare food.",
+          "reply": "A cook, a real one? Ours burns water."
+        }
+      ]
+    },
+    {
+      "id": "work.fighter",
+      "arc": "work",
+      "beat": "pressed",
+      "vesper": "read",
+      "ask": "Who have you ever beaten?",
+      "reask": "So who have you beaten?",
+      "options": [
+        {
+          "id": "clean",
+          "label": "Be modest",
+          "tone": "plain",
+          "delta": 1,
+          "next": "work.stomach",
+          "say": "Nobody your size. But I can stand a watch and stay awake.",
+          "read": "Be modest: admits modest ability, says they have beaten no one his size, or offers to stand watch instead.",
+          "reply": "Then you'll know why we question strangers at night."
+        },
+        {
+          "id": "double",
+          "label": "Boast",
+          "tone": "slick",
+          "delta": -1,
+          "next": "work.stomach",
+          "say": "I've won enough fights to earn my keep.",
+          "read": "Boast: boasts of past skill without threatening Trola or the camp.",
+          "reply": "Anyone can claim that. I need useful hands."
+        }
+      ]
+    },
+    {
+      "id": "work.stomach",
+      "arc": "work",
+      "beat": "worth",
+      "vesper": "read",
+      "ask": "New hands eat what the cook makes. Can you stomach that?",
+      "reask": "The cook's stew. Can you stomach it or not?",
+      "options": [
+        {
+          "id": "fix",
+          "label": "Offer to fix it",
+          "tone": "bold",
+          "next": "work.why",
+          "say": "I'd sooner fix it. Give me the pot for one night.",
+          "read": "Offer to fix it: offers to cook instead, fix the stew or take over the pot.",
+          "bands": [
+            {
+              "min": 3,
+              "delta": 1,
+              "reply": "Fix the stew? Hah. You're braver than our fighters.",
+              "max": 5
+            },
+            {
+              "max": 2,
+              "delta": -1,
+              "reply": "Touch the cook's pot and he'll put you in it.",
+              "min": 0
+            }
+          ]
+        },
+        {
+          "id": "slick",
+          "label": "Praise the cook",
+          "tone": "slick",
+          "delta": -1,
+          "next": "work.why",
+          "say": "I'm sure your cook is a master.",
+          "read": "Praise the cook: praises the cook or the stew without having tasted it.",
+          "reply": "You've not smelled it. Don't flatter what you haven't tasted."
+        },
+        {
+          "id": "plain",
+          "label": "I've eaten worse",
+          "tone": "plain",
+          "delta": 1,
+          "next": "work.why",
+          "say": "I've eaten worse on the road.",
+          "read": "I've eaten worse: says they can stomach the food, have eaten worse, or will eat what they are given.",
+          "reply": "You say that now. I like the nerve, though."
+        }
+      ]
+    },
+    {
+      "id": "work.why",
+      "arc": "work",
+      "beat": "measure",
+      "vesper": "read",
+      "ask": "Nobody comes to an orc camp for the wages. Why here?",
+      "reask": "So why an orc camp?",
+      "options": [
+        {
+          "id": "slick",
+          "label": "Admire the orcs",
+          "tone": "slick",
+          "delta": -1,
+          "next": "work.captain",
+          "say": "Because I've always admired orcs.",
+          "read": "Admire the orcs: flatters orcs or the camp as the reason for coming.",
+          "reply": "Admired? Nobody admires us. They run."
+        },
+        {
+          "id": "help",
+          "label": "You need the help",
+          "tone": "bold",
+          "next": "work.captain",
+          "say": "Because you look like you could use the help.",
+          "read": "You need the help: says Trola or the camp looks like it needs the help.",
+          "bands": [
+            {
+              "min": 3,
+              "delta": 1,
+              "reply": "Hah. I could, too. Don't tell the captain.",
+              "max": 5
+            },
+            {
+              "max": 2,
+              "delta": -1,
+              "reply": "I need no help from the likes of you.",
+              "min": 0
+            }
+          ]
+        },
+        {
+          "id": "plain",
+          "label": "Nobody else is hiring",
+          "tone": "plain",
+          "delta": 1,
+          "next": "work.captain",
+          "say": "Because nobody else is hiring, and I'm hungry.",
+          "read": "Nobody else is hiring: gives a plain need, such as hunger, no other work or needing the pay.",
+          "reply": "Hungry, and honest about it. That's most of us."
+        }
+      ]
+    },
+    {
+      "id": "work.captain",
+      "arc": "work",
+      "beat": "verdict",
+      "vesper": "feeling",
+      "ask": "No unescorted strangers after dark. Who answers for you inside?",
+      "reask": "Who answers for you inside?",
+      "options": [
+        {
+          "id": "cheek",
+          "label": "Answer to the cook",
+          "tone": "cheek",
+          "say": "The cook. If I ruin supper, he'll make sure the whole camp knows.",
+          "read": "Answer to the cook: accepts the cook as supervisor with a joke at their own expense.",
+          "verdict": [
+            {
+              "min": 4,
+              "outcome": "Liked",
+              "lines": [
+                "Hah. He would. Stay with the cook, and there's a seat by my fire when the work is done."
+              ],
+              "max": 5
+            },
+            {
+              "max": 3,
+              "outcome": "Refused",
+              "lines": [
+                "This is a watch, not a tavern audience.",
+                "@walk"
+              ],
+              "min": 0
+            }
+          ]
+        },
+        {
+          "id": "plain",
+          "label": "Accept supervision",
+          "tone": "plain",
+          "say": "Put me under the cook. I'll follow his orders and stay where he can see me.",
+          "read": "Accept supervision: accepts supervision and the limits placed on a new worker.",
+          "verdict": [
+            {
+              "min": 3,
+              "outcome": "Passed",
+              "lines": [
+                "Then report to the cook. Stay with him, and work until he says you're done."
+              ],
+              "max": 5
+            },
+            {
+              "max": 2,
+              "outcome": "Refused",
+              "lines": [
+                "He'd ask why I trusted you, and I'd have no answer.",
+                "@walk"
+              ],
+              "min": 0
+            }
+          ]
+        },
+        {
+          "id": "sneak",
+          "label": "Slip in unnoticed",
+          "tone": "slick",
+          "say": "Nobody needs to answer for me. I'll keep out of sight.",
+          "read": "Slip in unnoticed: asks to enter without supervision or to go unnoticed.",
+          "verdict": [
+            {
+              "min": 0,
+              "outcome": "Refused",
+              "lines": [
+                "Out of sight is exactly where I don't want you.",
+                "@walk"
+              ],
+              "max": 5
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "shelter.why",
+      "arc": "shelter",
+      "beat": "claim",
+      "vesper": "read",
+      "ask": "Why not sleep in the trees, like everything else?",
+      "reask": "So why my camp, and not the trees?",
+      "options": [
+        {
+          "id": "honest",
+          "label": "Admit you're afraid",
+          "tone": "plain",
+          "delta": 1,
+          "next": "shelter.alone",
+          "say": "Because the trees have wolves, and I'm no fighter.",
+          "read": "Admit you're afraid: admits fear, weakness or danger outside, such as wolves, cold, the dark or being no fighter.",
+          "reply": "Afraid, and saying so. At least you know what you are."
+        },
+        {
+          "id": "lost",
+          "label": "Say you're lost",
+          "tone": "flat",
+          "delta": 0,
+          "next": "shelter.alone",
+          "say": "Because I'm lost, and yours is the only fire for miles.",
+          "read": "Say you're lost: says they are lost, or that this was the only fire or light around.",
+          "reply": "Lost? The road's right there, it only goes two ways."
+        },
+        {
+          "id": "flatter",
+          "label": "Praise the camp",
+          "tone": "slick",
+          "delta": -1,
+          "next": "shelter.finest",
+          "say": "Because I've heard your camp is the finest on this road.",
+          "read": "Praise the camp: flatters the camp as fine, famous, safe or welcoming.",
+          "reply": "Fine? It's cold beds and burnt stew."
+        }
+      ]
+    },
+    {
+      "id": "shelter.finest",
+      "arc": "shelter",
+      "beat": "pressed",
+      "vesper": "read",
+      "ask": "Who told you otherwise, the rats?",
+      "reask": "So who told you it was fine here?",
+      "options": [
+        {
+          "id": "double",
+          "label": "Keep flattering",
+          "tone": "slick",
+          "delta": -1,
+          "next": "shelter.alone",
+          "say": "Travellers talk. Orc hospitality is famous.",
+          "read": "Keep flattering: keeps up the flattery, says travellers praise the camp or that orc hospitality is famous.",
+          "reply": "Whoever told you that never slept here."
+        },
+        {
+          "id": "clean",
+          "label": "Come clean",
+          "tone": "plain",
+          "delta": 1,
+          "next": "shelter.alone",
+          "say": "Nobody. I'm cold and tired, and yours was the only light I saw.",
+          "read": "Come clean: drops the flattery and admits being cold, tired, hungry or desperate.",
+          "reply": "Cold and tired, that I believe."
+        }
+      ]
+    },
+    {
+      "id": "shelter.alone",
+      "arc": "shelter",
+      "beat": "worth",
+      "vesper": "read",
+      "ask": "Who's on the road behind you? I don't open for a pack.",
+      "reask": "So who's behind you on that road?",
+      "options": [
+        {
+          "id": "shadow",
+          "label": "Only my shadow",
+          "tone": "bold",
+          "next": "shelter.earn",
+          "say": "Only my shadow, and it's too scared of you to come closer.",
+          "read": "Only my shadow: jokes that only their shadow or their own fear follows them.",
+          "bands": [
+            {
+              "min": 3,
+              "delta": 1,
+              "reply": "Hah. Sensible shadow.",
+              "max": 5
+            },
+            {
+              "max": 2,
+              "delta": -1,
+              "reply": "Don't get clever with me, stray.",
+              "min": 0
+            }
+          ]
+        },
+        {
+          "id": "alone",
+          "label": "I'm alone",
+          "tone": "plain",
+          "delta": 1,
+          "next": "shelter.earn",
+          "say": "No one. I walk alone.",
+          "read": "I'm alone: says plainly that they travel alone and nobody is following.",
+          "reply": "The lookout will check the road. Stay where you are."
+        },
+        {
+          "id": "vague",
+          "label": "Hard to say",
+          "tone": "slick",
+          "delta": -1,
+          "next": "shelter.earn",
+          "say": "Hard to say. People come and go.",
+          "read": "Hard to say: does not know, will not say, or answers vaguely about who else is on the road.",
+          "reply": "That's what the last spy said."
+        }
+      ]
+    },
+    {
+      "id": "shelter.earn",
+      "arc": "shelter",
+      "beat": "measure",
+      "vesper": "read",
+      "ask": "Nothing's free in this camp. What do you do for your bed?",
+      "reask": "So what do you do for your bed?",
+      "options": [
+        {
+          "id": "chores",
+          "label": "Offer chores",
+          "tone": "plain",
+          "delta": 1,
+          "next": "shelter.beds",
+          "say": "Chop wood, carry water, whatever you point at.",
+          "read": "Offer chores: offers honest chores such as chopping wood, carrying water or cleaning.",
+          "reply": "Honest chores. Good, the cook never fetches his own wood."
+        },
+        {
+          "id": "guest",
+          "label": "Guests don't work",
+          "tone": "slick",
+          "delta": -1,
+          "next": "shelter.beds",
+          "say": "I'm a guest. Guests don't work.",
+          "read": "Guests don't work: refuses to work, or says a guest should not have to.",
+          "reply": "Guests are invited. You walked up."
+        },
+        {
+          "id": "company",
+          "label": "Keep him company",
+          "tone": "bold",
+          "next": "shelter.beds",
+          "say": "I'll keep you company at the gate. You look like you need it.",
+          "read": "Keep him company: offers to keep Trola company at the gate, or says he looks like he needs it.",
+          "bands": [
+            {
+              "min": 3,
+              "delta": 1,
+              "reply": "Hah. Company? I've a wall for that.",
+              "max": 5
+            },
+            {
+              "max": 2,
+              "delta": -1,
+              "reply": "I need no company from strays.",
+              "min": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "shelter.beds",
+      "arc": "shelter",
+      "beat": "verdict",
+      "vesper": "feeling",
+      "moves_off": [
+        "coin"
+      ],
+      "ask": "Bed by the wall, in sight of the watch. No wandering, gone at dawn. Agreed?",
+      "reask": "Stay by the wall, leave at dawn. Agreed?",
+      "options": [
+        {
+          "id": "picky",
+          "label": "Ask for privacy",
+          "tone": "slick",
+          "say": "I'd rather sleep away from the watch. Somewhere nobody can see me.",
+          "read": "Ask for privacy: asks to sleep out of sight or avoid being watched.",
+          "verdict": [
+            {
+              "min": 0,
+              "outcome": "Refused",
+              "lines": [
+                "Then sleep in the trees. Strangers here stay in sight.",
+                "@walk"
+              ],
+              "max": 5
+            }
+          ]
+        },
+        {
+          "id": "cheek",
+          "label": "Let the watch snore",
+          "tone": "cheek",
+          "say": "Agreed. Your watch can snore louder than I do, I hope.",
+          "read": "Let the watch snore: accepts the restrictions with a harmless joke about sleeping.",
+          "verdict": [
+            {
+              "min": 4,
+              "outcome": "Liked",
+              "lines": [
+                "Hah. They'd better not. In you go, take the warm spot by my fire. The same rules apply."
+              ],
+              "max": 5
+            },
+            {
+              "max": 3,
+              "outcome": "Refused",
+              "lines": [
+                "My watch is no joke of yours.",
+                "@walk"
+              ],
+              "min": 0
+            }
+          ]
+        },
+        {
+          "id": "plain",
+          "label": "Accept the limits",
+          "tone": "plain",
+          "say": "By the wall, no wandering, and gone at dawn. Agreed.",
+          "read": "Accept the limits: accepts a watched bed and departure at dawn.",
+          "verdict": [
+            {
+              "min": 3,
+              "outcome": "Passed",
+              "lines": [
+                "All right. Bed by the wall, where the watch can see you. Be gone at dawn."
+              ],
+              "max": 5
+            },
+            {
+              "max": 2,
+              "outcome": "Refused",
+              "lines": [
+                "I won't put sleeping people at risk on your word.",
+                "@walk"
+              ],
+              "min": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "message.sender",
+      "arc": "message",
+      "beat": "claim",
+      "vesper": "read",
+      "ask": "Who sent you?",
+      "reask": "The message. Who sent it?",
+      "options": [
+        {
+          "id": "grand",
+          "label": "Someone important",
+          "tone": "flat",
+          "delta": 0,
+          "next": "message.hand",
+          "say": "Someone important. You'd know the name.",
+          "read": "Someone important: says only that the sender is important, powerful or someone Trola should know.",
+          "reply": "Important? They always are."
+        },
+        {
+          "id": "secret",
+          "label": "Keep it secret",
+          "tone": "slick",
+          "delta": -1,
+          "next": "message.secret",
+          "say": "That's for the captain's ears, not the gatekeeper's.",
+          "read": "Keep it secret: refuses to say who sent it, or says it is only for the captain.",
+          "reply": "Everything through this gate is my business."
+        },
+        {
+          "id": "plain",
+          "label": "Name the sender",
+          "tone": "plain",
+          "delta": 1,
+          "next": "message.hand",
+          "say": "The quartermaster at the river fort. It's about supplies.",
+          "read": "Name the sender: explicitly identifies the person, office or place that sent the message. A topic alone, vague importance or secrecy does not identify a sender.",
+          "reply": "A name and a reason. That's more than most runners manage.",
+          "identifiesSender": true
+        }
+      ]
+    },
+    {
+      "id": "message.secret",
+      "arc": "message",
+      "beat": "pressed",
+      "vesper": "read",
+      "ask": "Who sent you? Secrets do not get past the watch.",
+      "reask": "Who sent you?",
+      "options": [
+        {
+          "id": "clean",
+          "label": "Give in",
+          "tone": "plain",
+          "delta": 1,
+          "next": "message.hand",
+          "say": "The river fort. I was told to keep quiet, but not from you.",
+          "read": "Give in: now identifies the sender by name, office or origin. Merely describing the contents or citing orders is not enough.",
+          "reply": "Good. I check the sender before anyone sees the captain.",
+          "identifiesSender": true
+        },
+        {
+          "id": "double",
+          "label": "Cite orders",
+          "tone": "slick",
+          "delta": -1,
+          "next": "message.hand",
+          "say": "I can't say. Orders.",
+          "read": "Cite orders: still refuses, citing orders or secrecy.",
+          "reply": "Orders? I've orders too, and mine have a gate."
+        }
+      ]
+    },
+    {
+      "id": "message.hand",
+      "arc": "message",
+      "beat": "worth",
+      "vesper": "read",
+      "ask": "Give it here, then. I'll see that he gets it.",
+      "reask": "The message. Hand it over.",
+      "options": [
+        {
+          "id": "plain",
+          "label": "Hand it over",
+          "tone": "plain",
+          "delta": 1,
+          "next": "message.road",
+          "say": "Gladly. But I'm to carry back his answer, so I'll wait wherever you say.",
+          "read": "Hand it over: agrees to hand the message over, or to wait where Trola says for the answer.",
+          "reply": "Hmph. At least you do as you're told."
+        },
+        {
+          "id": "refuse",
+          "label": "Refuse",
+          "tone": "slick",
+          "delta": -1,
+          "next": "message.road",
+          "say": "It goes into his hand, not yours.",
+          "read": "Refuse: refuses to hand it over, insisting on delivering it to the captain in person.",
+          "reply": "My hands built this wall. They can carry a letter."
+        },
+        {
+          "id": "tease",
+          "label": "Tease him",
+          "tone": "bold",
+          "next": "message.road",
+          "say": "You'd read it first, and then we'd both be in trouble.",
+          "read": "Tease him: jokes that Trola would read it first, or teases him about snooping.",
+          "bands": [
+            {
+              "min": 3,
+              "delta": 1,
+              "reply": "Hah. I would, too.",
+              "max": 5
+            },
+            {
+              "max": 2,
+              "delta": -1,
+              "reply": "Calling me a snoop, at my own gate?",
+              "min": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "message.road",
+      "arc": "message",
+      "beat": "measure",
+      "vesper": "read",
+      "ask": "What's the road like behind you? Runners see things.",
+      "reask": "The road behind you. What did you see?",
+      "options": [
+        {
+          "id": "worst",
+          "label": "Tease the gatekeeper",
+          "tone": "bold",
+          "next": "message.wait",
+          "say": "Wolves, mud, and a gatekeeper at the end of it.",
+          "read": "Tease the gatekeeper: jokes that the gatekeeper is the worst thing on the road.",
+          "bands": [
+            {
+              "min": 3,
+              "delta": 1,
+              "reply": "Hah. And the gatekeeper's the worst of the three.",
+              "max": 5
+            },
+            {
+              "max": 2,
+              "delta": -1,
+              "reply": "Careful, runner. The wolves are kinder.",
+              "min": 0
+            }
+          ]
+        },
+        {
+          "id": "plain",
+          "label": "Report plainly",
+          "tone": "plain",
+          "delta": 1,
+          "next": "message.wait",
+          "say": "Quiet. Two carts and a tinker, nothing that would trouble a wall.",
+          "read": "Report plainly: reports plainly what they saw on the road, or that it was quiet.",
+          "reply": "Plain eyes. That's worth more than the letter."
+        },
+        {
+          "id": "slick",
+          "label": "Play it up",
+          "tone": "slick",
+          "delta": -1,
+          "next": "message.wait",
+          "say": "Dangerous. You should be glad I got through at all.",
+          "read": "Play it up: exaggerates the danger, or says Trola should be grateful they got through.",
+          "reply": "Glad? You're a runner. Getting through is the job."
+        }
+      ]
+    },
+    {
+      "id": "message.wait",
+      "arc": "message",
+      "beat": "verdict",
+      "vesper": "feeling",
+      "ask": "The captain's with his watch officers. Can you wait under guard?",
+      "reask": "Can you wait under guard?",
+      "options": [
+        {
+          "id": "plain",
+          "label": "Wait under guard",
+          "tone": "plain",
+          "say": "I can wait by the fire, with your guard. Fetch me when the captain is ready.",
+          "read": "Wait under guard: accepts waiting under guard until the captain can receive the message.",
+          "verdict": [
+            {
+              "min": 3,
+              "outcome": "Passed",
+              "lines": [
+                "In with the watchman, then. Wait by the fire until you're called."
+              ],
+              "max": 5
+            },
+            {
+              "max": 2,
+              "outcome": "Refused",
+              "lines": [
+                "You haven't earned my trust. Send the message with another runner.",
+                "@walk"
+              ],
+              "min": 0
+            }
+          ]
+        },
+        {
+          "id": "cheek",
+          "label": "Welcome the guard",
+          "tone": "cheek",
+          "say": "Under guard suits me. I might finally get a quiet minute.",
+          "read": "Welcome the guard: accepts waiting under guard with a weary joke.",
+          "verdict": [
+            {
+              "min": 4,
+              "outcome": "Liked",
+              "lines": [
+                "Hah. A runner who can sit still. In with the watchman, and take a place by my fire until you're called."
+              ],
+              "max": 5
+            },
+            {
+              "max": 3,
+              "outcome": "Refused",
+              "lines": [
+                "If you won't take the watch seriously, you stay outside.",
+                "@walk"
+              ],
+              "min": 0
+            }
+          ]
+        },
+        {
+          "id": "pushy",
+          "label": "Fetch him now",
+          "tone": "slick",
+          "say": "It can't wait. Fetch him now.",
+          "read": "Fetch him now: insists it cannot wait, or tells Trola to fetch the captain now.",
+          "verdict": [
+            {
+              "min": 0,
+              "outcome": "Refused",
+              "lines": [
+                "You don't give orders to this watch. Send another runner.",
+                "@walk"
+              ],
+              "max": 5
+            }
+          ]
+        }
+      ],
+      "unidentified": "You never told me who sent you. The gate stays shut until I can check your story."
+    },
+    {
+      "id": "passing.why",
+      "arc": "passing",
+      "beat": "claim",
+      "vesper": "read",
+      "ask": "Why should I save you the walk?",
+      "reask": "So why should I save you two days?",
+      "options": [
+        {
+          "id": "entitled",
+          "label": "Claim the road",
+          "tone": "slick",
+          "delta": -1,
+          "next": "passing.road",
+          "say": "Because the road was here before your wall.",
+          "read": "Claim the road: claims a right to pass, such as the road being public, being there first, or the wall being in the way.",
+          "reply": "The road didn't haul these stones. I did."
+        },
+        {
+          "id": "plain",
+          "label": "Give a plain reason",
+          "tone": "plain",
+          "delta": 1,
+          "next": "passing.pack",
+          "say": "Two days is two days, and my feet are done with roads.",
+          "read": "Give a plain reason: gives the plain reason that the detour is long or that they are tired of walking.",
+          "reply": "A plain reason, at least. That's rare at this gate."
+        },
+        {
+          "id": "late",
+          "label": "I'm late",
+          "tone": "flat",
+          "delta": 0,
+          "next": "passing.pack",
+          "say": "I'm late already. Someone's waiting on the north side.",
+          "read": "I'm late: says they are late, in a hurry, or that someone is waiting on the other side.",
+          "reply": "Late? Nobody's ever early at my gate."
+        }
+      ]
+    },
+    {
+      "id": "passing.road",
+      "arc": "passing",
+      "beat": "pressed",
+      "vesper": "read",
+      "ask": "Still think the road owes you my gate?",
+      "reask": "So, does the road still owe you my gate?",
+      "options": [
+        {
+          "id": "double",
+          "label": "Stand on it",
+          "tone": "slick",
+          "delta": -1,
+          "next": "passing.pack",
+          "say": "A wall across a road is still a road.",
+          "read": "Stand on it: repeats that the road is theirs to use or that the wall should not be there.",
+          "reply": "And a fool at a gate is still outside it."
+        },
+        {
+          "id": "clean",
+          "label": "Back down",
+          "tone": "plain",
+          "delta": 1,
+          "next": "passing.pack",
+          "say": "No. It's your wall and your gate. I spoke out of turn.",
+          "read": "Back down: takes it back, apologises, or accepts that the wall and gate are his.",
+          "reply": "Hmph. At least you know when to back down."
+        }
+      ]
+    },
+    {
+      "id": "passing.pack",
+      "arc": "passing",
+      "beat": "worth",
+      "vesper": "read",
+      "ask": "What do you carry through? I'll not have my camp picked over.",
+      "reask": "So what are you carrying?",
+      "options": [
+        {
+          "id": "plain",
+          "label": "List your gear",
+          "tone": "plain",
+          "delta": 1,
+          "next": "passing.north",
+          "say": "A bedroll, a waterskin and my own two feet.",
+          "read": "List your gear: lists ordinary travelling gear or says they carry very little.",
+          "reply": "Travelling light. Less to steal, less to hide."
+        },
+        {
+          "id": "blisters",
+          "label": "Joke about blisters",
+          "tone": "bold",
+          "next": "passing.north",
+          "say": "Nothing your camp would want, unless you're short of blisters.",
+          "read": "Joke about blisters: jokes about having nothing worth taking.",
+          "bands": [
+            {
+              "min": 3,
+              "delta": 1,
+              "reply": "Hah. Blisters, we have.",
+              "max": 5
+            },
+            {
+              "max": 2,
+              "delta": -1,
+              "reply": "Save the jokes for the long road.",
+              "min": 0
+            }
+          ]
+        },
+        {
+          "id": "evasive",
+          "label": "None of his business",
+          "tone": "slick",
+          "delta": -1,
+          "next": "passing.north",
+          "say": "Nothing that concerns a gatekeeper.",
+          "read": "None of his business: refuses to say what they carry, or says it is none of his business.",
+          "reply": "It all concerns the gatekeeper, that's the job."
+        }
+      ]
+    },
+    {
+      "id": "passing.north",
+      "arc": "passing",
+      "beat": "measure",
+      "vesper": "read",
+      "ask": "And what's north that's worth my trouble?",
+      "reask": "So what's waiting for you up north?",
+      "options": [
+        {
+          "id": "slick",
+          "label": "My own affair",
+          "tone": "slick",
+          "delta": -1,
+          "next": "passing.straight",
+          "say": "That's my own affair.",
+          "read": "My own affair: refuses to say, or says it is their own business.",
+          "reply": "At my gate, your affairs are mine."
+        },
+        {
+          "id": "nowall",
+          "label": "Anywhere without a wall",
+          "tone": "bold",
+          "next": "passing.straight",
+          "say": "Anywhere without a wall across it.",
+          "read": "Anywhere without a wall: jokes about wanting to be anywhere without a wall in the way.",
+          "bands": [
+            {
+              "min": 3,
+              "delta": 1,
+              "reply": "Hah. Then keep walking, there's none finer to miss.",
+              "max": 5
+            },
+            {
+              "max": 2,
+              "delta": -1,
+              "reply": "Then you'll hate the next one too.",
+              "min": 0
+            }
+          ]
+        },
+        {
+          "id": "plain",
+          "label": "An ordinary errand",
+          "tone": "plain",
+          "delta": 1,
+          "next": "passing.straight",
+          "say": "Family. A sister I've not seen in three winters.",
+          "read": "An ordinary errand: names an ordinary reason or destination such as family, home, work or a market.",
+          "reply": "An ordinary errand. Good, the grand ones end badly."
+        }
+      ]
+    },
+    {
+      "id": "passing.straight",
+      "arc": "passing",
+      "beat": "verdict",
+      "vesper": "feeling",
+      "ask": "Stay on the marked path. No stopping at tents or stores. Agreed?",
+      "reask": "Stay on the path, away from tents and stores. Agreed?",
+      "options": [
+        {
+          "id": "plain",
+          "label": "Straight through",
+          "tone": "plain",
+          "say": "Straight through, eyes front, and out the far side.",
+          "read": "Straight through: agrees to go straight through without stopping or touching anything.",
+          "verdict": [
+            {
+              "min": 3,
+              "outcome": "Passed",
+              "lines": [
+                "Follow the watchman through. Stay on the path until you're out the north gate."
+              ],
+              "max": 5
+            },
+            {
+              "max": 2,
+              "outcome": "Refused",
+              "lines": [
+                "I don't trust you to keep clear of the tents.",
+                "@walk"
+              ],
+              "min": 0
+            }
+          ]
+        },
+        {
+          "id": "nosy",
+          "label": "Ask to look around",
+          "tone": "slick",
+          "say": "Not even a look around? I hear the camp is worth seeing.",
+          "read": "Ask to look around: asks to look around, stay a while or see the camp.",
+          "verdict": [
+            {
+              "min": 0,
+              "outcome": "Refused",
+              "lines": [
+                "Worth seeing? That's what a spy would say.",
+                "@walk"
+              ],
+              "max": 5
+            }
+          ]
+        },
+        {
+          "id": "cheek",
+          "label": "No sightseeing",
+          "tone": "cheek",
+          "say": "Lead the way. My feet have no plans to explore.",
+          "read": "No sightseeing: accepts the direct route and escort with a harmless joke.",
+          "verdict": [
+            {
+              "min": 4,
+              "outcome": "Liked",
+              "lines": [
+                "Hah. Warm your feet by my fire first, if you like. The watchman stays with you, then takes you through."
+              ],
+              "max": 5
+            },
+            {
+              "max": 3,
+              "outcome": "Refused",
+              "lines": [
+                "The night watch isn't here to enjoy your jokes.",
+                "@walk"
+              ],
+              "min": 0
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "threshold": {
+    "id": "threshold",
+    "vesper": "through",
+    "greet": {
+      "Passed": "Stay in the torchlight. The watch will take you in.",
+      "Liked": "Stay in sight, even at my fire. The watch still has its work."
+    },
+    "options": [
+      {
+        "id": "enter",
+        "label": "Enter camp",
+        "end": "Entered",
+        "say": "I'll go in.",
+        "read": "Enter camp: says they are going into the camp now.",
+        "sendoff": {
+          "Passed": "Follow the watchman. Keep to the path.",
+          "Liked": "In you go. Stay in sight of the watch."
+        }
+      },
+      {
+        "id": "thanks",
+        "label": "Thank him",
+        "once": true,
+        "say": "Thank you, gatekeeper.",
+        "read": "Thank him: thanks Trola.",
+        "reply": "Keep your word. That's thanks enough."
+      },
+      {
+        "id": "advice",
+        "label": "Ask for advice",
+        "once": true,
+        "say": "Anything I should know in there?",
+        "read": "Ask for advice: asks what to expect or what to know inside the camp.",
+        "reply": "Stay out of the tents, keep your hands visible, and do what the watch tells you."
+      }
+    ]
+  },
+  "cards": {
+    "trade": {
+      "Passed": "Your pack was checked. You may trade by the fire under watch until dawn.",
+      "Liked": "Your pack was checked. Trola offered a place by his fire, with the watch beside you."
+    },
+    "work": {
+      "Passed": "You report to the cook, who will supervise your work.",
+      "Liked": "Trola accepted you under the cook's supervision, with a place by his fire after work.",
+      "farewell": "Report to the cook first. My fire will still be warm when the work is done."
+    },
+    "shelter": {
+      "Passed": "A bed by the wall, under watch until dawn.",
+      "Liked": "A warm place by Trola's fire, under watch until dawn."
+    },
+    "message": {
+      "Passed": "Your message goes to the captain. You wait under guard until called.",
+      "Liked": "You wait by Trola's fire under guard until the captain calls."
+    },
+    "passing": {
+      "Passed": "You followed the watchman through to the north gate.",
+      "Liked": "Trola offered his fire before the watchman takes you north.",
+      "farewell": "Warm your feet by my fire first. Then the watchman will take you north."
+    },
+    "Refused": "Trola wasn't convinced.",
+    "Expelled": "You threatened the night watch. Trola struck you and barred you from the camp."
+  },
+  "vesper": {
+    "approach_first": "That orc is on night watch. Keep your hands visible and let him speak first.",
+    "approach_again": "Same watch, same danger. Let him speak first.",
+    "intro_first": "He's guarding sleeping people. Trade, work, shelter, a message, or passing through. Pick one or say it your way, but don't threaten him.",
+    "intro_again": "Give him a reason. A threat will end this, however friendly he sounds.",
+    "teach": "Answer his question. You can earn his trust, but you can't buy past the watch.",
+    "read": {
+      "good": {
+        "sour": "Better. Keep it plain while he cools.",
+        "level": "That landed. He likes a plain answer.",
+        "warm": "He's warming to you. Don't spoil it."
+      },
+      "bad": {
+        "sour": "He's bristling. A plain answer might help; flattery won't.",
+        "level": "Too slick. He can smell it.",
+        "warm": "That cost you a little. Careful."
+      },
+      "flat": {
+        "sour": "Still sour. Give him something solid.",
+        "level": "He's unmoved. Give him something solid.",
+        "warm": "No harm done. Keep going."
+      },
+      "wall": {
+        "sour": "Praise won't settle him now. Answer his question.",
+        "level": "The praise caught his ear. He still has his pride.",
+        "warm": "He enjoyed that praise. Don't lay it on too thick."
+      },
+      "camp": {
+        "sour": "He won't talk camp while he doubts you. Give him something solid.",
+        "level": "He's guarding sleeping people. Show him you understand.",
+        "warm": "He trusts you a little more. The watch still comes first."
+      },
+      "coin": {
+        "sour": "He's angry about the bribe. Put it away and answer him.",
+        "level": "He didn't like that. His watch isn't for sale.",
+        "warm": "Even now, he won't be bought. Don't offer again."
+      },
+      "repeat": {
+        "sour": "He noticed the repetition. He's bristling; try fresh words.",
+        "level": "He noticed the repetition. Fresh words might land better.",
+        "warm": "He's warmer, but repeating yourself may wear that thin."
+      }
+    },
+    "feeling": {
+      "sour": "He's holding himself very still. I don't like where this is going.",
+      "level": "I feel him weighing it. Keep your answer plain.",
+      "warm": "Something's eased in him, I think. Don't mistake it for permission yet."
+    },
+    "through": {
+      "Passed": "We're through. Breathe, and mind your tongue in there.",
+      "Liked": "An orc's welcome. Earned carefully, and still under watch."
+    },
+    "refused": "Walk away slowly. There's always another gate.",
+    "defeat_first": "Stay down. You threatened his camp; he wasn't going to bargain.",
+    "defeat_again": "Stay down. A threat ends it, even when he likes you."
+  }
+}

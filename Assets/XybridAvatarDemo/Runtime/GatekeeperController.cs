@@ -191,7 +191,21 @@ public sealed class GatekeeperController : MonoBehaviour
     public bool IsPreparedReaction { get; private set; }
     private float reactionStarted;
     public int PreparedReactionCount => reactions?.Count ?? 0;
-    private void Awake() { reactions = new GatekeeperReactions(); }
+    private void Awake()
+    {
+        reactions = new GatekeeperReactions();
+        if (GatekeeperLineSources.UsesGemma) UseLegacyConversation();
+    }
+
+    // The writer trial and original voice self-tests exercise name capture and free talk.
+    // Select their script on a private copy so the scene's next run still starts on night watch.
+    internal void UseLegacyConversation()
+    {
+        if (scenario == null || !scenario.authoredConversation || scenario.nightWatchSource == null) return;
+        scenario = Instantiate(scenario);
+        scenario.nightWatchSource = null;
+        scenario.captureName = true;
+    }
 
     private IEnumerator Start()
     {

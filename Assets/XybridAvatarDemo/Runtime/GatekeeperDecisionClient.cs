@@ -49,7 +49,7 @@ public sealed class GatekeeperDecisionClient
     }
     [Serializable] public sealed class Health
     {
-        public bool ready;
+        public bool ready, night_watch;
         public string model, revision, device, error;
         public string[] questions;
         public bool SupportsTopics => questions != null && Array.IndexOf(questions, "topic") >= 0;

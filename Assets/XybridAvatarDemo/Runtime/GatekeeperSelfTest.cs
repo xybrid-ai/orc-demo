@@ -78,6 +78,7 @@ public sealed class GatekeeperSelfTest : MonoBehaviour
 
     public static GatekeeperSelfTest Run(string stage, string reportPath, bool quitWhenDone = false)
     {
+        FindAnyObjectByType<GatekeeperController>()?.UseLegacyConversation();
         var test = new GameObject("Gatekeeper self-test").AddComponent<GatekeeperSelfTest>();
         test.stage = stage; test.path = Path.GetFullPath(reportPath); test.quit = quitWhenDone;
         return test;

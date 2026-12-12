@@ -3,7 +3,10 @@
 The first implementation separates interpretation, game policy and spoken
 wording. The voice pipeline is unchanged.
 
-## Live behavior
+The default [night watch](night-watch.md) uses [spoken choices](#spoken-answers-at-the-buttons-post-choose) throughout.
+The free-form classifier and writer described below remain for diagnostics.
+
+## Legacy free-talk behavior
 
 With the local d1 server running (see [Play Mode with local d1](#play-mode-with-local-d1)),
 every free-form message is classified by d1 and answered through the response
@@ -247,43 +250,22 @@ go to the same resident d1 through `POST /choose`. d1 only labels them;
 `GatekeeperSpokenChoice` turns the labels into a click, a neutral authored reply, a rebuke or a free
 clarification, and the story owns every effect.
 
-**Questions** (one packed pass): Trola's existing `scope`, `intent` and topic
-questions, player-fact slots, and a `choice` question built per request from the
-available actions plus `none`. All classifications share the same d1 pass;
-there is no extra `/decide` request. d1 reads only each option's description, from
-`decision-choice-options.json`, keyed by the story's choice target.
+One packed pass asks for scope, intent, topic, fact slots and a choice. Unity sends the
+current node ID as `stage`, the offered target IDs as `options` in display order, a
+`message` of 1–240 characters and up to six Player/Trola history turns of at most 240
+characters each. The server looks up the question and the options' `read` descriptions
+in `TrolaNightWatch.json`. Unknown stages, duplicate IDs and unavailable options yield
+HTTP 400. The opening supports all five businesses plus four standing moves. At
+`threshold`, the client omits any spent conversation options. Legacy hub and reckoning
+targets still use `decision-choice-options.json`.
 
-**Request** (400 on any violation, like `/decide`): `message` 1–240 characters;
-`stage` hub or reckoning; `options` 1–4 different targets from that file, in
-screen order; `history` ≤6 Player/Trola turns of ≤240 characters (Trola's last
-line is the question being answered). No name, business or patience is sent.
-
-**Reply**: `{scope, scope_confidence, choice, choice_confidence, options[],
-probabilities[], intent, intent_confidence, topic, topic_confidence, facts[],
-fact_options[], fact_probabilities[], seconds, input_tokens}`. `options` is the requested targets
-then `none`, and `probabilities` their d1 probabilities, as parallel arrays
-because Unity's JsonUtility reads no dictionaries.
-
-A request waits at most 1 s for the model lock (503 busy); the client gives up
-after 2.5 s. The route has its own handler and never sets or clears Trola's
-failure state. `/decide`, `/spirit`, the prime and `/health` are unchanged.
-Receipts carry `kind: "choice"`, and stdout prints one
-`choice <label> <p> / <scope>` line per answer. An older server answers 404:
-the game then uses keywords for 30 s at a time and F4 says to restart
-`serve_decisions.py`; other failures use keywords for 5 s.
-
-Confident in-world non-actions use a checkpoint-specific policy: reuse authored
-responses with zero patience/progress and return to the same checkpoint, even
-for incidental praise, apology or farewell. Insults retain the rebuke and cost.
-Missing/uncertain classification fields use supported keywords or free
-clarification. See [voice-input.md](voice-input.md) for thresholds and UI timing.
-Restart `serve_decisions.py` after this contract update.
-
-In LLM mode (`-xybridWriter gemma`) an in-world insult is worded by
-the planned writer with reaction `off-topic`; the authored line stands in when
-it fails or takes over 5 s (see voice-input.md). Not measured: d1's accuracy on
-these options (the only recorded plan evidence is the spirit probe's threaten,
-joke and demand cases) and the first request's time without a prime.
+The response includes the chosen ID and confidence, the requested options followed by
+`none`, their parallel probabilities, and the usual scope, intent, topic and fact fields.
+Unity checks the current choice list and [confidence and wording rules](voice-input.md#answering-at-the-buttons)
+before acting. The server never sets patience or entry. It waits up to one second for
+the model lock. The client times out after 2.5 seconds. Failed requests leave the
+buttons available. Restart the service after updating so `/health` advertises
+`night_watch` and the server uses the current dialogue.
 
 ## Historical Vesper thoughts: `POST /spirit`
 

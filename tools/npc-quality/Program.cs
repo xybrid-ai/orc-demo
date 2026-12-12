@@ -29,6 +29,11 @@ class Program {
   string input;
   while((input=Console.ReadLine())!=null) {
    var req=JsonNode.Parse(input);var command=req["command"].GetValue<string>();
+   if(command=="night_watch_checks") {
+    var path=Path.Combine(Path.GetDirectoryName(args[0]),"TrolaNightWatch.json");
+    var night=new GatekeeperScenario{initialPatience=3,authoredConversation=true,voices=scenario.voices,nightWatchSource=new TextAsset{text=File.ReadAllText(path)}};
+    Console.WriteLine(JsonSerializer.Serialize(NightWatchChecks.Run(night)));continue;
+   }
    if(command=="decision_checks") {
     Console.WriteLine(JsonSerializer.Serialize(DecisionChecks.Run(scenario)));continue;
    }
