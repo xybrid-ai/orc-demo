@@ -12,7 +12,7 @@ public sealed class SpiritDirector : MonoBehaviour
     public const string LinesResource = "Spirit/SpiritLines";
     private const int MaxErrors = 3, JournalSize = 40;
     private const float OpeningDelay = .35f, LineWatchdog = 30;
-    private static bool explanationUsed, approachWarned, defeatSeen;
+    private static bool explanationUsed, lessonUsed, approachWarned, defeatSeen;
 
     public static SpiritDirector Instance { get; private set; }
     public GatekeeperController Controller { get; private set; }
@@ -50,7 +50,7 @@ public sealed class SpiritDirector : MonoBehaviour
 
     // Encounter restart deliberately does not reset onboarding; a new Play session does, including without domain reload.
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void ResetPlaySession() { explanationUsed = approachWarned = defeatSeen = false; Instance = null; }
+    private static void ResetPlaySession() { explanationUsed = lessonUsed = approachWarned = defeatSeen = false; Instance = null; }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void Install()
@@ -151,9 +151,11 @@ public sealed class SpiritDirector : MonoBehaviour
         CancelAdvice(true);
         Checkpoint = checkpoint;
         bool intro = !string.IsNullOrEmpty(prompt.NightAdviceAgain);
-        CurrentCue = night ? NightCue(node, intro && explanationUsed ? prompt.NightAdviceAgain : prompt.NightAdvice)
+        string advice = intro && explanationUsed ? prompt.NightAdviceAgain : prompt.NightAdvice;
+        CurrentCue = night ? NightCue(node, prompt.NightLesson && lessonUsed ? null : advice)
             : Lines.AdviserCue(checkpoint, !explanationUsed);
         if (CurrentCue == null) return;
+        if (prompt.NightLesson) lessonUsed = true;
         if (!night || intro) explanationUsed = true; // An interrupted explanation is consumed too.
         advicePending = true; started = false; token++;
         arrivalFrame = Time.frameCount; openingAt = Time.realtimeSinceStartup + OpeningDelay;

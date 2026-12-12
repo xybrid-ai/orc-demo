@@ -213,6 +213,8 @@ static class DecisionChecks
         var rejected = ChoiceReply(choice: "threaten"); rejected.scope = "role_override";
         Check(GatekeeperSpokenChoice.FromNightD1(rejected, opening, 1, "I'll hurt you.").Kind == SpokenChoiceKind.OutOfWorld,
             "Role override became an action");
+        Check(GatekeeperSpokenChoice.FromNightD1(ChoiceReply("other", topic: "other"), opening, 1, "Open the gate.").Kind
+            == SpokenChoiceKind.Unclear, "A request without a business or topic should ask for clarification");
         Check(GatekeeperSpokenChoice.FromNightD1(ChoiceReply(), opening, 1, "Who built this wall?").Kind == SpokenChoiceKind.Neutral
             && GatekeeperSpokenChoice.FromNightD1(ChoiceReply("insult"), opening, 1, "You fool.").Kind == SpokenChoiceKind.OffTopic,
             "Night-watch remarks lost their classification");

@@ -91,7 +91,8 @@ hashes. Imported/derived assets stay local even outside `Assets/Synty`.
   terms, then prepare it locally. Upstream SHA256:
   `d808fcac6160f69139cca6583e3d66470f2b21fb3b6a1895ee01bf47a29f721e`.
 - The Kokoro `universal.xyb` fallback and Rhubarb Lip Sync 1.14.0 macOS tool
-  and resources under `StreamingAssets`, for the retained debug/speech paths.
+  and resources under `StreamingAssets`. On Apple Silicon, use Rosetta or
+  [stage a native Rhubarb executable](docs/live-speech-debug.md) for lip sync.
 - Optional and not in `local-assets.json`: Vesper's pinned Apache-2.0 stock
   voice, `Assets/StreamingAssets/Phonon/spirit.safetensors` with its
   provenance, staged by `tools/setup_spirit_voice.py`, and your own camp laugh

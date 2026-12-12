@@ -1,32 +1,25 @@
 # Vesper, the spirit at the gate
 
-Vesper is an advice-only spirit bound to the traveller. At each new choice
-checkpoint she gives one authored line inside the player's head, with a quiet
-halo. Player replies always address Trola: she has no reply field, listening
-window, countdown, speech routing or active `/spirit` request.
+Vesper advises the traveller. A quiet halo accompanies her voice. All player
+answers address Trola. The [night watch](night-watch.md) reads her lines from
+the `vesper` section of [the tree](../Assets/XybridAvatarDemo/Scenarios/TrolaNightWatch.json).
 
-The first choice checkpoint in a Play session uses the complete explanation:
+On the [road approach](approach.md), Vesper warns the player before Trola
+speaks. Skipping the walk cancels the warning. At the gate she names five
+possible reasons for visiting. After the first business choice she explains
+how to earn trust. **Try again** uses shorter greetings and skips that lesson.
+Scheduling consumes each introduction even if the player interrupts. A new
+Play session resets them, including with domain reload disabled.
 
-> He's proud, and he's bored. A little flattery, some coin, or asking about camp might help. Those are suggestions—use your own words.
+Vesper reacts to standing moves, repeated moves, setbacks and improvements
+that change Trola's mood. She stays quiet on ordinary answers while his mood
+holds steady. Before the verdict she shares a feeling about his reaction.
+She comments when the gate opens and on a calm refusal. After an expulsion
+she waits for the camera to land before speaking.
 
-Before that, on the [road approach](approach.md), she gives one authored
-warning as the traveller walks up (`approach.first` on the session's first
-approach, the shorter `approach.again` on replays). It is prefetched before the
-walk, uses a lighter look that leaves the camera's focus alone, and fades out
-before Trola speaks; skipping the opening cancels it. Her voice may be heard
-while Trola waits, has ended, or has not started yet.
-
-Restarting the encounter does not repeat that explanation; starting a new Play
-session resets it, including with domain reload disabled. Scheduling consumes it
-even if the player interrupts. Later checkpoints use short remarks selected by
-Trola's current patience band and the previous approach (including repetition).
-These remarks never select a guaranteed winning move. The runtime does not use
-`SpiritAdvisor.Advise` or put success markers on choices.
-
-Checkpoint identity is stage + `Controller.Turns` + the ordered approaches
-already used. Patience and arrival count are excluded, so returning after a
-neutral reply, clarification or idle taunt does not repeat advice or restart the
-automatic preview. Restart clears checkpoint identities for the new encounter.
+The stage, question ID and turn count identify a night-watch checkpoint.
+Returning after a neutral reply, clarification or idle taunt does not repeat
+advice or restart the automatic preview. Restart clears these identities.
 
 `SpiritDirector` calls `GatekeeperView.BeginChoiceAdvice()` synchronously when
 scheduling advice, before its short arrival delay. Normal complete-clip playback

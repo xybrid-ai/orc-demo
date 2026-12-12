@@ -14,6 +14,7 @@ public sealed class NightWatchLineSource : IGatekeeperLineSource
     private readonly HashSet<string> used = new HashSet<string>();
     private int idle, unclear, rebuke;
     private string advice, adviceAgain;
+    private bool lesson;
     public bool SenderIdentified { get; private set; }
     public GatekeeperPresentation Presentation { get; private set; }
     public IEnumerable<GatekeeperScenario.Line> AnticipatedLines => Array.Empty<GatekeeperScenario.Line>();
@@ -43,6 +44,7 @@ public sealed class NightWatchLineSource : IGatekeeperLineSource
         if (Encounter.Ending != GatekeeperEnding.None || Presentation.AwaitGate && input.Kind != GatekeeperInputKind.GateOpened)
             throw new InvalidOperationException("This checkpoint is closed.");
         advice = adviceAgain = null;
+        lesson = false;
         switch (input.Kind)
         {
             case GatekeeperInputKind.Start:
@@ -67,6 +69,7 @@ public sealed class NightWatchLineSource : IGatekeeperLineSource
                 // An idle line leaves the original choices live throughout playback.
                 Presentation.IsReaction = true;
                 Presentation.NightAdvice = Presentation.NightAdviceAgain = null;
+                Presentation.NightLesson = false;
                 return Line(tree.lines.idle[idle++ % tree.lines.idle.Length], "impatience", .4f);
             case GatekeeperInputKind.Interrupt:
                 return Rebuke(tree.lines.interrupted);
@@ -112,13 +115,18 @@ public sealed class NightWatchLineSource : IGatekeeperLineSource
         var band = option.bands?.Length > 0 ? Array.Find(option.bands, b => b.Matches(Encounter.Patience)) : null;
         int delta = band?.delta ?? option.delta;
         string reply = band?.reply ?? option.reply;
+        int before = Encounter.Patience;
         Encounter.ChangePatience(delta);
         if (Encounter.Patience == 0) return Refuse(reply);
-        bool opening = node == tree.Opening;
+        lesson = node == tree.Opening;
         node = tree.Find(option.next);
         var v = tree.vesper;
-        advice = opening ? v.teach : (node.vesper == "feeling" ? v.feeling
-            : delta > 0 ? v.read.good : delta < 0 ? v.read.bad : v.read.flat).At(Encounter.Patience);
+        int after = Encounter.Patience;
+        // Always warn about a setback or the coming verdict. Otherwise let an unchanged mood speak for itself.
+        if (lesson) advice = v.teach;
+        else if (node.vesper == "feeling") advice = v.feeling.At(after);
+        else if (delta < 0) advice = v.read.bad.At(after);
+        else if (Math.Sign(before - 3) != Math.Sign(after - 3)) advice = v.read.good.At(after);
         return Speak(reply + " " + node.ask, delta < 0 ? "irritation" : "interest", delta < 0 ? .65f : .45f);
     }
 
@@ -185,6 +193,7 @@ public sealed class NightWatchLineSource : IGatekeeperLineSource
         Presentation = Prompt();
         Presentation.NightAdvice = advice;
         Presentation.NightAdviceAgain = adviceAgain;
+        Presentation.NightLesson = lesson;
         if (Encounter.Ending != GatekeeperEnding.None)
         {
             Presentation.Ended = true;

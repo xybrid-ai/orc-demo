@@ -25,8 +25,9 @@ offers his fire before the escort takes the player north.
 
 An explicit threat immediately ends the encounter at any patience, including
 after admission. The gate closes, Trola strikes and **Try again** starts a fresh
-encounter. The Editor has a separate red test button. In a player, threats are
-available through speech and kept out of the hints.
+encounter. To test this in the Editor, open F4 and switch **Decisions** to
+built-in routes to reveal the red test button. Speech previews and recalled
+hints always omit threats.
 
 ## Editing and checking the tree
 

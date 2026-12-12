@@ -72,6 +72,11 @@ SPIRIT_FLAGS = tuple(json.loads((ROOT / 'decision-spirit-flags.json').read_text(
 # Only trusted story text is shown to d1. IDs such as "plain" mean different things at different questions.
 CHOICES = json.loads((ROOT / 'decision-choice-options.json').read_text())
 CHOICE_QUESTIONS = questions()
+# Keep the watch's orders distinct from a request to change the NPC's role.
+# This classifies the setting only. Unity still verifies explicit threats and entry.
+NIGHT_QUESTIONS = questions()
+NIGHT_QUESTIONS['scope']['criteria']['in_world'] += (
+    ' This includes agreeing to the watch’s orders, asking to enter and threatening to force entry.')
 LEGACY_STAGES = ('hub', 'reckoning')
 CHOICE_TEXT, CHOICE_TURNS = 240, 6
 # The client waits 2.5 s. Return busy early so the player can still choose a button.
@@ -227,7 +232,8 @@ def choice_request(request):
         state['encounter']['question'] = question
     criteria = {option: available[option] for option in options}
     criteria['none'] = CHOICES['night_none' if night else 'none']
-    return state, dict(CHOICE_QUESTIONS, choice=dict(type='choice', instructions=CHOICES['instructions'], criteria=criteria))
+    base = NIGHT_QUESTIONS if night else CHOICE_QUESTIONS
+    return state, dict(base, choice=dict(type='choice', instructions=CHOICES['instructions'], criteria=criteria))
 
 
 def choice_summarize(answers, options):

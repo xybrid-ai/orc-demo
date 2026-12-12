@@ -30,16 +30,20 @@ pending recordings, transcriptions and decisions.
 The earlier name, business and free-talk text fields remain available in the legacy
 scenario and developer tools.
 
-## Milestone 1 validation
+## Night-watch validation
 
-Milestone 1 passed a focused confirmation in Unity 6000.6.4f1: the existing C#
-decision regressions, sequential preview/fade, Tab and mouse recall, original-slot
-acknowledgement, duplicate prevention, neutral checkpoint return, restart
-cancellation, view re-enable ordering and transcription-task recovery. The
-scene had zero missing scripts. Runtime input checks used a controlled
-checkpoint and keyword answers; microphone recognition and the new voice mix
-still need Play Mode review. The local d1 service was restarted with the new
-contract. No player/native builds or measurement runs were performed.
+In Unity 6000.6.4f1, all five businesses reached their entry cards with d1
+disabled and the buttons visible. In the same Play session, recorded English
+speech went through `PlayerVoiceInput.DebugHear`, Whisper and the live d1
+service. All five routes reached their cards by voice, including spoken entry.
+A spoken threat triggered expulsion. Restarting during acknowledgement of
+“I need work” left the next challenge unanswered.
+
+The Editor check covered the automatic preview, fade and **Hints** recall.
+Recorded audio bypasses the physical microphone and key press. To check
+capture on a particular device, hold **Left Option**, say “I need a bed” and
+release. Open F4 to compare the transcript with the selected business.
+The night watch starts with that panel hidden. F5 still opens debug free talk.
 
 ## Setup
 

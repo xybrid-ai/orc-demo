@@ -438,13 +438,14 @@ public sealed class GatekeeperView : MonoBehaviour
             int order = suggestionIndices.IndexOf(i);
             float target = 0;
             if (markedIndex >= 0) target = markedIndex == i ? 1 : 0;
-            else if ((order >= 0 || nightLayout && Application.isEditor) && !choiceInputBusy)
+            else if (order < 0 && nightLayout && Application.isEditor && buttonsOnly && !choiceInputBusy)
+                target = 1; // Editor test action only. Never include it in a preview or recalled hints.
+            else if (order >= 0 && !choiceInputBusy)
             {
                 if (buttonsOnly || recalling) target = 1;
                 else if (preview)
                 {
                     float elapsed = now - previewAt;
-                    if (order < 0) order = suggestionIndices.Count; // Editor test action, after the suggestions.
                     target = Mathf.Min(Mathf.Clamp01((elapsed - order * stagger) / fade), Mathf.Clamp01((endAt - elapsed) / fade));
                 }
             }

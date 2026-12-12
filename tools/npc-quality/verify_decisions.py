@@ -138,6 +138,9 @@ def choice_contract_checks():
             assert len(reply['probabilities']) == len(options) + 1, reply
             assert 'orc' in engine.states[-1]['npc']['role']
             assert engine.states[-1]['encounter']['question'] != request['question']
+            scope = engine.asked[-1]['scope']['criteria']
+            assert 'force entry' in scope['in_world'] and 'orders' in scope['in_world']
+            assert serve_decisions.CHOICE_QUESTIONS['scope'] == serve_decisions.questions()['scope']
         for stage, options in [('challenge', full + ['enter']), ('challenge', ['trade', 'trade']),
                                ('work.skill', ['shelter']), ('trade.bother', ['coin']), ('shelter.beds', ['coin']),
                                ('threshold', ['camp']), ('threshold', ['none']), ('unknown', ['threaten'])]:

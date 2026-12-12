@@ -117,6 +117,9 @@ public static class GatekeeperSpokenChoice
                 return new SpokenChoice { Kind = SpokenChoiceKind.OffTopic, Decision = decision, Detail = detail };
             if (reply.topic_confidence < Bar)
                 return new SpokenChoice { Kind = SpokenChoiceKind.Unclear, Detail = detail + " (uncertain topic)" };
+            // A confident "none" with no recognized intent or topic still needs a clearer answer.
+            if (night && decision.Intent == GatekeeperDialogueIntent.Other && decision.Topic == GatekeeperTopic.Other)
+                return new SpokenChoice { Kind = SpokenChoiceKind.Unclear, Detail = detail + " (no matching answer)" };
             // A barely-positive fact slot must not assert a remembered fact. All effects stay in checkpoint policy.
             foreach (float probability in reply.fact_probabilities)
                 if (probability >= .5f && probability < Bar)

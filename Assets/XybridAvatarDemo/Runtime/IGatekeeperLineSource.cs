@@ -39,6 +39,7 @@ public sealed class GatekeeperPresentation
 {
     // Stable identity for the spoken choices, and authored cues for this checkpoint only.
     public string NightNode, NightAdvice, NightAdviceAgain, EndDetail;
+    public bool NightLesson;
     public GatekeeperInputSlot InputSlot;
     public string Placeholder = "";
     public int CharacterLimit = 240;

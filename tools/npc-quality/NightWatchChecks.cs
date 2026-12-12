@@ -143,12 +143,37 @@ static class NightWatchChecks
             "Expected five businesses at the opening");
         var longest = Longest(opening, Array.Empty<string>());
         var tree = scenario.ReadNightWatch();
+        Check(tree.nodes.Length == 26 && tree.nodes.Sum(q => q.options.Length) == 75, "Night watch question or answer count changed");
         var reached = memo.Keys.Select(k => k.node).ToHashSet();
         Check(reached.SetEquals(tree.nodes.Append(tree.threshold).Select(n => n.id)), "Unreachable night watch checkpoint");
         Check(threats == memo.Count && admittedThreats > 0, "Incomplete threat coverage");
         Check(longest.Length == 15 && new Play(scenario, longest).Prompt.Ended, "Unexpected longest route: " + string.Join(" ", longest));
 
         Play Follow(string path) => new Play(scenario, path.Split(' '));
+        var counsel = Follow("trade");
+        Check(counsel.Prompt.NightLesson && counsel.Prompt.NightAdvice == tree.vesper.teach, "Missing first business lesson");
+        counsel.Choose("useful");
+        Check(!counsel.Prompt.NightLesson && counsel.Prompt.NightAdvice == tree.vesper.read.good.warm, "Missed change to warm");
+        counsel.Choose("toll");
+        Check(counsel.Prompt.NightAdvice == null, "Repeated advice while still warm");
+        counsel.Choose("agree");
+        Check(counsel.Prompt.NightAdvice == tree.vesper.feeling.warm, "Missing pre-verdict intuition");
+        Check(Follow("trade vague").Prompt.NightAdvice == null, "Neutral answer repeated advice");
+        Check(Follow("trade fancy double").Prompt.NightAdvice == tree.vesper.read.bad.sour, "Missed a setback while sour");
+
+        var paused = Follow("trade");
+        var choices = paused.Prompt.Choices;
+        var idle = paused.Source.NextLineAsync(paused.State, new GatekeeperPlayerInput(GatekeeperInputKind.Idle),
+            CancellationToken.None).GetAwaiter().GetResult();
+        Check(idle != null && paused.Prompt.TauntKeepsChoices && paused.Prompt.Choices == choices &&
+            !paused.Prompt.NightLesson && paused.Prompt.NightAdvice == null, "Idle replaced the buttons or repeated the lesson");
+        paused.Choose("useful"); // Click while the idle line is still playing.
+        Check(paused.Prompt.NightNode == "trade.bother" && paused.Encounter.Patience == 4 && paused.Encounter.Turns == 2,
+            "Idle consumed a choice or changed progress");
+        paused.Drain(new GatekeeperPlayerInput(GatekeeperInputKind.Interrupt));
+        Check(paused.Prompt.NightNode == "trade.bother" && paused.Encounter.Patience == 3 && paused.Encounter.Turns == 2,
+            "Interruption should cost one patience at the same question");
+
         foreach (var route in routes)
         {
             string business = route.Split(' ')[0];
