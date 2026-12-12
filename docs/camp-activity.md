@@ -12,6 +12,12 @@ in-place stride at a matched travel speed, easing in and out with the animation;
 and heading. The clock keeps running off screen and behind the shut doors, so a walker can move back into view.
 Bone sampling resumes as soon as the gate begins opening and the resident enters the camera frustum.
 
+`CampResidentFace` applies silent gestures on that same clock after sampling the body. The lookouts
+blink and narrow their eyes, the drinker purses his lips, the storyteller talks and laughs, and the
+walker closes his eyes during a yawn. Binding uses the resident names from the scene builder and looks
+up shapes per mesh. Both seated clips are named `mixamo.com`, so the looping beat identifies speech
+and the one-shot beat identifies laughter.
+
 The background rigs have no speech, encounter behaviours, colliders or root motion. They share their imported
 meshes and materials. Different GoblinFighter variants, routines and phases keep them distinct from Trola and each
 other. The drinking mug follows the right hand throughout its hold, sip and swig clips. The seat height is fitted

@@ -5,9 +5,23 @@ using UnityEngine;
 [CreateAssetMenu(menuName = "Xybrid/Gatekeeper Scenario")]
 public sealed class GatekeeperScenario : ScriptableObject
 {
+    // Performance only, after slots have been resolved. The text offset also times a silent reading.
+    internal readonly struct PerformanceBeat
+    {
+        internal readonly int start;
+        internal readonly string emotion, delivery;
+        internal readonly float intensity;
+
+        internal PerformanceBeat(int start, string emotion, float intensity, string delivery)
+        {
+            this.start = start; this.emotion = emotion; this.intensity = intensity; this.delivery = delivery;
+        }
+    }
+
     [Serializable] public sealed class Line
     {
         public string id;
+        [NonSerialized] internal List<PerformanceBeat> beats;
         [NonSerialized] public string debugSource = "authored", debugRaw = "", debugDecision = "";
         [NonSerialized] public double debugModelSeconds;
         public GatekeeperMood recordedMood;

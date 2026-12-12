@@ -13,7 +13,7 @@ using UnityEngine;
 public sealed class GatekeeperController : MonoBehaviour
 {
     public enum Phase { Inactive, Speaking, AwaitingInput, Ended, AwaitingName, PreparingSpeech, VoiceFailed, AwaitingBusiness, PreparingLine, GateOpening }
-    public enum VoiceFallback { None, LoudnessJaw, SubtitleOnly }
+    public enum VoiceFallback { None, LoudnessJaw, SubtitleOnly, Pronunciation }
     public GatekeeperScenario scenario;
     public XybridAvatarPlayer character;
     public GatekeeperLiveSpeech liveSpeech;
@@ -127,6 +127,65 @@ public sealed class GatekeeperController : MonoBehaviour
     private int[] revealClauses; // ClauseStarts while the line plays clause by clause; null for one clip per line
     public string CurrentLineId { get; private set; } = "";
     public GatekeeperScenario.Line CurrentLine { get; private set; }
+    private List<(int start, int length)> performancePhrases;
+    private int performanceClause;
+
+    // Beat numbers are local to this utterance. A change can affect only delivery, as a laugh subsides.
+    public void GetPerformance(out string emotion, out float intensity, out string delivery, out int beat)
+    {
+        var line = CurrentLine;
+        var beats = line?.beats;
+        beat = 0;
+        if (beats != null && beats.Count > 0)
+        {
+            while (beat + 1 < beats.Count && ReachedText(beats[beat + 1].start)) beat++;
+            var active = beats[beat];
+            emotion = active.emotion; intensity = active.intensity; delivery = active.delivery;
+        }
+        else
+        {
+            emotion = line?.emotion; intensity = line?.intensity ?? 0; delivery = line?.delivery;
+        }
+        if (IsPreparedReaction) delivery = "";
+    }
+
+    // Follow the playing clip, independent of subtitle fade/visibility. Exact at phrase starts;
+    // interpolate a gesture inside a phrase (e.g. a player's name) between the adjacent onsets.
+    public bool ReachedText(int index, float leadSeconds = 0)
+    {
+        if (State != Phase.Speaking || IsPreparedReaction || index < 0 || index >= CurrentText.Length) return false;
+        if (index == 0) return true;
+        float share = index / (float)CurrentText.Length;
+        if (IsSilentLine) return PhaseElapsed + leadSeconds >= Mathf.Max(.35f, share * CurrentLineSeconds);
+        var output = character.speech;
+        if (output == null || output.clip == null) return false;
+        var clip = output.clip;
+        float played = output.timeSamples + leadSeconds * clip.frequency;
+        if (LastGenerated?.stream != null) return played >= share * ReadableSeconds(CurrentText) * clip.frequency;
+
+        var onsets = LastGenerated?.phraseOnsets;
+        if (revealClauses == null && onsets == null) return played >= share * clip.samples;
+        var spans = performancePhrases ??= GatekeeperSubtitleTiming.Phrases(CurrentText);
+        if (revealClauses != null)
+        {
+            // A complete Kitten clause starts a fresh sample clock. Never anticipate a later
+            // clause while the current one plays or while the next clip is being prepared.
+            int previous = performanceClause == 0 ? 0 : revealClauses[performanceClause - 1];
+            int through = revealClauses[performanceClause];
+            int from = previous < spans.Count ? spans[previous].start : CurrentText.Length;
+            int until = through < spans.Count ? spans[through].start : CurrentText.Length;
+            if (index < from) return true;
+            return index < until && played >= Mathf.InverseLerp(from, until, index) * clip.samples;
+        }
+        if (onsets.Length != spans.Count - 1) return played >= share * clip.samples;
+        int phrase = 0;
+        while (phrase + 1 < spans.Count && spans[phrase + 1].start <= index) phrase++;
+        int start = phrase == 0 ? 0 : onsets[phrase - 1];
+        int end = phrase < onsets.Length ? onsets[phrase] : clip.samples;
+        var span = spans[phrase];
+        return played >= Mathf.Lerp(start, end, (index - span.start) / (float)span.length);
+    }
+
     public bool IsWaitingForPlayer => IsWaiting;
     public float IdleElapsed => IsWaiting ? IdleNow - idleSince : 0;
     public float IdleTauntSeconds => Prompt.IdleSeconds;
@@ -468,6 +527,7 @@ public sealed class GatekeeperController : MonoBehaviour
     {
         SetState(Phase.Inactive);
         CurrentText = line.text; CurrentLineId = line.id; CurrentLine = line;
+        performancePhrases = null; performanceClause = 0;
         CurrentWasLive = true;
         revealed = 1; revealAlpha = 1; revealClauses = null; // Its first phrase until the voice starts.
         debugLine = new DebugLine { line = line, patienceBefore = Patience, patienceAfter = Patience };
@@ -515,14 +575,14 @@ public sealed class GatekeeperController : MonoBehaviour
         {
             var voice = scenario.Voice(Mood);
             float volume = line.delivery == "mutter" ? .52f : line.delivery == "quiet threat" ? .64f : line.delivery == "roar" ? 1 : voice.volume;
-            character.SetAffect(voice.pitch, volume, voice.anger, voice.amusement);
+            character.SetAffect(voice.pitch, volume);
             playAt = GatekeeperLineTiming.Now;
             try
             {
                 if (CurrentWasLive) character.PlayLine(LastGenerated.clip, LastGenerated.track, LastGenerated.stream != null);
                 else character.PlayLine(line.audio, line.mouthCues);
-                if (CurrentWasLive && LastGenerated.cuesMaterialized && LastGenerated.track == null && LastGenerated.stream == null)
-                    LipSyncFailed(line);
+                if (CurrentWasLive && LastGenerated.cuesMaterialized && LastGenerated.stream == null)
+                    NoteCues(line);
             }
             catch (Exception error) { failure = "playback failed: " + Clause(error.Message); }
         }
@@ -550,8 +610,11 @@ public sealed class GatekeeperController : MonoBehaviour
                 if (version != revision) yield break;
                 if (!next.IsCompleted || next.IsCanceled || next.IsFaulted) { ReportVoiceFailure(line, "clause synthesis failed"); break; }
                 LastGenerated = liveSpeech.Materialize(next);
+                performanceClause = clauseIndex;
                 playAt = GatekeeperLineTiming.Now;
                 character.PlayLine(LastGenerated.clip, LastGenerated.track);
+                CurrentFallback = VoiceFallback.None;
+                if (LastGenerated.cuesMaterialized) NoteCues(line);
                 CurrentLineSeconds += LastGenerated.clip.length;
                 SetState(Phase.Speaking);
             }
@@ -588,7 +651,7 @@ public sealed class GatekeeperController : MonoBehaviour
             if (CurrentWasLive && LastGenerated != null && !LastGenerated.cuesMaterialized && LastGenerated.analysis != null && LastGenerated.analysis.IsCompleted)
             {
                 if (liveSpeech.MaterializeCues(LastGenerated)) character.AttachCues(LastGenerated.clip, LastGenerated.track);
-                else if (LastGenerated.analysis.Status != TaskStatus.Canceled) LipSyncFailed(line);
+                if (LastGenerated.analysis.Status != TaskStatus.Canceled) NoteCues(line);
                 if (timing != null) UpdateAnalysisTiming(timing, LastGenerated);
             }
             yield return null;
@@ -636,8 +699,20 @@ public sealed class GatekeeperController : MonoBehaviour
         reactionFirstAt = Math.Max(reactionPlayAt, GatekeeperLineTiming.Now - (long)(played * System.Diagnostics.Stopwatch.Frequency))
             + (long)(GatekeeperLineTiming.FirstSoundOffset(output.clip) / Mathf.Max(.01f, Mathf.Abs(output.pitch)) * System.Diagnostics.Stopwatch.Frequency);
     }
-    private void LipSyncFailed(GatekeeperScenario.Line line)
+    private bool notedPronunciation;
+    private void NoteCues(GatekeeperScenario.Line line)
     {
+        if (LastGenerated.track != null)
+        {
+            if (LastGenerated.estimatedCues)
+            {
+                CurrentFallback = VoiceFallback.Pronunciation;
+                if (!notedPronunciation)
+                    Debug.LogWarning("[Gatekeeper voice] Rhubarb could not launch. Using estimated mouth cues from the bundled pronunciation dictionary.");
+                notedPronunciation = true;
+            }
+            return;
+        }
         CurrentFallback = VoiceFallback.LoudnessJaw;
         ReportVoiceFailure(line, "lip sync failed: " + Clause(LastGenerated.lipSyncError) + ". Playing the audio with a loudness-driven jaw");
     }
@@ -656,7 +731,7 @@ public sealed class GatekeeperController : MonoBehaviour
         timing.cuesReadyMs = GatekeeperLineTiming.Ms(timing.triggerTimestamp, analysis.endedAt);
         timing.analysisComplete = true;
         timing.analysisError = analysis.error ?? "";
-        timing.fallback = data.track == null ? "LoudnessJaw" : "None";
+        timing.fallback = data.track == null ? "LoudnessJaw" : data.estimatedCues ? "Pronunciation" : "None";
         TimingRecorded?.Invoke(timing);
     }
     // The line performs without audio: subtitle on screen, mood and body from the performer, mouth closed.

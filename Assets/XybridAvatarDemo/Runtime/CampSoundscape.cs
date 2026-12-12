@@ -19,7 +19,7 @@ public sealed class CampSoundscape : MonoBehaviour
     public static string Describe() => Instance != null ? Instance.Summary() : "Ambience: off";
 
     // World positions checked against GoblinSpeakingDemo.unity (Village Gate Set at the origin).
-    private static readonly Vector3 HearthAt = new Vector3(-1, .4f, 2.2f), CampfireAt = new Vector3(1, .25f, -10), GateAt = new Vector3(0, 1, -5.2f);
+    private static readonly Vector3 HearthAt = new Vector3(-1.8f, .4f, .45f), CampfireAt = new Vector3(1, .25f, -10), GateAt = new Vector3(0, 1, -5.2f);
     private static readonly Vector3[] TorchAt = { new Vector3(-2.22f, 2.38f, -3.95f), new Vector3(2.22f, 2.38f, -3.95f) };
     private static readonly Vector3[] TentAt = { new Vector3(-3.7f, 0, -12), new Vector3(3.7f, 0, -12) };
     private static readonly string[] ReactionLaughs = { "heh" };   // "Hmph." and "Hmm?" are a snort and a question, not laughs

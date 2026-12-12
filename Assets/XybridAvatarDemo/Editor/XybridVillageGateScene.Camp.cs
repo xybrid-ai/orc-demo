@@ -186,7 +186,7 @@ public static partial class XybridVillageGateScene
         PrefabUtility.RecordPrefabInstancePropertyModifications(seat.transform);
     }
 
-    private static void CampSmoke(Transform parent, Vector3 at)
+    private static void CampSmoke(Transform parent, Vector3 at, float drift = .13f)
     {
         var go = new GameObject("Hearth smoke", typeof(ParticleSystem)); Undo.RegisterCreatedObjectUndo(go, "Create camp smoke");
         go.transform.SetParent(parent, false); go.transform.position = at;
@@ -198,7 +198,7 @@ public static partial class XybridVillageGateScene
         var emission = ps.emission; emission.rateOverTime = 3;
         var shape = ps.shape; shape.shapeType = ParticleSystemShapeType.Sphere; shape.radius = .18f;
         var velocity = ps.velocityOverLifetime; velocity.enabled = true; velocity.space = ParticleSystemSimulationSpace.World;
-        velocity.x = .13f; velocity.y = .62f; velocity.z = -.035f;
+        velocity.x = drift; velocity.y = .62f; velocity.z = -.035f;
         var size = ps.sizeOverLifetime; size.enabled = true;
         size.size = new ParticleSystem.MinMaxCurve(1, AnimationCurve.Linear(0, .5f, 1, 3.2f));
         var color = ps.colorOverLifetime; color.enabled = true;

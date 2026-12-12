@@ -53,9 +53,12 @@ public static class XybridDuskScene
         RenderSettings.skybox = sky;
 
         var fireLights = new List<Light>();
-        foreach (var particles in GameObject.Find("Village Gate Set").GetComponentsInChildren<ParticleSystem>())
+        var set = GameObject.Find("Village Gate Set");
+        var road = set.transform.Find("Road approach");
+        foreach (var particles in set.GetComponentsInChildren<ParticleSystem>())
         {
-            // Camp activity also has smoke. Reapplying dusk must only restyle the actual flames.
+            // The road has its own firelight and flame sizes. Leave those and the camp smoke alone.
+            if (road != null && particles.transform.IsChildOf(road)) continue;
             if (particles.name.IndexOf("flame", StringComparison.OrdinalIgnoreCase) < 0) continue;
             WarmFlame(particles);
             var lamp = particles.GetComponentInChildren<Light>();
@@ -66,7 +69,7 @@ public static class XybridDuskScene
         // Broad, shadowless hearth bounce reveals lip shapes between the tusks and beard.
         var mouthFill = Spot("Mouth hearth fill", root.transform, new Vector3(.30f, 1.02f, 1.55f), actor.transform.position + new Vector3(0, 1.51f, .12f), new Color(1, .78f, .52f), 1.5f, 1.7f, 42);
         mouthFill.innerSpotAngle = 14; mouthFill.shadows = LightShadows.None;
-        fireLights.Add(mouthFill);
+        // Keep a constant fill between the tusks as the surrounding fire dims with trust.
         Spot("Moon shoulder rim", root.transform, new Vector3(-1.1f, 2.05f, -.65f), actor.transform.position + new Vector3(0, 1.4f, 0), new Color(.27f, .52f, 1), 10, 4, 70);
         Spot("Moon hair rim", root.transform, new Vector3(.95f, 2.2f, -.10f), actor.transform.position + new Vector3(0, 1.82f, .04f), new Color(.32f, .58f, 1), 5, 2.8f, 55);
         var crest = GameObject.Find("Gate crest");
@@ -168,6 +171,7 @@ public static class XybridDuskScene
         canvas.renderMode = RenderMode.ScreenSpaceCamera; canvas.worldCamera = uiCamera; canvas.planeDistance = 1;
         for (int i = view.transform.childCount - 1; i >= 0; i--) Undo.DestroyObjectImmediate(view.transform.GetChild(i).gameObject);
         var fade = UI("Bottom gradient", view.transform); var image = fade.AddComponent<Image>(); image.sprite = FadeSprite(); image.raycastTarget = false;
+        view.dialogueShade = image;
         Rect((RectTransform)fade.transform, new Vector2(0, 0), new Vector2(1, .38f), Vector2.zero, Vector2.zero);
         var font = AssetDatabase.LoadAssetAtPath<Font>("Assets/Fonts/Cinzel-VariableFont_wght.ttf") ?? Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
         var sentence = Text("Subtitle", view.transform, font, 31); sentence.color = new Color(.96f, .91f, .80f);

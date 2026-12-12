@@ -25,7 +25,7 @@ public sealed class ExperienceDirector : MonoBehaviour
     [Tooltip("The route in metres from the close-up home, along the road: how far back, how much higher and how far to the side the walk starts, and where it halts.")]
     public float startBack = 12.25f, startRise = .21f, startSide = -.3f, arrivalBack = .95f, arrivalRise = .13f;
     [Tooltip("How far above Trola's eyes the walk first looks (towards the camp), easing down to his face.")]
-    public float startLookRise = .5f;
+    public float startLookRise = .04f;
     [Tooltip("Vertical field of view during the walk; 0 keeps the close-up's 60 mm lens, which the set is framed for.")]
     public float walkFieldOfView;
     [Tooltip("Fade from black when an approach starts, and the dip that hides a skip's cut, in seconds.")]
@@ -169,6 +169,8 @@ public sealed class ExperienceDirector : MonoBehaviour
         if (!Controller.PrepareOpening()) return false; // Raises Restarted: input, Vesper, choices and timers reset.
         begun = true;
         Approach = new RoadApproach(timing, BuildRoute());
+        performer = Controller.GetComponent<GatekeeperPerformer>();
+        if (performer != null) performer.BeginWatch(Approach);
         Approaches++; quietFor = 0;
         SpiritDirector.Instance?.PrepareApproach();
         if (barrier != null) barrier.Settle();
@@ -244,6 +246,7 @@ public sealed class ExperienceDirector : MonoBehaviour
         if ((cues & RoadApproach.Cue.Warning) != 0) spirit?.SayApproach();
         if ((cues & RoadApproach.Cue.Challenge) != 0)
         {
+            if (performer != null) performer.EndWatch();
             spirit?.EndApproach(Approach.Skipped); // She is never heard over him.
             Deselect(); // A button still selected from a click (Try again, Skip) must not take a Submit while he speaks.
             Controller.StartOpening();
@@ -261,6 +264,7 @@ public sealed class ExperienceDirector : MonoBehaviour
     {
         if (Approach == null) return;
         Approach = null;
+        if (performer != null) performer.EndWatch();
         if (atmosphere != null) atmosphere.ClearCinematicPose();
         StopSteps();
         SpiritDirector.Instance?.EndApproach(true);
@@ -627,6 +631,11 @@ public sealed class ExperienceDirector : MonoBehaviour
         if (skipButton != null) skipButton.gameObject.SetActive(false);
         if (Opens && Controller != null && !Controller.IsSuspended && (Controller.IsOpening || !begun)) Controller.Restart();
         else if (view != null) view.Refresh(); // An entered ending gets the view's own Try again.
+    }
+
+    private void OnDisable()
+    {
+        if (performer != null) performer.EndWatch();
     }
 
     private void OnDestroy()

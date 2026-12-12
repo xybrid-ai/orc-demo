@@ -6,6 +6,7 @@ using UnityEngine.UI;
 public sealed class GatekeeperView : MonoBehaviour
 {
     public GatekeeperController gatekeeper;
+    public Image dialogueShade;
     public Text sentence;
     public GameObject inputRow;
     public InputField input;
@@ -89,6 +90,9 @@ public sealed class GatekeeperView : MonoBehaviour
     public void Refresh()
     {
         if (gatekeeper == null || sentence == null || inputRow == null) return;
+        // Keep the road visible until there is a subtitle to read.
+        if (dialogueShade != null && Application.isPlaying)
+            dialogueShade.CrossFadeAlpha(gatekeeper.IsOpening ? 0 : 1, gatekeeper.IsOpening ? 0 : .28f, true);
         ShowSubtitle();
         var prompt = gatekeeper.Prompt;
         bool accepting = gatekeeper.AcceptsText;
