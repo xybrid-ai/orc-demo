@@ -1,0 +1,63 @@
+AGENTS.md
+  s_030aed9657dd06::t_545cec1f11bc90 8-11,15
+Assets/XybridAvatarDemo/Editor/GatekeeperTrialBuild.cs
+  s_030aed9657dd06::t_a4daf53e049a7a 12
+Assets/XybridAvatarDemo/Runtime/GatekeeperLiveSpeech.cs
+  s_030aed9657dd06::t_81b328c0558c0b 26,259-260
+Assets/XybridAvatarDemo/Runtime/GatekeeperSpeechControls.cs
+  s_030aed9657dd06::t_7d6deff05bae14 76
+Assets/XybridAvatarDemo/Runtime/PhononNativeSpeechProvider.cs
+  s_030aed9657dd06::t_2f883a6e6faf84 8,52-53
+README.md
+  s_030aed9657dd06::t_c2528f90c21008 13-15,26
+docs/phonon-31m-ab.md
+  s_030aed9657dd06::t_404000a169455d 1-80
+docs/phonon-integration.md
+  s_030aed9657dd06::t_029748746e846b 3-5,10,19-22,77-80
+docs/phonon-zzz.md
+  s_030aed9657dd06::t_cffb28e6350552 1-11,15-22,25-28,32-45,50-56,58-65,75-76,78,80-83,91-109
+tools/phonon-ab/README.md
+  s_030aed9657dd06::t_f4172772046416 1-29
+tools/phonon-ab/convert_ab.py
+  s_030aed9657dd06::t_953929228e073b 1-19
+tools/phonon-ab/corpus.py
+  s_030aed9657dd06::t_1d27fff60b017e 1-38
+tools/phonon-ab/pack.py
+  s_030aed9657dd06::t_0813282acb1c4a 1-106
+tools/phonon-ab/run.sh
+  s_030aed9657dd06::t_fffd1ab1fc29f5 1-50
+tools/phonon-ab/score.py
+  s_030aed9657dd06::t_0d271fe2300266 1-162
+tools/phonon-ab/xn_render.py
+  s_030aed9657dd06::t_f9f7bbf0575067 1-24
+tools/phonon-native/Cargo.lock
+  s_030aed9657dd06::t_a3e931ec0b5f65 577,579,1096,1098
+tools/phonon-native/Cargo.toml
+  s_030aed9657dd06::t_e70ca538d3b7cf 13-14,17
+tools/phonon-zzz-native/bridge.zig
+  s_030aed9657dd06::t_562bfcf1aa1776 63-65,67
+tools/phonon-zzz-native/build.zig
+  s_030aed9657dd06::t_c4ba4da191fc55 11
+tools/phonon_smoke.py
+  s_030aed9657dd06::t_85b47dd2297664 18,27
+tools/setup_phonon.py
+  s_030aed9657dd06::t_fe314837ba6c5e 103
+tools/setup_phonon_zzz.py
+  s_030aed9657dd06::t_e662737a16a841 2,6,16-17,81-90,132,135
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.15",
+  "base_commit_sha": "08f767f06385902a5cec9e1d1c26df75c397e932",
+  "prompts": {},
+  "sessions": {
+    "s_030aed9657dd06": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_030aed9657dd06",
+        "model": "unknown"
+      },
+      "human_author": "Glenn Sonna <3216616+theGlenn@users.noreply.github.com>"
+    }
+  }
+}
