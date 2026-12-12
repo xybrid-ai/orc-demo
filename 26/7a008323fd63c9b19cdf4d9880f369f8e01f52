@@ -1,57 +1,102 @@
 Assets/XybridAvatarDemo/Editor/XybridDuskScene.cs
   s_779fbfaa3984f9::t_2163a1043f081e 56-58,60-61,72,174
+  s_19b3701b6641e5::t_56b65e8ce8aa94 56-58,60-61,72,174
 Assets/XybridAvatarDemo/Editor/XybridVillageGateScene.Camp.cs
   s_779fbfaa3984f9::t_df985f6b15deab 189,201
+  s_cc0555120ee7ca::t_edb78f19e6811f 189,201
 Assets/XybridAvatarDemo/Editor/XybridVillageGateScene.cs
   s_779fbfaa3984f9::t_b853c3e038dcc2 107,117-118,121-125,128-133,137-144,147-150,153,155,158-164,190-201,203-234,236-284
+  s_cc0555120ee7ca::t_b0920c2d60630e 107,117-118,121-125,128-133,137-144,147-150,153,155,158-164,190-201,203-234,236-284
 Assets/XybridAvatarDemo/GoblinSpeakingDemo.unity
   s_779fbfaa3984f9::t_e44709b29ba417 5736,5744,5748,5760,5768,6082,6090,6094,6106,6114,17955,23118,23126,23130,23142,23150,23799-23800,31908,31916,31920,31986,31994,31998,32290,32298,32302,32306,32310,32318,32352-32353,32533,32541,32545,32636-32638,33505-33514,33544-33545,33547-33549,33577,33695-33696,33713,33777-33778,33793-33795,33880,33953,34000,34342-34589,35939-35945,36040,36048,36052,36209-36210,36242,36360-36361,36378,36442-36443,36458-36460,36545,36618,36665,37007,37011,37028,37195,38516,38714-38715,38767-38769,38836,38844,38848,38914,38922,38926,57395-64345
+  s_19b3701b6641e5::t_8bed397c96f9b1 5736,5744,5748,5760,5768,6082,6090,6094,6106,6114,17955,23118,23126,23130,23142,23150,23799-23800,31908,31916,31920,31986,31994,31998,32290,32298,32302,32306,32310,32318,32352-32353,32533,32541,32545,32636-32638,33505-33514,33544-33545,33547-33549,33577,33695-33696,33713,33777-33778,33793-33795,33880,33953,34000,34342-34589,35939-35945,36040,36048,36052,36209-36210,36242,36360-36361,36378,36442-36443,36458-36460,36545,36618,36665,37007,37011,37028,37195,38516,38714-38715,38767-38769,38836,38844,38848,38914,38922,38926,57395-64345
 Assets/XybridAvatarDemo/Performance/TrollPerformance.asset
   s_779fbfaa3984f9::t_0d1292beca2846 103,106,204-206,308-310,411-413,515-517,618-620,722-724,740-842
+  s_cc0555120ee7ca::t_a1be78c7e5291c 103,106,204-206,308-310,411-413,515-517,618-620,722-724,740-842
 Assets/XybridAvatarDemo/Runtime/CampResident.cs
   s_779fbfaa3984f9::t_37f5d268952561 41,66-67,110
+  s_5aabdea933fb0d::t_9310061957a840 41,66-67,110
 Assets/XybridAvatarDemo/Runtime/CampResidentFace.cs
   s_779fbfaa3984f9::t_92ef7aeebd981f 1-120
+  s_56b4be13db9b3e::t_7f48b42d97a96c 1-120
 Assets/XybridAvatarDemo/Runtime/CampResidentFace.cs.meta
   s_779fbfaa3984f9::t_c6cb4cd3983ffa 1-2
+  s_5aabdea933fb0d::t_cdf5400487f4a6 1-2
 Assets/XybridAvatarDemo/Runtime/CampSoundscape.cs
   s_779fbfaa3984f9::t_3c74914e58e04c 22
+  s_cc0555120ee7ca::t_5873a91b30507e 22
 Assets/XybridAvatarDemo/Runtime/ExperienceDirector.cs
   s_779fbfaa3984f9::t_745d64a185f5c1 28,172-173,249,267,636-640
+  s_b7fb087c7ebb3c::t_a530c47d2baf37 28,172-173,249,267,636-640
 Assets/XybridAvatarDemo/Runtime/GatekeeperController.cs
   s_779fbfaa3984f9::t_19b030e4a889b2 16,130-188,530,578,584-585,613,616-617,654,702-703,705-715,734
+  s_cc0555120ee7ca::t_b2355002eaa53b 16,130-188,530,578,584-585,613,616-617,654,702-703,705-715,734
 Assets/XybridAvatarDemo/Runtime/GatekeeperLineSources.cs
   s_779fbfaa3984f9::t_0ced29c2e2326f 5,84,91-117,120,129,132-133,135-145
+  s_cc0555120ee7ca::t_a96ea30b9a888e 91-117,120,129,132-133,135-145
+  s_a0eb563fe6f716::t_08f4e3d485062c 5,84
 Assets/XybridAvatarDemo/Runtime/GatekeeperLiveSpeech.cs
   s_779fbfaa3984f9::t_86861907cad69a 15-16,101,115,275,400,498-517,549-555
+  s_5aabdea933fb0d::t_9e46ecd56395cd 15-16,101,115,275,400,498-517,549-555
 Assets/XybridAvatarDemo/Runtime/GatekeeperPerformanceSettings.cs
   s_779fbfaa3984f9::t_5c44d7a97ce594 11,83-84,273-274,297,305,312,319,326,334,336-342
+  s_a0eb563fe6f716::t_9de4c4957c0344 11,83-84,273-274,297,305,312,319,326,334,336-342
 Assets/XybridAvatarDemo/Runtime/GatekeeperPerformer.cs
   s_779fbfaa3984f9::t_08e0e915e7a7ab 8,24-31,35,42,46,56-57,69-70,83,135,143,170,174-178,213-237,244,260-266,276-280,294-310,357-360,363-365,376-384,395-403,407-411,414-415,425-429,445,458-461,469-498,563,575,579,583,616-621,623,631-687,703-704,877-879,881-887,892,896-906
+  s_cc0555120ee7ca::t_fb52dfabe0f076 31,35,42,46,56-57,69-70,170,174-178,213-237,244,260-266,276-280,294-310,357-360,363-364,403,407-411,414-415,425-429,445,458-461,469-496
+  s_cc0555120ee7ca::t_284b2d5922950b 377,384,396,402,617,621,623,631-687,878-879,882-887,899-900
+  s_cc0555120ee7ca::t_4bf2d41a43db37 497,877,896-897,906
+  s_cc0555120ee7ca::t_29aade4ec73c09 28-30
+  s_cc0555120ee7ca::t_a77d03395af835 365
+  s_cc0555120ee7ca::t_6d1ea4bd95836c 376
+  s_cc0555120ee7ca::t_d07a7eeee1c76f 378-383
+  s_cc0555120ee7ca::t_1d2483e2d315f8 395
+  s_cc0555120ee7ca::t_594cf90776ea28 397-401
+  s_cc0555120ee7ca::t_5b57a717709cad 498
+  s_cc0555120ee7ca::t_55b0fa507b4ad0 616
+  s_cc0555120ee7ca::t_521290f8b13dcb 618-620
+  s_cc0555120ee7ca::t_9c5de1fb8763d7 881
+  s_cc0555120ee7ca::t_e68c60bfa18b82 898
+  s_cc0555120ee7ca::t_d3f7c353a45863 901-905
+  s_a0eb563fe6f716::t_cb7ed6d9c4fae0 8,24-27,83,135,143,563,575,579,583,703-704,892
 Assets/XybridAvatarDemo/Runtime/GatekeeperPronunciation.cs
   s_779fbfaa3984f9::t_497b08c063d7f9 1-94
+  s_19b3701b6641e5::t_0e6af7ea655f46 1-94
 Assets/XybridAvatarDemo/Runtime/GatekeeperPronunciation.cs.meta
   s_779fbfaa3984f9::t_a58c6c3b88f702 1-2
+  s_19b3701b6641e5::t_2982bc9d548699 1-2
 Assets/XybridAvatarDemo/Runtime/GatekeeperScenario.cs
   s_779fbfaa3984f9::t_faf412c03c6be6 8-20,24
+  s_19b3701b6641e5::t_a28b1546a920af 8-20,24
 Assets/XybridAvatarDemo/Runtime/GatekeeperSubtitleTiming.cs
   s_779fbfaa3984f9::t_664f80e52c25dd 210-236
+  s_19b3701b6641e5::t_6985f546c465c1 210-236
 Assets/XybridAvatarDemo/Runtime/GatekeeperView.cs
   s_779fbfaa3984f9::t_328a7601c2753c 9,93-95
+  s_779fbfaa3984f9::t_84c87a8801c003 9,93-95
 Assets/XybridAvatarDemo/Runtime/TrolaWatch.cs
   s_779fbfaa3984f9::t_8b37e941523d64 1-87
+  s_a0eb563fe6f716::t_83b99319e4eddd 1-87
 Assets/XybridAvatarDemo/Runtime/TrolaWatch.cs.meta
   s_779fbfaa3984f9::t_de548f63cacd2a 1-2
+  s_cc0555120ee7ca::t_eb3c94782f3f17 1-2
 Assets/XybridAvatarDemo/Runtime/XybridAvatarPlayer.cs
   s_779fbfaa3984f9::t_77ef4a13ed591b 10,15-22,34,39,46,59-60,65-99,169-173,245-247,251-252,325-326,337
+  s_cc0555120ee7ca::t_15597b1d01c749 16,39,46,59-60,65-99,169-173,245-247,251-252,325-326,337
+  s_5aabdea933fb0d::t_b391db21a4d369 10,15,17-22,34
 docs/approach.md
   s_779fbfaa3984f9::t_df4f23bae0d92f 3-5,14,17-18,27,81-100,116
+  s_cc0555120ee7ca::t_e93fba9b0b83a8 3-5,14,17-18,27,81-100,116
 docs/camp-activity.md
   s_779fbfaa3984f9::t_914af3efe0781b 15-20
+  s_cc0555120ee7ca::t_f066801cc45d8a 15-20
 docs/live-speech-debug.md
   s_779fbfaa3984f9::t_b3827ff38f79d8 21-26
+  s_cc0555120ee7ca::t_de1bf36aae35ac 21-26
 docs/trola-turns.md
   s_779fbfaa3984f9::t_34bd7634668b39 12-38
+  s_cc0555120ee7ca::t_ad4cf55e0b770a 22-30
+  s_cc0555120ee7ca::t_763a46ff2901a5 12-21,31-38
 ---
 {
   "schema_version": "authorship/3.0.0",
@@ -59,10 +104,58 @@ docs/trola-turns.md
   "base_commit_sha": "267a008323fd63c9b19cdf4d9880f369f8e01f52",
   "prompts": {},
   "sessions": {
+    "s_19b3701b6641e5": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a267d2-d60b-7261-a07a-2afaaae5ca75",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Glenn Sonna <3216616+theGlenn@users.noreply.github.com>"
+    },
+    "s_56b4be13db9b3e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "01a267c4-310f-7d92-a16c-13b72e18cda2",
+        "model": "unknown"
+      },
+      "human_author": "Glenn Sonna <3216616+theGlenn@users.noreply.github.com>"
+    },
+    "s_5aabdea933fb0d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "01a267d2-d60b-7261-a07a-2afaaae5ca75",
+        "model": "unknown"
+      },
+      "human_author": "Glenn Sonna <3216616+theGlenn@users.noreply.github.com>"
+    },
     "s_779fbfaa3984f9": {
       "agent_id": {
         "tool": "codex",
         "id": "01a267c4-310f-7d92-a16c-13b72e18cda2",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Glenn Sonna <3216616+theGlenn@users.noreply.github.com>"
+    },
+    "s_a0eb563fe6f716": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "01a267c1-d302-7460-a54c-0767928d6236",
+        "model": "unknown"
+      },
+      "human_author": "Glenn Sonna <3216616+theGlenn@users.noreply.github.com>"
+    },
+    "s_b7fb087c7ebb3c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a267a8-f2ec-7e31-b8f2-8391da2e10cc",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Glenn Sonna <3216616+theGlenn@users.noreply.github.com>"
+    },
+    "s_cc0555120ee7ca": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a267c1-d302-7460-a54c-0767928d6236",
         "model": "gpt-6.3-astra"
       },
       "human_author": "Glenn Sonna <3216616+theGlenn@users.noreply.github.com>"
