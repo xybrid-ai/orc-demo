@@ -1,0 +1,19 @@
+Assets/XybridAvatarDemo/Runtime/GatekeeperView.cs
+  s_779fbfaa3984f9::t_5ea2b365c47072 1,19-45,69,123,187-205,230
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.15",
+  "base_commit_sha": "92f9abe167b90ebdd3bca2c72483034189f43c27",
+  "prompts": {},
+  "sessions": {
+    "s_779fbfaa3984f9": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a267c4-310f-7d92-a16c-13b72e18cda2",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Glenn Sonna <3216616+theGlenn@users.noreply.github.com>"
+    }
+  }
+}
