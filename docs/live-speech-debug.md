@@ -18,7 +18,12 @@ The standard Xybrid 0.16.0 macOS native omits the zzz engine (it ships only in c
 
 See `voice-performance.md` for the single-observation measurements and their limitations.
 
-Rhubarb 1.14.0 for macOS is Intel-only. Apple Silicon requires Apple’s Rosetta 2 runtime. The initial lip analysis failed with exit 255 / Bad CPU type because Rosetta was absent; after installing Rosetta, the existing binary produced cues successfully and the live Editor confirmation passed. No Rhubarb/native rebuild or SDK upgrade was needed.
+Rhubarb 1.14.0 for macOS is Intel-only and requires Rosetta on Apple silicon. When it cannot start
+on a Mac (bad CPU type, or Mono exit 255 with empty stderr), `Pronunciation` in the timing data
+means the game used the CMU dictionary under Rhubarb's `res/sphinx`. It estimates mouth shapes
+inside each word using the clip's pauses and the subtitle aligner. Unknown names use letter shapes.
+This is an approximation. Rhubarb still takes priority when available. Missing resources, simulated
+faults and failed cue validation retain the loudness-driven jaw. Neither path changes the audio.
 
 Free-form Send accepts one queued reply while the current live voice is being generated or played. The button shows **Queued**, and the reply is submitted only after the current line finishes; speech is never interrupted. A nonempty draft keeps idle taunts from starting while the player reads or thinks. The debug panel shows the conversation phase and whether Send is available, waiting or queued. Restarting, applying a new summary, or ending the encounter clears a queued reply.
 

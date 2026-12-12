@@ -38,6 +38,7 @@ public sealed class CampResident : MonoBehaviour
     private Quaternion[] heldRotations;
     private Vector3[] heldPositions;
     private Renderer[] renderers;
+    private CampResidentFace face;
     private readonly Plane[] planes = new Plane[6];
     private Vector3 scale;
     private float clock;
@@ -62,6 +63,8 @@ public sealed class CampResident : MonoBehaviour
         for (int i = 1; i < all.Length; i++) rig[i - 1] = all[i];
         heldRotations = new Quaternion[rig.Length]; heldPositions = new Vector3[rig.Length];
         renderers = GetComponentsInChildren<Renderer>();
+        if (GetComponent<XybridAvatarPlayer>() == null && GetComponent<GatekeeperPerformer>() == null)
+            face = CampResidentFace.Bind(name, routine, renderers);
         ready = true;
     }
 
@@ -104,6 +107,7 @@ public sealed class CampResident : MonoBehaviour
             }
         }
         else Sample(beat, local);
+        face?.Pose(beat, local, Duration(beat), seconds + phase);
         posed = true;
         Place(beat, local);
     }

@@ -207,6 +207,33 @@ public static class GatekeeperSubtitleTiming
         return Proportional(displayed, phrases, samples);
     }
 
+    // For the local pronunciation fallback only. Use the same pause alignment as the subtitle
+    // track, skip collapsed words, and leave gaps for breaths instead of holding a vowel open.
+    internal static IEnumerable<(string word, int start, int end)> SpokenWords(string text, byte[] pcm, int rate)
+    {
+        var words = Words(text);
+        if (words.Count == 0) yield break;
+        var a = Align(text, text, Sentences(text), pcm, rate);
+        int samples = pcm.Length / 2;
+        int start = a == null ? 0 : OnsetAt(a, 0);
+        for (int i = 0; i < words.Count; i++)
+        {
+            int next = a != null ? OnsetAt(a, i + 1) : i + 1 == words.Count ? samples
+                : (int)((long)words[i + 1].Start * samples / text.Length);
+            if (next <= start) continue;
+            int end = next;
+            if (a != null)
+            {
+                int w = end / a.Win;
+                while (w > 0 && a.Db[w - 1] < a.Quiet) w--;
+                if (end - w * a.Win >= rate / 20) end = w * a.Win;
+            }
+            if (end > start)
+                yield return (text.Substring(words[i].Start, words[i].End - words[i].Start), start, end);
+            start = next;
+        }
+    }
+
     private static bool Valid(int[] result, int count, int samples)
     {
         if (result == null || result.Length != count) return false;

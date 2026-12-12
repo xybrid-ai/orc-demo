@@ -8,7 +8,7 @@ using UnityEngine;
 [CreateAssetMenu(menuName = "Xybrid/Gatekeeper Performance Settings")]
 public sealed class GatekeeperPerformanceSettings : ScriptableObject
 {
-    public enum Family { Neutral, Contempt, Anger, Grumpy, Suspicion, Disgust, Warm }
+    public enum Family { Neutral, Contempt, Anger, Grumpy, Suspicion, Disgust, Warm, Interest }
 
     [Serializable] public struct LR
     {
@@ -80,6 +80,8 @@ public sealed class GatekeeperPerformanceSettings : ScriptableObject
         public Face strongFace = new Face();
         [Range(.05f, .95f)] public float faceFullAt = .5f;
         [Tooltip("Multiplies this family's face (restraint).")] [Range(0, 1.5f)] public float faceScale = 1;
+        [Tooltip("Signed mouth corners at full strength. Positive lifts, negative frowns. The speech player protects articulation.")]
+        public LR corners;
         [Tooltip("Body at full amplitude.")] public Body body = new Body();
     }
 
@@ -268,7 +270,8 @@ public sealed class GatekeeperPerformanceSettings : ScriptableObject
         new EmotionTag("anger", Family.Anger), new EmotionTag("menace", Family.Anger), new EmotionTag("resentment", Family.Anger),
         new EmotionTag("irritation", Family.Grumpy), new EmotionTag("annoyance", Family.Grumpy), new EmotionTag("impatience", Family.Grumpy),
         new EmotionTag("weariness", Family.Grumpy, .6f), new EmotionTag("reluctance", Family.Grumpy, .25f),
-        new EmotionTag("suspicion", Family.Suspicion), new EmotionTag("distrust", Family.Suspicion), new EmotionTag("interest", Family.Suspicion), new EmotionTag("curiosity", Family.Suspicion),
+        new EmotionTag("suspicion", Family.Suspicion), new EmotionTag("distrust", Family.Suspicion),
+        new EmotionTag("interest", Family.Interest), new EmotionTag("curiosity", Family.Interest),
         new EmotionTag("disgust", Family.Disgust),
         new EmotionTag("amusement", Family.Warm), new EmotionTag("fondness", Family.Warm)
     };
@@ -291,6 +294,7 @@ public sealed class GatekeeperPerformanceSettings : ScriptableObject
             family = Family.Contempt, source = "A_FacePose_Smug; right sneer raised, left outer brow raised, right lid heavy and left open (lopsided), chin up",
             //      innerUp    innerDown   outerUp    outerDown  frown      raise      squint      wideUp     wideLow    blinkUp    blinkLow   sneer       cheekSq
             face = F(0, 0,     .68f, .68f, .6f, 0,     0, .25f,   .4f, .04f, .3f, 0,  .4f, .85f, .15f, .1f, .44f, .64f, .2f, .45f, 0, 0,  .05f, 1,   .02f, .35f),
+            corners = new LR(.06f, -.16f),
             body = Body.Of(-8, 8, 4, -2, -1, 0, .85f, 1.1f, .6f, .6f, .8f, .45f, .25f)
         },
         new FamilyPose
@@ -298,24 +302,28 @@ public sealed class GatekeeperPerformanceSettings : ScriptableObject
             family = Family.Anger, source = "Neutral -> A_FacePose_Angry -> A_FacePose_Enraged; head down so the wide eyes glare up", useStrongFace = true, faceFullAt = .4f,
             face = F(0, 0,     .87f, .87f, 0, 0,      .02f, .02f, .19f, .19f, 0, 0, 1.05f, 1.05f, .24f, .42f, .15f, .31f, 0, 0, 0, 0,     .07f, .36f, .39f, .38f),
             strongFace = F(0, 0, 1, 1,     .01f, .01f, 0, 0,   .3f, .34f, 0, 0,  .3f, .3f,   .7f, .8f,  .15f, .31f, 0, 0, 0, 0,     .06f, .34f, .34f, .33f),
+            corners = new LR(-.22f, -.22f),
             body = Body.Of(7, 0, 0, 5, 4, 2, 1.5f, 1.5f, .5f, .3f, 1.6f, .6f, 1)
         },
         new FamilyPose
         {
             family = Family.Grumpy, source = "A_FacePose_Grumpy; upper lids lowered, looks away often",
             face = F(0, 0,     .64f, .64f, .19f, .19f, 0, 0,   .22f, .39f, 0, 0,  .6f, .5f,  .1f, .1f,  .44f, .64f, .28f, .28f, 0, 0,  .78f, .78f, .32f, .27f),
+            corners = new LR(-.19f, -.12f),
             body = Body.Of(3, -7, -3, 0, 2.5f, 1.5f, 1.15f, 1.25f, 1.2f, 1.8f, 1.1f, .25f, .4f)
         },
         new FamilyPose
         {
             family = Family.Suspicion, source = "A_FacePose_Suspicious; right eye squinted shut-ish, left eye open under a raised brow, side-eye tilt",
             face = F(.4f, 0,   .3f, .6f,   .3f, 0,    0, 0,     0, .5f,    .7f, 0, .3f, .95f,  .35f, 0,    0, 0,   0, .3f,  0, 0,     .5f, .5f, .32f, .27f),
+            corners = new LR(-.05f, -.17f),
             body = Body.Of(2, 10, -9, 3, 1, 0, .85f, .9f, .4f, .3f, .7f, 0, 0)
         },
         new FamilyPose
         {
             family = Family.Disgust, source = "A_FacePose_Disgusted; lids lowered, recoil and turn away",
             face = F(.58f, 0,  .32f, .79f, 0, 0,      .37f, .42f, .27f, .03f, 0, 0, .23f, .76f, .2f, .2f,  0, 0,   .2f, .3f,  0, 0,     .31f, 1, .46f, .46f),
+            corners = new LR(-.31f, -.13f),
             body = Body.Of(-6, -11, 4, -5, 3, -1.5f, 1.1f, 1.3f, 1.3f, 1.2f, 1, .85f, .6f)
         },
         new FamilyPose
@@ -323,7 +331,15 @@ public sealed class GatekeeperPerformanceSettings : ScriptableObject
             family = Family.Warm, source = "A_FacePose_Content -> A_FacePose_Happy, restrained; lower lids raised, upper lids soft", useStrongFace = true, faceFullAt = .5f, faceScale = .75f,
             face = F(.16f, .16f, 0, 0,    0, 0,      0, 0,   0, 0,      0, 0,   .38f, .38f, .3f, .3f,  0, 0,     0, 0, .15f, .15f,  0, 0,     .32f, .32f),
             strongFace = F(.38f, .38f, 0, 0, 0, 0,   0, 0,   0, 0,      0, 0,   .74f, .74f, .3f, .3f,  0, 0,     0, 0, .3f, .3f,    0, 0,     .68f, .68f),
+            corners = new LR(.74f, .55f),
             body = Body.Of(-3, 3, 7, -1.5f, -2.5f, -1, .9f, 1.1f, 1.2f, 1.1f, 1.2f, 0, 0)
+        },
+        new FamilyPose
+        {
+            family = Family.Interest, source = "Open the guarded eye and lift one brow as the traveller catches his attention",
+            face = F(.2f, .13f, 0, .15f, .9f, .21f, 0, 0, 0, .08f, .88f, .23f, .14f, .26f, .4f, .14f, 0, 0, 0, 0, 0, 0, 0, 0, .33f, .11f),
+            corners = new LR(.46f, .13f),
+            body = Body.Of(2, 8, -8, 4, .5f, 0, .85f, .9f, .75f, .45f, .8f, 0, 0, -.35f)
         }
     };
 }

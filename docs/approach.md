@@ -1,8 +1,8 @@
 # The road approach
 
-Each encounter now begins on the road, about 12 m short of the gate. The camera walks up to Trola, Vesper gives one
-short warning on the way, Trola challenges the traveller as they arrive, and a 1.2-second move settles into the
-close-up before the first answer. Restarts replay it; **Space** or **Skip opening** goes straight to his challenge.
+The player starts about 12 m down the road from the gate. Trola warms his hands by the fire as Vesper warns
+the traveller. He looks up, turns and steps across the planks to challenge them. The camera settles into the
+close-up before the first answer. Restarts replay the walk. **Space** or **Skip opening** jumps to his challenge.
 
 This is milestone 2 of the encounter UX roadmap. Dialogue is unchanged: the same authored lines, d1 interpretation and
 game rules run once Trola speaks.
@@ -11,9 +11,11 @@ game rules run once Trola speaks.
 
 | When (defaults) | What happens |
 | --- | --- |
-| Play / Try again | Fade from black (1 s) onto the camp ahead, 12 m down the road. Speech is prepared; nothing moves yet. |
+| Play / Try again | Fade from black (1 s). The camera holds on the camp as Trola warms his hands and the voices prepare. |
 | after 1.2–6 s | The walk starts once Trola's opening line and Vesper's warning are voiced (at least 1.2 s, at most 6 s). |
 | walk + 0.8 s | Vesper's warning, with a light halo that leaves the road in focus. |
+| About 38% of the way in | Trola looks up from the fire and straightens. |
+| 46–70% of the way in | He steps into the road and faces the traveller. |
 | 3 m before the halt | Trola: "Stop there, this gate has teeth…" once Vesper has finished (and a short breath); never later than the halt. The walker slows to a halt as he speaks. |
 | walk + 9.6 s | A 1.2-second ease into the existing close-up; answers go live once it completes. |
 
@@ -22,7 +24,7 @@ path at about 1.45 m/s on the close-up's 60 mm lens, with a 1.6 cm head bob, 0.8
 (the long lens magnifies roll), all fading as the walker slows. Procedural footfalls play once per 0.8 m stride,
 a little quieter under Vesper's voice. The camp loops are positional, so the hearth, torches and campfire swell as
 the gate approaches; the tension drone and drum wait for Trola's challenge, and the whole camp follows the fades.
-A roadside hearth now shows where the warm light on Trola's face comes from.
+The dialogue gradient fades in with Trola’s challenge, leaving the road visible as the player approaches.
 
 No conversation input is accepted during the opening: there is no prompt, Left Option reports "Nothing to answer
 yet", and the choice and Hints controls do not appear. Trola's challenge plays as any line does (phrase-by-phrase
@@ -76,24 +78,26 @@ directly for the rest of the session.
   the camera on the road.
 - `SpiritDirector` owns Vesper's warning (`PrepareApproach`, `ApproachReady`, `SayApproach`, `EndApproach`); her voice
   may be heard while Trola waits, has ended, or has not started yet.
-- `XybridVillageGateScene.BuildRoadApproach` (**Xybrid ▸ Avatar Demo ▸ Build Road Approach**) dresses only the
-  foreground the walk exposes. Six more planks continue the path towards the traveller; staggered delivery barrels
-  and crates, two low leaning palisade remnants, boulders and irregular grass pockets make the verges a used camp road.
-  Broad low grass beds cover the visible gate apron beside the planks, with taller tufts around the props. **Build Road
-  Grass** refreshes just those beds; **Build Road Approach** includes them when rebuilding the complete road group.
-  A short provision torch lights the west-side delivery pile, with a 2.6 m light range that cannot reach Trola. The existing
-  roadside hearth stays in place. All pieces reuse the already-required Goblin War Camp prefabs and material GUIDs.
-  It rebuilds only its own "Road approach" group; the camp, portrait, camera route and dialogue stay as authored.
+- `GatekeeperPerformer` layers the hand, shoulder and gaze movements over the idle. `TrolaWatch` uses
+  `RoadApproach.Progress` to time the reaction and samples the same in-place walk clip as the camp residents.
+  It saves the portrait mark after the camera route is calculated. A skip, restart or interruption restores it.
+  Trola starts a fresh interval of eye contact when he reaches the mark and again at “Stop there”.
+  The next listening beat cancels any lingering glance as the player takes a turn.
+  If the watch marker or clip is missing, Trola waits at the portrait mark as before.
 
-### Road dressing boundaries
+### Road dressing
 
-The opening starts at `(0, 1.5, 15)` on the portrait's 60 mm lens, looking slightly up. The first visible
-ground is around `z=5.7`, so the main supply clusters sit at `z=2.95–4.2` and the low fences at `z=5.25–5.65`, along
-the sides of the planks. Adding low props near the starting camera would put them below the frame. Grass and stones
-taper out along the verges. Low grass beds extend to the gate over `z≈-5–8`; their rotated mesh bounds align to the
-road shoulders, leaving the central planks bare. There is no scatter across the rest of the map. Keep the central walk and the knockdown
-landing area clear. Low roadside pieces leave the picture as the player nears Trola, keeping the portrait unobstructed.
-Camp inhabitants and distant activity are a separate pass; this dressing adds no background characters or simulation.
+**Xybrid ▸ Avatar Demo ▸ Build Road Approach** rebuilds the road group, widens the first three existing
+plank sections in front of the gate and reconnects the watch marker, walk clip and dialogue gradient.
+**Build Road Grass** refreshes just the low grass beds. Both use the existing licensed camp dependencies.
+
+The opening looks almost level from `(0, 1.5, 15)` on the portrait’s 60 mm lens. A torch lights the shelter and
+deliveries on the left. On the right, smoke drifts away from Trola toward a short windbreak and banner.
+The central planks and his turn beside the fire need room for the walk, camp entry and knockdown.
+
+Move `Road approach/Fireside watch/Trola at the fire` to change where Trola waits. Face its forward axis
+toward the coals. Keep the actor itself on the portrait mark. If moving the hearth, adjust the firelight
+and `CampSoundscape.HearthAt` along with it.
 
 ## Tuning
 
@@ -109,7 +113,7 @@ All on the runtime `ExperienceDirector` (Inspector in Play Mode) and its `timing
 | `strideMeters`, `bobMeters`, `swayMeters`, `rollDegrees` | 0.8, 0.016, 0.008, 0.2 | Walking motion at full pace. |
 | `startBack`, `startRise`, `startSide` | 12.25, 0.21, −0.3 m | Start, from the close-up home along the road. |
 | `arrivalBack`, `arrivalRise` | 0.95, 0.13 m | Where the walk halts. |
-| `startLookRise` | 0.5 m | The walk first looks above Trola's eyes, towards the camp. |
+| `startLookRise` | 0.04 m | Initial aim above the portrait target, keeping the hearth and road in view. |
 | `walkFieldOfView` | 0 (close-up lens) | A wider lens shows the ends of the palisade. |
 | `fadeInSeconds`, `skipFadeSeconds` | 1, 0.35 s | Fades. |
 | `footstepVolume` | 0.32 | Footfall level. |

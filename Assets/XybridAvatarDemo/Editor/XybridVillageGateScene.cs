@@ -104,10 +104,7 @@ public static partial class XybridVillageGateScene
         if (GameObject.Find("Dusk Atmosphere") != null) XybridDuskScene.Apply();
     }
 
-    // The road approach's visible foreground (docs/approach.md). The 60 mm lens looks slightly up: at the distant hold
-    // it first sees the ground around z=5.7, so the readable clusters belong nearer the gate, not behind the traveller.
-    // Low supplies, worn palisade remnants and irregular verges make this a used camp road. Keep the walking/landing
-    // corridor clear and everything below the portrait's frame. Only this group is rebuilt; the camp and dusk stay put.
+    // The scene keeps Trola at his portrait mark. The watch post and the clip are only used on the way in.
     [MenuItem("Xybrid/Avatar Demo/Build Road Approach")]
     public static void BuildRoadApproach()
     {
@@ -117,31 +114,54 @@ public static partial class XybridVillageGateScene
         var set = GameObject.Find("Village Gate Set");
         if (set == null) throw new InvalidOperationException("Build the fortified village gate first.");
         foreach (var path in new[] { "Environment/SM_Env_Road_Planks_Straight_01", "Environment/SM_Env_Grass_Preset_01", "Environment/SM_Env_Grass_Preset_02", "Environment/SM_Env_Rock_02",
-            "Buildings/SM_Bld_Log_Wall_02", "Props/SM_Prop_Barrel_01", "Props/SM_Prop_Crate_02", "Props/SM_Prop_Torch_01", "Props/SM_Prop_Camp_Fire_01" })
+            "Buildings/Parts/SM_Bld_Part_Banner_04", "Buildings/SM_Bld_Log_Wall_02", "Buildings/SM_Bld_Tent_Medium_01", "Props/SM_Prop_Seat_01", "Props/SM_Prop_Mug_01",
+            "Props/SM_Prop_Pot_01", "Props/SM_Prop_Bedroll_01", "Props/SM_Prop_Barrel_01", "Props/SM_Prop_Crate_02", "Props/SM_Prop_Torch_01", "Props/SM_Prop_Camp_Fire_01" })
             if (AssetDatabase.LoadAssetAtPath<GameObject>(Pack + path + ".prefab") == null)
                 throw new InvalidOperationException("Finish importing Goblin War Camp: " + path);
+        var performer = UnityEngine.Object.FindAnyObjectByType<GatekeeperPerformer>();
+        var view = UnityEngine.Object.FindAnyObjectByType<GatekeeperView>();
+        var villageFire = GameObject.Find("Village campfire flame");
+        if (performer == null || villageFire == null) throw new InvalidOperationException("Set up Trola and the campfire first.");
+        var walk = CampClip(MotionFolder + "Locomotion/Walk/A_MOD_BL_Walk_F_Masc.fbx");
         converted.Clear();
         Undo.IncrementCurrentGroup(); Undo.SetCurrentGroupName("Build road approach");
+        Undo.RecordObject(performer, "Stage the gate watch");
+        if (view != null)
+        {
+            Undo.RecordObject(view, "Show the road before dialogue");
+            view.dialogueShade = view.transform.Find("Bottom gradient")?.GetComponent<UnityEngine.UI.Image>();
+        }
         var old = set.transform.Find("Road approach");
         if (old != null) Undo.DestroyObjectImmediate(old.gameObject);
         var road = Group("Road approach", set.transform);
-        // Continues the five-plank path (z = 1 ... -8.4, 2.35 m apart) towards the road, slightly uneven.
+        // Broader boards on the exposed part of the walk. Keep the path through the doors in place.
+        var terrain = set.transform.Find("Approach and ground");
+        for (int i = 0; i < 3; i++)
+        {
+            var plank = terrain.Find("Plank path " + i);
+            Undo.RecordObject(plank, "Widen the gate apron");
+            FitBoards(plank, new Vector3(.14f, .012f, 1 - i * 2.35f), i * 1.3f - 1);
+        }
         float[] sway = { .03f, -.05f, .06f, -.02f, .04f, -.06f }, turn = { 1.2f, -.8f, 1.6f, -1.4f, .6f, -1 };
         for (int i = 0; i < sway.Length; i++)
-            Place("Environment/SM_Env_Road_Planks_Straight_01", "Road plank " + i, road, new Vector3(sway[i], .012f, 3.35f + i * 2.35f), .55f, turn[i]);
+        {
+            var plank = Place("Environment/SM_Env_Road_Planks_Straight_01", "Road plank " + i, road, Vector3.zero, 1);
+            FitBoards(plank.transform, new Vector3(.14f + sway[i], .012f, 3.35f + i * 2.35f), turn[i]);
+        }
         var supplies = Group("Roadside provisions", road);
         Place("Props/SM_Prop_Barrel_01", "Delivery barrel", supplies, new Vector3(-2.4f, 0, 3.15f), .82f, -17);
-        Place("Props/SM_Prop_Crate_02", "Unloaded crate", supplies, new Vector3(-1.95f, 0, 4.2f), .72f, 13);
+        Place("Props/SM_Prop_Crate_02", "Unloaded crate", supplies, new Vector3(-2.18f, 0, 4.2f), .72f, 13);
         Place("Props/SM_Prop_Crate_02", "Outer supply crate", supplies, new Vector3(-3.35f, 0, 3.55f), .95f, -9);
-        // The smaller right-hand cluster is staggered; it should not read as another checkpoint across the path.
+        // Stagger the second delivery pile to leave the shelter entrance visible.
         Place("Props/SM_Prop_Barrel_01", "Gate-side spare barrel", supplies, new Vector3(2.8f, 0, 2.95f), .70f, 34);
         Place("Props/SM_Prop_Crate_02", "Set-down road crate", supplies, new Vector3(2.15f, 0, 3.9f), .65f, -21);
-        Place("Props/SM_Prop_Torch_01", "Provision torch", supplies, new Vector3(-2.9f, 0, 4.85f), .20f, -8);
-        var provisionFlame = Fire("Provision torch flame", supplies, new Vector3(-2.9f, 1.19f, 4.85f), .65f);
-        var provisionLight = provisionFlame.GetComponentInChildren<Light>();
-        provisionLight.intensity = 3.2f; provisionLight.range = 2.6f;
-        // A local pool for the delivery pile: its short range cannot reach Trola or change the portrait lighting.
-        provisionLight.color = new Color(1, .60f, .28f);
+        var amber = villageFire.GetComponent<ParticleSystemRenderer>().sharedMaterial;
+        RoadTorch("Provision", supplies, new Vector3(-2.9f, 0, 4.85f), .20f, amber);
+        RoadTorch("Toll", supplies, new Vector3(2.92f, 0, 2.32f), .28f, amber);
+        CampProp("Buildings/SM_Bld_Tent_Medium_01", "Toll shelter", supplies, new Vector3(4.8f, -.02f, -.25f), .63f, 20);
+        CampProp("Props/SM_Prop_Bedroll_01", "Rolled canvas", supplies, new Vector3(2.15f, .45f, 3.9f), .64f, -12);
+        CampProp("Props/SM_Prop_Crate_02", "Shelter provisions", supplies, new Vector3(3.65f, 0, 2.55f), .94f, 6);
+        CampProp("Props/SM_Prop_Crate_02", "Stacked provisions", supplies, new Vector3(3.64f, .65f, 2.55f), .76f, -9);
 
         var fences = Group("Worn roadside fences", road);
         RoadFence("West worn fence", fences, new Vector3(-2.65f, 0, 5.25f), 84, -4);
@@ -167,13 +187,101 @@ public static partial class XybridVillageGateScene
         for (int i = 0; i < grass.Length; i++)
             Place("Environment/SM_Env_Grass_Preset_0" + (i % 3 == 0 ? "2" : "1"), "Verge grass " + i, verge,
                 grass[i], .16f + (i % 4) * .025f, (i * 137.5f) % 360);
+        // Break up the bare strip where the planks meet the grass. Keep the west shoulder
+        // beside Trola open for the turn and the east shoulder clear for the walk into camp.
+        Vector3[] stones =
+        {
+            new Vector3(1.82f, -.06f, -.9f), new Vector3(1.64f, -.05f, -.55f),
+            new Vector3(1.72f, -.035f, 2.82f), new Vector3(1.62f, -.04f, 3.1f),
+            new Vector3(1.55f, -.045f, 5.12f), new Vector3(1.78f, -.04f, 5.4f),
+            new Vector3(-1.35f, -.05f, 2.35f), new Vector3(-1.14f, -.035f, 2.64f),
+            new Vector3(-1.45f, -.05f, 4.2f), new Vector3(-1.24f, -.045f, 4.46f)
+        };
+        for (int i = 0; i < stones.Length; i++)
+            CampProp("Environment/SM_Env_Rock_02", "Rubble " + i, verge, stones[i], i % 2 == 0 ? .19f : .11f, i * 51);
         DressGroundGrass(road);
-        // The face firelight's source, seen from the road (beside the close-up camera, never in its frame). Flames only:
-        // a lamp here would relight Trola's face.
-        Place("Props/SM_Prop_Camp_Fire_01", "Roadside hearth", road, new Vector3(-1.2f, 0, 2.6f), .45f);
-        Fire("Roadside hearth flame", road, new Vector3(-1.2f, .2f, 2.6f), 1.1f, false);
+        var watch = Group("Fireside watch", road);
+        // A short windbreak with the watch colours behind the stool, silhouetted against the fire.
+        CampProp("Buildings/SM_Bld_Log_Wall_02", "Watch windbreak", watch, new Vector3(-3.58f, -.03f, .32f), .58f, 61);
+        var banner = CampProp("Buildings/Parts/SM_Bld_Part_Banner_04", "Watch colours", watch,
+            new Vector3(-3.18f, 2.03f, .78f), .64f, 55);
+        Undo.AddComponent<TrolaBannerSway>(banner).phase = 1.5f;
+        var hearth = new Vector3(-1.8f, 0, .45f);
+        var stand = Group("Trola at the fire", watch);
+        stand.position = new Vector3(-1.11f, 0, -.16f);
+        stand.LookAt(hearth);
+        performer.watchPost = stand;
+        performer.approachWalk = walk;
+        EditorUtility.SetDirty(performer);
+        CampProp("Props/SM_Prop_Camp_Fire_01", "Roadside hearth", watch, hearth, .63f);
+        CampProp("Props/SM_Prop_Seat_01", "Off-duty stool", watch, new Vector3(-2.76f, 0, .95f), .82f, 32);
+        CampProp("Props/SM_Prop_Pot_01", "Blackened kettle", watch, new Vector3(-2.05f, 0, 1.29f), .58f, 18);
+        CampProp("Props/SM_Prop_Mug_01", "Watch mug", watch, new Vector3(-2.75f, .52f, .95f), 1, -23);
+        var flame = Fire("Roadside hearth flame", watch, hearth + Vector3.up * .31f, 1.55f);
+        DressFlame(flame, amber, 3.6f, 2.15f);
+        flame.GetComponentInChildren<Light>().transform.position = hearth + new Vector3(-.1f, .94f, .3f);
+        CampSmoke(watch, hearth + Vector3.up * .5f, -.23f);
+        // Cool raking light catches the plank edges and picks out the grass between the pools of firelight.
+        RoadLight("Moonlight on the road", road, new Vector3(-.7f, 5.7f, 1.8f), new Vector3(.4f, 0, 4.8f),
+            new Color(.57f, .75f, 1), 36, 11, 98);
+        RoadLight("Palisade skylight", road, new Vector3(2.1f, 4.6f, -.8f), new Vector3(-.2f, 1.7f, -5),
+            new Color(.56f, .72f, 1), 20, 10, 115);
+        RoadLight("Torch spill on deliveries", supplies, new Vector3(1.8f, 1.45f, 4.85f), new Vector3(2.9f, .5f, 3.2f),
+            new Color(1, .64f, .32f), 3.8f, 3.8f, 105);
+        RoadLight("Hearth spill on windbreak", watch, new Vector3(-1.6f, 1.12f, 1.2f), banner.transform.position - Vector3.up,
+            new Color(1, .57f, .24f), 1.15f, 3.5f, 85);
+        RoadLight("Reflected firelight", watch, new Vector3(-1.33f, 1.28f, 1.65f), stand.position + Vector3.up * 1.42f,
+            new Color(1, .69f, .4f), 5.4f, 2.8f, 72);
         EditorSceneManager.MarkSceneDirty(scene); EditorSceneManager.SaveScene(scene); AssetDatabase.SaveAssets();
-        Debug.Log("[Village Gate] Road approach saved with provisions, worn fences and broken verges.");
+        Debug.Log("[Village Gate] Road, toll shelter, fireside watch and Trola's approach marks saved.");
+    }
+
+    private static void RoadLight(string name, Transform parent, Vector3 from, Vector3 to, Color color,
+        float intensity, float range, float angle)
+    {
+        var lamp = Group(name, parent);
+        lamp.position = from;
+        lamp.LookAt(to);
+        var light = lamp.gameObject.AddComponent<Light>();
+        light.type = LightType.Spot; light.color = color;
+        light.spotAngle = angle; light.innerSpotAngle = angle * .62f; light.intensity = intensity; light.range = range;
+        // Keep the four portrait shadow maps at full resolution in the existing atlas.
+        light.shadows = LightShadows.None;
+    }
+
+    private static void FitBoards(Transform plank, Vector3 at, float yaw)
+    {
+        plank.SetPositionAndRotation(at, Quaternion.Euler(0, yaw, 0));
+        plank.localScale = new Vector3(.94f, .55f, 1.10f);
+        PrefabUtility.RecordPrefabInstancePropertyModifications(plank);
+    }
+
+    private static void RoadTorch(string name, Transform parent, Vector3 at, float scale, Material amber)
+    {
+        CampProp("Props/SM_Prop_Torch_01", name + " torch", parent, at, scale, -8);
+        var flame = Fire(name + " torch flame", parent, at + Vector3.up * (5.95f * scale), scale * 3.25f);
+        DressFlame(flame, amber, 4.2f, 3.2f);
+    }
+
+    private static void DressFlame(GameObject flame, Material amber, float intensity, float range)
+    {
+        var particles = flame.GetComponent<ParticleSystem>();
+        var main = particles.main;
+        main.startColor = new Color(1, .64f, .36f);
+        main.startSize3D = true;
+        main.startSizeX = new ParticleSystem.MinMaxCurve(.045f, .12f);
+        main.startSizeY = new ParticleSystem.MinMaxCurve(.14f, .33f);
+        main.startSpeed = new ParticleSystem.MinMaxCurve(.32f, .75f);
+        var shape = particles.shape;
+        shape.radius = .075f;
+        var emission = particles.emission;
+        emission.rateOverTime = 58;
+        var velocity = particles.velocityOverLifetime;
+        velocity.enabled = true; velocity.space = ParticleSystemSimulationSpace.World;
+        velocity.x = -.065f; velocity.y = .14f; velocity.z = 0;
+        flame.GetComponent<ParticleSystemRenderer>().sharedMaterial = amber;
+        var light = flame.GetComponentInChildren<Light>();
+        light.color = new Color(1, .59f, .26f); light.intensity = intensity; light.range = range;
     }
 
     [MenuItem("Xybrid/Avatar Demo/Build Road Grass")]
