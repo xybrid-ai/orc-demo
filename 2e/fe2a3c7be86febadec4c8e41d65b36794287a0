@@ -1,0 +1,59 @@
+Assets/XybridAvatarDemo/Runtime/SpiritDirector.cs
+  s_553d96a9f1fbac::t_8b683ad7b34de7 15,53,154-155,158
+Assets/XybridAvatarDemo/Runtime/NightWatchLineSource.cs
+  s_553d96a9f1fbac::t_8b683ad7b34de7 17,47,72,118,121,124-129,196
+docs/night-watch.md
+  s_553d96a9f1fbac::t_53defb69766f77 28-29
+  s_553d96a9f1fbac::t_6cd4c8d2ba9863 30
+Assets/XybridAvatarDemo/Runtime/IGatekeeperLineSource.cs
+  s_553d96a9f1fbac::t_8b683ad7b34de7 42
+docs/spirit.md
+  s_553d96a9f1fbac::t_53defb69766f77 3-5,7-12,14-18,20-22
+tools/npc-quality/NightWatchChecks.cs
+  s_553d96a9f1fbac::t_8b683ad7b34de7 153-162
+  s_553d96a9f1fbac::t_4c43171e5be2f0 146,163-176
+README.md
+  s_553d96a9f1fbac::t_da587e3ed4ad7f 94-95
+Assets/XybridAvatarDemo/Runtime/GatekeeperSpeechControls.cs
+  s_553d96a9f1fbac::t_7886a5ab4700af 9,24,63-66
+Assets/XybridAvatarDemo/Runtime/GatekeeperSpokenChoice.cs
+  s_553d96a9f1fbac::t_511c9be4a565be 120-122
+docs/voice-input.md
+  s_553d96a9f1fbac::t_75cc7f42e77023 33,35-46
+tools/npc-quality/DecisionChecks.cs
+  s_553d96a9f1fbac::t_662b5f956a6d31 216-217
+tools/npc-quality/serve_decisions.py
+  s_553d96a9f1fbac::t_2c61084fd4b970 75-79,235-236
+tools/npc-quality/verify_decisions.py
+  s_553d96a9f1fbac::t_4623e647f7c6bd 141-143
+Assets/XybridAvatarDemo/Runtime/GatekeeperLiveSpeech.cs
+  s_400a82e37a2238::t_039943c5894b50 153-164
+Assets/XybridAvatarDemo/Runtime/GatekeeperView.cs
+  s_400a82e37a2238::t_fa28467dd7691d 441-443
+docs/live-speech-debug.md
+  s_400a82e37a2238::t_6554092fa57d8a 21
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.15",
+  "base_commit_sha": "2efe2a3c7be86febadec4c8e41d65b36794287a0",
+  "prompts": {},
+  "sessions": {
+    "s_400a82e37a2238": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "72319981-763b-4288-a396-defaf1001486",
+        "model": "unknown"
+      },
+      "human_author": "Glenn Sonna <3216616+theGlenn@users.noreply.github.com>"
+    },
+    "s_553d96a9f1fbac": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "72319981-763b-4288-a396-defaf1001486",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Glenn Sonna <3216616+theGlenn@users.noreply.github.com>"
+    }
+  }
+}
