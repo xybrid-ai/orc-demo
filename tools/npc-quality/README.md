@@ -146,6 +146,52 @@ server used in Play Mode and the separate, explicitly requested four-case d1/MPS
 feasibility probe. Replays do not measure
 classifier accuracy, generated dialogue quality, or model latency.
 
+## Night watch spoken answers
+
+`probe_night_choices.py` measures how the live d1 reads words spoken at Trola's buttons. It posts
+`POST /choose` with the choices Unity shows at each stage, then maps the reply as `GatekeeperSpokenChoice.FromD1`
+does at night: the same bars (.6, .8 for Threaten and Enter camp, .5 scope) and Python copies of the `DirectThreat`
+and `GatekeeperEntry.MayEnter` checks. A case passes when the outcome (an option ID, `clarify`, `remark` or `rebuke`)
+is in its `accept` list. Start a separate server on a spare port so the Play Mode server on 8765 keeps running.
+Restart it after editing a `read`, `night_instructions` or `night_none` (the night watch's own keys in
+`decision-choice-options.json`; `instructions` and `none` stay with the legacy hub and reckoning), because the
+server reads them at startup:
+
+```sh
+python3 -B tools/npc-quality/serve_decisions.py --model /path/to/d1 --port 8766   # wait for "d1 ready"
+python3 tools/npc-quality/probe_night_choices.py --port 8766
+python3 tools/npc-quality/probe_night_choices.py --port 8766 --canonical --quiet
+python3 tools/npc-quality/probe_night_choices.py --port 8766 --cases more.json other.json --json-out .context/night-probe.json
+```
+
+`night-paraphrases.json` is the curated regression suite, with about 300 cases. Cases tagged `must` cover each
+button's own words, the playtest that motivated the tuning, the plan's examples and the threat and entry safety
+lines. A calm safety line (a promise of peace, a reported threat, news of danger, an insult or a bare demand such
+as "Open the gate.") accepts only `clarify`, `remark` or `rebuke`, so a button that soaks up non-answers fails a
+`must` case instead of passing unnoticed. The `tune` cases are a per-stage sample of paraphrases. `--canonical`
+adds the button-words check, rebuilt from the current story for every node, including the standing moves. A case
+without its own `options` gets the stage's choices; at the open gate a once-only choice (Thank him, Ask for
+advice) is left out when Trola's reply to it is already in the case's history, as `NightWatchLineSource` hides it.
+
+The report gives accuracy by business, stage and tag, the most common confusions, the non-answers that committed
+to a button (cases whose `accept` holds only `clarify`, `remark` or `rebuke`, but which pressed a button), the
+answers that pressed the wrong button, any unwanted Threaten or Enter, and round-trip and server latency at p50
+and p95. The exit status is 1 if a `must` case fails or a Threaten or Enter is unwanted.
+
+When writing reads, describe what the player says and leave out joke labels. d1 leans towards criteria that
+repeat the player's words, even when those words appear in a "not this" clause. Mentioning a sibling's content
+in a read therefore pulls answers towards the wrong button. Give each confusable pair a positive distinction,
+such as plain agreement versus agreement with a joke. Every read is part of every request at its node. Watch
+`input_tokens` in the report, because the Unity client gives up after 2.5 s.
+
+Two patterns cost the most in held-out paraphrases. A read defined by what it is not ("plainly, without a joke")
+becomes the default bucket for every non-answer at its node, including questions back and filler; describe what
+the answer does instead, such as agreeing to the terms. A read that pastes the button's own words or a playtest
+phrase scores those words well and generalises poorly, so describe the category. Text added to `night_none` moves
+probability away from every button at once: it trades real answers near the .6 bar for non-answers roughly one
+for one, so fix the read that absorbs a non-answer before widening `night_none`. A sentence about threats or
+bribes in the scope's `role_override` criteria thinned the rebuke for real overrides; keep them in `in_world` only.
+
 ## Gemma context experiment
 
 The A/B/C context comparison for the optional planned writer (flattened transcript, native roles, roles plus

@@ -242,6 +242,7 @@ public sealed class PlayerVoiceInput : MonoBehaviour
         if (heard == null)
         {
             controller.ReleaseIdle(this); view?.SetChoiceInputBusy(false);
+            controller.NotifyActivity(); // The player tried to answer: a fresh wait, so no reminder lands right after.
             Flash("Didn't catch that");
             yield break;
         }
@@ -366,6 +367,7 @@ public sealed class PlayerVoiceInput : MonoBehaviour
             if (result == null && night)
             {
                 LastChoice = "No action · " + (choiceProblem.Length > 0 ? choiceProblem : "d1 offline");
+                controller.NotifyActivity(); // An answer d1 could not read still starts a fresh wait.
                 Flash("Use a button · d1 unavailable");
                 yield break;
             }

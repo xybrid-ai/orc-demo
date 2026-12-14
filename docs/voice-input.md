@@ -14,18 +14,27 @@ Every answer addresses Trola.
 
 The [night watch](night-watch.md) uses `POST /choose` from the first five business choices
 to the open gate. The service gets the current question ID, available targets and recent
-history. Unity acknowledges a recognized answer in its original position for 0.45 seconds,
+history. The history holds what the player actually said: their own words for a spoken
+answer, the choice's wording for a click. It leaves out Trola's idle reminders
+([what d1 hears](night-watch.md#what-d1-hears)).
+Unity acknowledges a recognized answer in its original position for 0.45 seconds,
 then performs the same action as a click. Restarting or leaving that question invalidates
 pending recordings, transcriptions and decisions.
 
-- Ordinary answers need a score of at least 0.6. Uncertain words get a free clarification.
+- Ordinary answers need a score of at least 0.6. Uncertain words get a free clarification:
+  Trola repeats the question more plainly, as in "Hm? Plainly, then. At the fire, and gone by
+  dawn. Agreed?" ([unclear answers](night-watch.md#unclear-answers)). At the open gate,
+  which has no question, he gives a general line instead.
 - A threat or entry needs at least 0.8, an in-world score of at least 0.5 and matching
   wording. An urgent plea, insult, quoted threat or report of danger cannot by itself
   trigger expulsion. Ambiguous entry requests leave the player outside.
 - Neutral remarks get an authored reply at the same checkpoint. Insults and unrelated
   requests cost one patience. Exhaustion leads to calm refusal.
-- During advice, previews, recall, recording and acknowledgement the idle timer pauses.
-  F4 shows the last transcript and decision. Service failure returns control to buttons.
+- During advice, previews, recall, recording, transcription and acknowledgement the idle
+  timer pauses, so Trola's [reminders](night-watch.md#waiting) (20 and 60 seconds into a wait)
+  wait too. Any spoken answer starts a fresh wait, even one Whisper
+  or d1 could not read. F4 shows the last transcript and decision.
+  Service failure returns control to buttons.
 
 The earlier name, business and free-talk text fields remain available in the legacy
 scenario and developer tools.
@@ -82,4 +91,4 @@ transcript and its time.
 
 Not yet: live partial transcripts while you talk (the SDK's `Model.Stream`),
 typed answers at the buttons, and talking over Trola. Unity's microphone has no
-echo cancellation, so that would need headphones; his idle taunt can still be picked up; Vesper fades when recording begins.
+echo cancellation, so that would need headphones; his idle reminder can still be picked up; Vesper fades when recording begins.

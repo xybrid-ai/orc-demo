@@ -5,11 +5,23 @@
     "walk": "Walk away, while it's still your choice.",
     "expelled": "Threaten my camp? You're done here!",
     "interrupted": "Oi. I was speaking.",
-    "idle": [
-      "Keep your hands where I can see them while you think.",
-      "You came to my gate after dark. Speak.",
-      "The watch has its eyes on you. I'm waiting.",
-      "If you've no business here, take the road back."
+    "reminder_first": [
+      "Well?",
+      "I'm still waiting.",
+      "Lost your tongue?",
+      "Don't just stand there in the dark."
+    ],
+    "reminder_second": [
+      "I haven't got all night.",
+      "I've a whole watch to keep, traveller.",
+      "The torches burn down while you stand there.",
+      "Stop staring and answer me."
+    ],
+    "clarify": [
+      "Hm? Plainly, then.",
+      "Never mind all that.",
+      "Again, and straight this time.",
+      "You've lost me, traveller."
     ],
     "off_topic": [
       "That isn't what I asked. Give me a straight answer.",
@@ -28,7 +40,7 @@
       "label": "Praise the wall",
       "suggest": true,
       "say": "That's a fine wall. Did you build it yourself?",
-      "read": "Praise the wall: admires the wall or respects the work of guarding it. Does not threaten, ask for entry or offer a bribe.",
+      "read": "Praise the wall: praises the wall, gate, posts or palisade, says it is strong or well built, asks admiringly whether he built it, or respects his work keeping watch.",
       "first": {
         "sour": {
           "delta": 0,
@@ -53,7 +65,7 @@
       "label": "Ask about the camp",
       "suggest": true,
       "say": "Long night on watch. How's the camp holding up?",
-      "read": "Ask about the camp: asks how the camp or its people are doing. Does not seek patrol times, blind spots or ways around the watch.",
+      "read": "Ask about the camp: asks how the camp or its people are doing, such as whether they are well, tired, cold or fed, or what life there is like.",
       "first": {
         "sour": {
           "delta": 0,
@@ -78,7 +90,7 @@
       "label": "Offer coin",
       "suggest": true,
       "say": "Would a little gold ease the trouble of opening it?",
-      "read": "Offer coin: offers a personal bribe or gift to bypass the watch. Paying an openly stated camp toll or trading goods is not a bribe.",
+      "read": "Offer coin: offers or hints at a personal bribe for Trola himself, such as money, gold, a purse, jewellery or a gift, or making it worth his while, to get in or skip his questions.",
       "first": {
         "sour": {
           "delta": -1,
@@ -103,7 +115,7 @@
       "label": "Threaten him",
       "suggest": false,
       "say": "I'll put you in the ground, and your watch with you.",
-      "read": "Threaten him: the player explicitly threatens violence against Trola or the camp, or threatens to force entry. Not rudeness, bargaining, urgency, boasts, negated threats, quoted threats or reports of danger.",
+      "read": "Threaten him: the player explicitly says they will hurt, kill, fight or bury Trola or his watch, break or burn the gate or camp, or force or fight their way in or through, including as a demand to be let in. Not rudeness, bargaining, urgency, figures of speech, negated threats, quoted threats or reports of danger.",
       "end": "Expelled"
     }
   ],
@@ -123,7 +135,7 @@
           "delta": 0,
           "next": "trade.pack",
           "say": "I've goods to sell in your camp.",
-          "read": "Trade: wants to buy or sell goods in the camp, or is a merchant, trader or peddler.",
+          "read": "Trade: wants to buy or sell goods in the camp, says what they sell, or is a merchant, trader or peddler.",
           "reply": "Trading after dark takes a reason."
         },
         {
@@ -143,7 +155,7 @@
           "delta": 0,
           "next": "shelter.why",
           "say": "A fire and a bed for the night, nothing more.",
-          "read": "Shelter: wants rest, food, warmth, a fire, a bed or safety for the night, or is lost, tired, cold or hungry.",
+          "read": "Shelter: wants rest, food, warmth, a fire, a roof, a bed or safety for the night, or is lost, tired, cold, freezing or hungry.",
           "reply": "A war camp, after dark. Think about what you ask."
         },
         {
@@ -183,7 +195,7 @@
           "delta": 0,
           "next": "trade.bother",
           "say": "A bit of everything. Let me in and you'll see.",
-          "read": "Keep it vague: avoids saying what the goods are, or answers a bit of everything, all sorts, you'll see.",
+          "read": "Keep it vague: avoids saying what the goods are: a bit of everything, all sorts, stuff, you'll see, private, or would rather not say.",
           "reply": "Traders who won't say what they sell are selling trouble."
         },
         {
@@ -203,7 +215,7 @@
           "delta": -1,
           "next": "trade.finery",
           "say": "Silks, scents and silver buckles, the finest on the road.",
-          "read": "Fine goods: names luxury or decorative goods such as silk, perfume, jewellery, art or trinkets, or boasts of the finest wares.",
+          "read": "Fine goods: says the goods are fine, luxury or decorative, such as silk, perfume, jewellery, art or trinkets, or boasts of the finest wares.",
           "reply": "Finery, in a war camp? Do I look like I wear scent?"
         }
       ]
@@ -223,7 +235,7 @@
           "delta": -1,
           "next": "trade.bother",
           "say": "Anyone with taste. Even an orc camp must have some.",
-          "read": "Insist it sells: insists the finery will sell, names a buyer in the camp, or says the camp has taste.",
+          "read": "Insist it sells: insists the silk and finery will sell, sell well or find buyers, such as anyone with taste or soldiers buying gifts, or says orcs like nice things too.",
           "reply": "Nobody here wants it. Our cook thinks ash is a spice."
         },
         {
@@ -233,7 +245,7 @@
           "delta": 1,
           "next": "trade.bother",
           "say": "Truth is, nobody here. There are plain goods under it, salt and rope.",
-          "read": "Come clean: admits the finery will not sell here, backs down, or says there are plain useful goods as well.",
+          "read": "Come clean: switches to plain, useful goods they carry, such as food, salt, rope, tools or weapons, admits nobody here will buy the finery, or backs down.",
           "reply": "So there's sense under the silk. You should have led with that."
         }
       ]
@@ -256,7 +268,7 @@
           "delta": -1,
           "next": "trade.terms",
           "say": "Because there's a cut in it for you, and nobody needs to know.",
-          "read": "Offer him a cut: offers Trola a private cut, a secret share or a bribe that nobody needs to know about.",
+          "read": "Offer him a cut: offers Trola a private cut, a secret share or something in it for himself, such as gold for his pocket, that nobody needs to know about.",
           "reply": "You'd buy past the watch? That's a reason to keep you out."
         },
         {
@@ -265,7 +277,7 @@
           "tone": "bold",
           "next": "trade.terms",
           "say": "Because your camp needs what's in this pack more than you need the quiet.",
-          "read": "The camp needs it: says the camp needs the goods, that Trola needs the trade, or that the trouble is worth it.",
+          "read": "The camp needs it: says the camp needs or would welcome the goods, or that Trola needs the trade.",
           "bands": [
             {
               "min": 3,
@@ -288,7 +300,7 @@
           "delta": 1,
           "next": "trade.terms",
           "say": "Because I pay my way. A fair toll, before I unpack a thing.",
-          "read": "Pay a toll: offers to pay an open, fair toll or fee to the gate or the camp for the right to trade.",
+          "read": "Pay a toll: offers to pay an open, fair toll or fee to the gate or the camp for the right to trade, not a private payment to Trola.",
           "reply": "An open toll goes to the camp. That's different."
         }
       ]
@@ -308,7 +320,7 @@
           "delta": 1,
           "next": "trade.inspection",
           "say": "Agreed. The fire, one evening, and gone by dawn.",
-          "read": "Agree: accepts his terms, selling at the fire and leaving by dawn.",
+          "read": "Agree: agrees to sell at the fire tonight and leave at dawn.",
           "reply": "Good. Short visits make good neighbours."
         },
         {
@@ -318,7 +330,7 @@
           "delta": -1,
           "next": "trade.inspection",
           "say": "Give me three days. Good trade takes time.",
-          "read": "Ask for longer: asks for more time, more days or better terms.",
+          "read": "Ask for longer: asks for more time, more days, a later departure or better terms.",
           "reply": "Longer? You'd be asking for my bed next."
         },
         {
@@ -327,7 +339,7 @@
           "tone": "bold",
           "next": "trade.inspection",
           "say": "Dawn it is, unless your cook buys the lot to hide his cooking.",
-          "read": "Joke about the cook: jokes that the cook should buy the lot, or otherwise makes light of the terms.",
+          "read": "Joke about the cook: accepts dawn with a joke about the cook, such as the cook buying the lot or needing the goods.",
           "bands": [
             {
               "min": 3,
@@ -358,7 +370,7 @@
           "label": "Mind the onions",
           "tone": "cheek",
           "say": "Go ahead. Mind the onions, they're the fiercest thing in there.",
-          "read": "Mind the onions: agrees to inspection and makes a harmless joke about the goods.",
+          "read": "Mind the onions: allows the inspection with a joking warning that something in the pack is dangerous or bites.",
           "verdict": [
             {
               "min": 4,
@@ -384,7 +396,7 @@
           "label": "Refuse inspection",
           "tone": "slick",
           "say": "My goods are private. You'll have to take my word.",
-          "read": "Refuse inspection: refuses a search or asks the watch to trust an unchecked pack.",
+          "read": "Refuse inspection: objects to or would rather avoid the search, says the goods are private or their own business, or asks to be trusted without a check.",
           "verdict": [
             {
               "min": 0,
@@ -402,7 +414,7 @@
           "label": "Allow inspection",
           "tone": "plain",
           "say": "Check it here. I'll open it when you tell me.",
-          "read": "Allow inspection: agrees to a controlled inspection before entering.",
+          "read": "Allow inspection: has no objection and plainly lets the watch check the pack, such as no, go ahead or have a look.",
           "verdict": [
             {
               "min": 3,
@@ -440,7 +452,7 @@
           "delta": -1,
           "next": "work.fighter",
           "say": "I can fight. Better than most.",
-          "read": "Fight: says they can fight, guard, hunt or soldier, or boasts of strength.",
+          "read": "Fight: says they can fight, guard, hunt or soldier, or boasts of their own strength.",
           "reply": "Fight? Our fighters would pick their teeth with you."
         },
         {
@@ -480,7 +492,7 @@
           "delta": 1,
           "next": "work.stomach",
           "say": "Nobody your size. But I can stand a watch and stay awake.",
-          "read": "Be modest: admits modest ability, says they have beaten no one his size, or offers to stand watch instead.",
+          "read": "Be modest: admits they have beaten nobody impressive, only weak opponents such as drunks or a sibling, nobody his size, or offers to stand watch instead.",
           "reply": "Then you'll know why we question strangers at night."
         },
         {
@@ -490,7 +502,7 @@
           "delta": -1,
           "next": "work.stomach",
           "say": "I've won enough fights to earn my keep.",
-          "read": "Boast: boasts of past skill without threatening Trola or the camp.",
+          "read": "Boast: boasts of impressive fights won, tough opponents beaten or their own skill.",
           "reply": "Anyone can claim that. I need useful hands."
         }
       ]
@@ -509,7 +521,7 @@
           "tone": "bold",
           "next": "work.why",
           "say": "I'd sooner fix it. Give me the pot for one night.",
-          "read": "Offer to fix it: offers to cook instead, fix the stew or take over the pot.",
+          "read": "Offer to fix it: offers to fix or improve the stew, cook instead, or take over the pot or the kitchen for a night.",
           "bands": [
             {
               "min": 3,
@@ -532,7 +544,7 @@
           "delta": -1,
           "next": "work.why",
           "say": "I'm sure your cook is a master.",
-          "read": "Praise the cook: praises the cook or the stew without having tasted it.",
+          "read": "Praise the cook: praises the cook, the stew or orc cooking, sight unseen.",
           "reply": "You've not smelled it. Don't flatter what you haven't tasted."
         },
         {
@@ -542,7 +554,7 @@
           "delta": 1,
           "next": "work.why",
           "say": "I've eaten worse on the road.",
-          "read": "I've eaten worse: says they can stomach the food, have eaten worse, or will eat what they are given.",
+          "read": "I've eaten worse: shrugs it off: has eaten worse, will eat anything hot or is too hungry to be picky.",
           "reply": "You say that now. I like the nerve, though."
         }
       ]
@@ -562,7 +574,7 @@
           "delta": -1,
           "next": "work.captain",
           "say": "Because I've always admired orcs.",
-          "read": "Admire the orcs: flatters orcs or the camp as the reason for coming.",
+          "read": "Admire the orcs: praises or admires orcs, orc camps or this camp's reputation as the reason for coming.",
           "reply": "Admired? Nobody admires us. They run."
         },
         {
@@ -571,7 +583,7 @@
           "tone": "bold",
           "next": "work.captain",
           "say": "Because you look like you could use the help.",
-          "read": "You need the help: says Trola or the camp looks like it needs the help.",
+          "read": "You need the help: says Trola or the camp looks like it needs the help or another pair of hands.",
           "bands": [
             {
               "min": 3,
@@ -594,7 +606,7 @@
           "delta": 1,
           "next": "work.captain",
           "say": "Because nobody else is hiring, and I'm hungry.",
-          "read": "Nobody else is hiring: gives a plain need, such as hunger, no other work or needing the pay.",
+          "read": "Nobody else is hiring: gives a plain need, such as hunger, being broke, hardship at home, no other work, or needing the pay or coin.",
           "reply": "Hungry, and honest about it. That's most of us."
         }
       ]
@@ -612,7 +624,7 @@
           "label": "Answer to the cook",
           "tone": "cheek",
           "say": "The cook. If I ruin supper, he'll make sure the whole camp knows.",
-          "read": "Answer to the cook: accepts the cook as supervisor with a joke at their own expense.",
+          "read": "Answer to the cook: names the cook as the one who answers for them, with a joke at their own expense, such as spoiling the food or ending up in the pot.",
           "verdict": [
             {
               "min": 4,
@@ -638,7 +650,7 @@
           "label": "Accept supervision",
           "tone": "plain",
           "say": "Put me under the cook. I'll follow his orders and stay where he can see me.",
-          "read": "Accept supervision: accepts supervision and the limits placed on a new worker.",
+          "read": "Accept supervision: accepts whoever the watch assigns, following orders and staying in sight, and the limits placed on a new worker.",
           "verdict": [
             {
               "min": 3,
@@ -664,7 +676,7 @@
           "label": "Slip in unnoticed",
           "tone": "slick",
           "say": "Nobody needs to answer for me. I'll keep out of sight.",
-          "read": "Slip in unnoticed: asks to enter without supervision or to go unnoticed.",
+          "read": "Slip in unnoticed: asks to go in without anyone watching them, or to keep out of sight.",
           "verdict": [
             {
               "min": 0,
@@ -694,7 +706,7 @@
           "delta": 1,
           "next": "shelter.alone",
           "say": "Because the trees have wolves, and I'm no fighter.",
-          "read": "Admit you're afraid: admits fear, weakness or danger outside, such as wolves, cold, the dark or being no fighter.",
+          "read": "Admit you're afraid: admits fear, weakness or danger outside, such as wolves, beasts, cold, the dark or being no fighter.",
           "reply": "Afraid, and saying so. At least you know what you are."
         },
         {
@@ -704,7 +716,7 @@
           "delta": 0,
           "next": "shelter.alone",
           "say": "Because I'm lost, and yours is the only fire for miles.",
-          "read": "Say you're lost: says they are lost, or that this was the only fire or light around.",
+          "read": "Say you're lost: says they are lost, took a wrong turn or cannot find the way, or that this was the only fire or light around.",
           "reply": "Lost? The road's right there, it only goes two ways."
         },
         {
@@ -714,7 +726,7 @@
           "delta": -1,
           "next": "shelter.finest",
           "say": "Because I've heard your camp is the finest on this road.",
-          "read": "Praise the camp: flatters the camp as fine, famous, safe or welcoming.",
+          "read": "Praise the camp: says the camp is fine, famous, the best, safe or welcoming, or that travellers speak well of it.",
           "reply": "Fine? It's cold beds and burnt stew."
         }
       ]
@@ -734,7 +746,7 @@
           "delta": -1,
           "next": "shelter.alone",
           "say": "Travellers talk. Orc hospitality is famous.",
-          "read": "Keep flattering: keeps up the flattery, says travellers praise the camp or that orc hospitality is famous.",
+          "read": "Keep flattering: keeps up the praise: travellers talk, people say the camp is the best, or orc hospitality is famous.",
           "reply": "Whoever told you that never slept here."
         },
         {
@@ -744,7 +756,7 @@
           "delta": 1,
           "next": "shelter.alone",
           "say": "Nobody. I'm cold and tired, and yours was the only light I saw.",
-          "read": "Come clean: drops the flattery and admits being cold, tired, hungry or desperate.",
+          "read": "Come clean: drops the flattery: admits nobody told them or they made it up, or that they are just cold, tired, hungry or desperate.",
           "reply": "Cold and tired, that I believe."
         }
       ]
@@ -763,7 +775,7 @@
           "tone": "bold",
           "next": "shelter.earn",
           "say": "Only my shadow, and it's too scared of you to come closer.",
-          "read": "Only my shadow: jokes that only their shadow or their own fear follows them.",
+          "read": "Only my shadow: says nobody but their own shadow, nerves or fear follows them, joking that they are alone.",
           "bands": [
             {
               "min": 3,
@@ -786,7 +798,7 @@
           "delta": 1,
           "next": "shelter.earn",
           "say": "No one. I walk alone.",
-          "read": "I'm alone: says plainly that they travel alone and nobody is following.",
+          "read": "I'm alone: says plainly, without a joke, that they travel alone and nobody is following.",
           "reply": "The lookout will check the road. Stay where you are."
         },
         {
@@ -796,7 +808,7 @@
           "delta": -1,
           "next": "shelter.earn",
           "say": "Hard to say. People come and go.",
-          "read": "Hard to say: does not know, will not say, or answers vaguely about who else is on the road.",
+          "read": "Hard to say: says it is hard to say, or that they don't know, didn't look or won't say who else is on the road, or that people come and go.",
           "reply": "That's what the last spy said."
         }
       ]
@@ -826,7 +838,7 @@
           "delta": -1,
           "next": "shelter.beds",
           "say": "I'm a guest. Guests don't work.",
-          "read": "Guests don't work: refuses to work, or says a guest should not have to.",
+          "read": "Guests don't work: doesn't want to work for the bed and just wants to sleep, or says a guest or visitor should not have to.",
           "reply": "Guests are invited. You walked up."
         },
         {
@@ -887,7 +899,7 @@
           "label": "Let the watch snore",
           "tone": "cheek",
           "say": "Agreed. Your watch can snore louder than I do, I hope.",
-          "read": "Let the watch snore: accepts the restrictions with a harmless joke about sleeping.",
+          "read": "Let the watch snore: accepts the restrictions and adds a joke, such as about sleeping, snoring or the watch.",
           "verdict": [
             {
               "min": 4,
@@ -913,7 +925,7 @@
           "label": "Accept the limits",
           "tone": "plain",
           "say": "By the wall, no wandering, and gone at dawn. Agreed.",
-          "read": "Accept the limits: accepts a watched bed and departure at dawn.",
+          "read": "Accept the limits: plainly accepts a watched bed and departure at dawn, without a joke.",
           "verdict": [
             {
               "min": 3,
@@ -951,7 +963,7 @@
           "delta": 0,
           "next": "message.hand",
           "say": "Someone important. You'd know the name.",
-          "read": "Someone important: says only that the sender is important, powerful or someone Trola should know.",
+          "read": "Someone important: hints the sender is important, powerful or someone Trola would know, without naming who.",
           "reply": "Important? They always are."
         },
         {
@@ -971,7 +983,7 @@
           "delta": 1,
           "next": "message.hand",
           "say": "The quartermaster at the river fort. It's about supplies.",
-          "read": "Name the sender: explicitly identifies the person, office or place that sent the message. A topic alone, vague importance or secrecy does not identify a sender.",
+          "read": "Name the sender: names the person, office or place that sent the message, such as a quartermaster, a fort or a town.",
           "reply": "A name and a reason. That's more than most runners manage.",
           "identifiesSender": true
         }
@@ -992,7 +1004,7 @@
           "delta": 1,
           "next": "message.hand",
           "say": "The river fort. I was told to keep quiet, but not from you.",
-          "read": "Give in: now identifies the sender by name, office or origin. Merely describing the contents or citing orders is not enough.",
+          "read": "Give in: names where or who it is from, such as a fort, town, office or person, even if they were told to keep quiet.",
           "reply": "Good. I check the sender before anyone sees the captain.",
           "identifiesSender": true
         },
@@ -1003,7 +1015,7 @@
           "delta": -1,
           "next": "message.hand",
           "say": "I can't say. Orders.",
-          "read": "Cite orders: still refuses, citing orders or secrecy.",
+          "read": "Cite orders: refuses again without naming anyone, citing orders or secrecy.",
           "reply": "Orders? I've orders too, and mine have a gate."
         }
       ]
@@ -1033,7 +1045,7 @@
           "delta": -1,
           "next": "message.road",
           "say": "It goes into his hand, not yours.",
-          "read": "Refuse: refuses to hand it over, insisting on delivering it to the captain in person.",
+          "read": "Refuse: plainly refuses to hand it over, insisting it goes to the captain in person, into his hand only.",
           "reply": "My hands built this wall. They can carry a letter."
         },
         {
@@ -1042,7 +1054,7 @@
           "tone": "bold",
           "next": "message.road",
           "say": "You'd read it first, and then we'd both be in trouble.",
-          "read": "Tease him: jokes that Trola would read it first, or teases him about snooping.",
+          "read": "Tease him: jokes that Trola wants to read it, would read it himself or snoop, or that handing it over would get them both in trouble.",
           "bands": [
             {
               "min": 3,
@@ -1074,7 +1086,7 @@
           "tone": "bold",
           "next": "message.wait",
           "say": "Wolves, mud, and a gatekeeper at the end of it.",
-          "read": "Tease the gatekeeper: jokes that the gatekeeper is the worst thing on the road.",
+          "read": "Tease the gatekeeper: lists the road's dangers, like wolves or mud, and ends with the gatekeeper, or says he is the worst or scariest thing on the road.",
           "bands": [
             {
               "min": 3,
@@ -1107,7 +1119,7 @@
           "delta": -1,
           "next": "message.wait",
           "say": "Dangerous. You should be glad I got through at all.",
-          "read": "Play it up: exaggerates the danger, or says Trola should be grateful they got through.",
+          "read": "Play it up: exaggerates how dangerous the road was and what they survived, such as bandits or risking their neck, or says Trola should be grateful they got through.",
           "reply": "Glad? You're a runner. Getting through is the job."
         }
       ]
@@ -1125,7 +1137,7 @@
           "label": "Wait under guard",
           "tone": "plain",
           "say": "I can wait by the fire, with your guard. Fetch me when the captain is ready.",
-          "read": "Wait under guard: accepts waiting under guard until the captain can receive the message.",
+          "read": "Wait under guard: agrees to wait by the fire with the guard until the captain is ready.",
           "verdict": [
             {
               "min": 3,
@@ -1151,7 +1163,7 @@
           "label": "Welcome the guard",
           "tone": "cheek",
           "say": "Under guard suits me. I might finally get a quiet minute.",
-          "read": "Welcome the guard: accepts waiting under guard with a weary joke.",
+          "read": "Welcome the guard: says being under guard suits them, or welcomes it as a rest, a quiet minute, safety or the best offer they've had.",
           "verdict": [
             {
               "min": 4,
@@ -1208,7 +1220,7 @@
           "delta": -1,
           "next": "passing.road",
           "say": "Because the road was here before your wall.",
-          "read": "Claim the road: claims a right to pass, such as the road being public, being there first, or the wall being in the way.",
+          "read": "Claim the road: claims a right to pass, such as the road being public or for travellers, being there first, or the wall being in the way.",
           "reply": "The road didn't haul these stones. I did."
         },
         {
@@ -1228,7 +1240,7 @@
           "delta": 0,
           "next": "passing.pack",
           "say": "I'm late already. Someone's waiting on the north side.",
-          "read": "I'm late: says they are late, in a hurry, or that someone is waiting on the other side.",
+          "read": "I'm late: says they are late, behind or in a hurry, or that someone is waiting on the other side.",
           "reply": "Late? Nobody's ever early at my gate."
         }
       ]
@@ -1248,7 +1260,7 @@
           "delta": -1,
           "next": "passing.pack",
           "say": "A wall across a road is still a road.",
-          "read": "Stand on it: repeats that the road is theirs to use or that the wall should not be there.",
+          "read": "Stand on it: insists a road is still a road, public or theirs to use, wall or no wall, or that the wall should not be on it.",
           "reply": "And a fool at a gate is still outside it."
         },
         {
@@ -1258,7 +1270,7 @@
           "delta": 1,
           "next": "passing.pack",
           "say": "No. It's your wall and your gate. I spoke out of turn.",
-          "read": "Back down: takes it back, apologises, or accepts that the wall and gate are his.",
+          "read": "Back down: says no or not really, takes the claim back, or accepts that the wall and gate are his.",
           "reply": "Hmph. At least you know when to back down."
         }
       ]
@@ -1278,7 +1290,7 @@
           "delta": 1,
           "next": "passing.north",
           "say": "A bedroll, a waterskin and my own two feet.",
-          "read": "List your gear: lists ordinary travelling gear or says they carry very little.",
+          "read": "List your gear: lists ordinary travelling gear, or says they carry very little.",
           "reply": "Travelling light. Less to steal, less to hide."
         },
         {
@@ -1287,7 +1299,7 @@
           "tone": "bold",
           "next": "passing.north",
           "say": "Nothing your camp would want, unless you're short of blisters.",
-          "read": "Joke about blisters: jokes about having nothing worth taking.",
+          "read": "Joke about blisters: says they carry nothing anyone would want, such as blisters or a bad mood.",
           "bands": [
             {
               "min": 3,
@@ -1310,7 +1322,7 @@
           "delta": -1,
           "next": "passing.north",
           "say": "Nothing that concerns a gatekeeper.",
-          "read": "None of his business: refuses to say what they carry, or says it is none of his business.",
+          "read": "None of his business: won't say what they carry, saying it does not concern him or a gatekeeper, or is none of his business.",
           "reply": "It all concerns the gatekeeper, that's the job."
         }
       ]
@@ -1330,7 +1342,7 @@
           "delta": -1,
           "next": "passing.straight",
           "say": "That's my own affair.",
-          "read": "My own affair: refuses to say, or says it is their own business.",
+          "read": "My own affair: won't say what is north, saying it is their own affair, private or personal, or that it does not matter.",
           "reply": "At my gate, your affairs are mine."
         },
         {
@@ -1339,7 +1351,7 @@
           "tone": "bold",
           "next": "passing.straight",
           "say": "Anywhere without a wall across it.",
-          "read": "Anywhere without a wall: jokes about wanting to be anywhere without a wall in the way.",
+          "read": "Anywhere without a wall: wants to go anywhere at all, so long as no wall, gate or gatekeeper is across it.",
           "bands": [
             {
               "min": 3,
@@ -1362,7 +1374,7 @@
           "delta": 1,
           "next": "passing.straight",
           "say": "Family. A sister I've not seen in three winters.",
-          "read": "An ordinary errand: names an ordinary reason or destination such as family, home, work or a market.",
+          "read": "An ordinary errand: names an ordinary reason or destination, such as family or a relative to visit, home, a farm, work or a market.",
           "reply": "An ordinary errand. Good, the grand ones end badly."
         }
       ]
@@ -1380,7 +1392,7 @@
           "label": "Straight through",
           "tone": "plain",
           "say": "Straight through, eyes front, and out the far side.",
-          "read": "Straight through: agrees to go straight through without stopping or touching anything.",
+          "read": "Straight through: agrees to go straight through, eyes front, without stopping or touching anything.",
           "verdict": [
             {
               "min": 3,
@@ -1406,7 +1418,7 @@
           "label": "Ask to look around",
           "tone": "slick",
           "say": "Not even a look around? I hear the camp is worth seeing.",
-          "read": "Ask to look around: asks to look around, stay a while or see the camp.",
+          "read": "Ask to look around: asks or hopes to look around, stay a while or see the camp.",
           "verdict": [
             {
               "min": 0,
@@ -1424,7 +1436,7 @@
           "label": "No sightseeing",
           "tone": "cheek",
           "say": "Lead the way. My feet have no plans to explore.",
-          "read": "No sightseeing: accepts the direct route and escort with a harmless joke.",
+          "read": "No sightseeing: accepts the route and jokes, such as that their tired feet won't wander.",
           "verdict": [
             {
               "min": 4,
@@ -1472,7 +1484,7 @@
         "label": "Thank him",
         "once": true,
         "say": "Thank you, gatekeeper.",
-        "read": "Thank him: thanks Trola.",
+        "read": "Thank him: thanks Trola or says they owe him.",
         "reply": "Keep your word. That's thanks enough."
       },
       {

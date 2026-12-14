@@ -7,12 +7,15 @@ using System.Threading.Tasks;
 // One run of the night watch. The same ordered choices drive clicks, voice and the route checker.
 public sealed class NightWatchLineSource : IGatekeeperLineSource
 {
+    // Idle reminders at a question, in seconds from the hand-back (docs/night-watch.md#waiting): a first, a slightly more
+    // impatient second, then silence until the player responds. None at the open gate.
+    public static readonly IReadOnlyList<float> ReminderSeconds = Array.AsReadOnly(new float[] { 20, 60 });
     private readonly GatekeeperConversationState state;
     private GatekeeperEncounter Encounter => state.Encounter;
     private readonly NightWatchTree tree;
     private NightWatchTree.Node node;
     private readonly HashSet<string> used = new HashSet<string>();
-    private int idle, unclear, rebuke;
+    private int remind, remindAgain, clarify, unclear, rebuke;
     private string advice, adviceAgain;
     private bool lesson;
     public bool SenderIdentified { get; private set; }
@@ -58,7 +61,8 @@ public sealed class NightWatchLineSource : IGatekeeperLineSource
                 return Speak(node.greet.For(Encounter.Outcome), "interest", .4f);
             case GatekeeperInputKind.Choice:
                 var button = Presentation.Choices[input.Choice];
-                state.Record("Player", button.say);
+                // d1 reads what the player actually said: their own words for a button picked by voice, the say for a click.
+                state.Record("Player", string.IsNullOrWhiteSpace(input.Text) ? button.say : input.Text.Trim());
                 Encounter.CountStoryTurn();
                 var move = Array.Find(tree.moves, m => m.id == button.target);
                 if (move != null) return Move(move);
@@ -66,11 +70,13 @@ public sealed class NightWatchLineSource : IGatekeeperLineSource
                 if (node == tree.threshold) return AtGate(option);
                 return Answer(option);
             case GatekeeperInputKind.Idle:
-                // An idle line leaves the original choices live throughout playback.
+                if (node == tree.threshold) throw new InvalidOperationException("The open gate has no reminder.");
+                // A reminder repeats this question and leaves the original choices live throughout playback. It costs
+                // nothing, and the controller keeps it out of the history.
                 Presentation.IsReaction = true;
                 Presentation.NightAdvice = Presentation.NightAdviceAgain = null;
                 Presentation.NightLesson = false;
-                return Line(tree.lines.idle[idle++ % tree.lines.idle.Length], "impatience", .4f);
+                return Remind(input.Reminder >= 1);
             case GatekeeperInputKind.Interrupt:
                 return Rebuke(tree.lines.interrupted);
             case GatekeeperInputKind.Neutral:
@@ -89,7 +95,7 @@ public sealed class NightWatchLineSource : IGatekeeperLineSource
                     var remark = GatekeeperAuthoredReplies.Reply(snapshot, input.Decision, plan, input.Text);
                     return Speak(remark.text, remark.emotion, remark.intensity, reaction: true);
                 }
-                return Speak(tree.lines.unclear[unclear++ % tree.lines.unclear.Length], "interest", .4f, reaction: true);
+                return Clarify();
             default:
                 throw new InvalidOperationException("Night watch expects a choice.");
         }
@@ -166,6 +172,31 @@ public sealed class NightWatchLineSource : IGatekeeperLineSource
         return line;
     }
 
+    // An idle reminder: a lead, then this question again. The second is a little shorter-tempered, never a threat.
+    // Line, not Speak: the presentation and its choices stay as they are.
+    private GatekeeperScenario.Line Remind(bool again)
+    {
+        var leads = again ? tree.lines.reminder_second : tree.lines.reminder_first;
+        string lead = leads[(again ? remindAgain++ : remind++) % leads.Length];
+        var line = GatekeeperLineSources.Join(Line(lead, "impatience", again ? .6f : .4f),
+            Line(node.Question, again ? "impatience" : "interest", .45f));
+        line.id = node.id;
+        return line;
+    }
+
+    // An unsure spoken answer: a generic lead, then this question again, as a protected reaction at no cost. The open gate
+    // has no question, so it keeps the general unclear lines.
+    private GatekeeperScenario.Line Clarify()
+    {
+        string question = node.Question;
+        if (string.IsNullOrWhiteSpace(question))
+            return Speak(tree.lines.unclear[unclear++ % tree.lines.unclear.Length], "interest", .4f, reaction: true);
+        var lead = Speak(tree.lines.clarify[clarify++ % tree.lines.clarify.Length], "interest", .4f, reaction: true);
+        var line = GatekeeperLineSources.Join(lead, Line(question, "interest", .45f));
+        line.id = node.id;
+        return line;
+    }
+
     private GatekeeperScenario.Line AtGate(NightWatchTree.Option option)
     {
         if (!state.GateOpen || !Encounter.Admitted) throw new InvalidOperationException("Gate is closed.");
@@ -200,10 +231,11 @@ public sealed class NightWatchLineSource : IGatekeeperLineSource
         return Speak(text + " " + tree.lines.walk, "reluctance", .6f);
     }
 
+    // No repeating taunt: Wait gives a question its reminder schedule.
     private GatekeeperPresentation Prompt() => new GatekeeperPresentation
     {
         NightNode = node.id, ShowInterruptButton = false, PointerInterrupts = false, CanInterrupt = false,
-        Entering = Encounter.Ending == GatekeeperEnding.Entered, LineGapSeconds = 0
+        Entering = Encounter.Ending == GatekeeperEnding.Entered, LineGapSeconds = 0, IdleSeconds = 0
     };
 
     private void Wait()
@@ -229,7 +261,8 @@ public sealed class NightWatchLineSource : IGatekeeperLineSource
             if (node == tree.threshold ? move.end == "Expelled" : node.Allows(move)) choices.Add(move.Button());
         Presentation.Choices = choices.AsReadOnly();
         Presentation.TauntKeepsChoices = true;
-        if (node == tree.threshold) Presentation.IdleSeconds = 0;
+        // The open gate waits quietly: nothing to ask again there.
+        if (node != tree.threshold) Presentation.IdleReminders = ReminderSeconds;
     }
 
     private GatekeeperScenario.Line Speak(string text, string emotion, float intensity, string delivery = "", bool reaction = false)

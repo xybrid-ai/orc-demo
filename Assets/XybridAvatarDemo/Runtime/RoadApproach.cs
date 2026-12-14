@@ -3,7 +3,7 @@ using UnityEngine;
 
 // The road approach's clock and camera path for ExperienceDirector (docs/approach.md). Pure: it reads no scene and no
 // clock of its own, so the headless checks drive it. Stages:
-//   Preparing  the distant view holds while speech is prepared (at least minimumHold, at most maximumHold);
+//   Preparing  the distant view holds while speech is prepared (at least MinimumHold, at most maximumHold);
 //   Walking    the eased walk to the gate, with footfalls, Vesper's warning and, near the end, Trola's challenge
 //              ("Stop there...": the walker slows to a halt as he speaks). The challenge waits until Vesper has
 //              finished (quiet), but never past the halt;
@@ -56,6 +56,10 @@ public sealed class RoadApproach
     public float StageSeconds { get; private set; }
     public bool Skipped { get; private set; }
     public int Footsteps { get; private set; }
+    // The distant view's shortest hold for this approach; Timing.minimumHold unless the director lowers it. After the
+    // title (TitleShot) it is 0: the title has already held the view, so with speech ready the walk starts at once and
+    // its eased start carries on the camera's move.
+    public float MinimumHold { get; set; }
     private Cue raised;
     private readonly float length;
 
@@ -63,6 +67,7 @@ public sealed class RoadApproach
     {
         Timing = settings ?? new Settings(); Path = route;
         length = Mathf.Max(.01f, route.Length);
+        MinimumHold = Timing.minimumHold;
     }
 
     public bool Raised(Cue cue) => (raised & cue) != 0;
@@ -85,7 +90,7 @@ public sealed class RoadApproach
         StageSeconds += Mathf.Max(0, seconds);
         if (Current == Stage.Preparing)
         {
-            if (StageSeconds < Timing.minimumHold || !ready && StageSeconds < Timing.maximumHold) return cues;
+            if (StageSeconds < MinimumHold || !ready && StageSeconds < Timing.maximumHold) return cues;
             Enter(Stage.Walking);
         }
         if (Current == Stage.Walking)

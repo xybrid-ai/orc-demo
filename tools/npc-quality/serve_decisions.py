@@ -74,9 +74,14 @@ CHOICES = json.loads((ROOT / 'decision-choice-options.json').read_text())
 CHOICE_QUESTIONS = questions()
 # Keep the watch's orders distinct from a request to change the NPC's role.
 # This classifies the setting only. Unity still verifies explicit threats and entry.
+# Threats and bribes ("coin to skip your questions") otherwise drift towards role_override and lose their button.
+# Name them as in_world only. role_override keeps its shared wording: a sentence there about threats and bribes
+# thinned the rebuke for real overrides, because d1 leans towards criteria that repeat the player's words, even in
+# a negated clause (tools/npc-quality/README.md#night-watch-spoken-answers).
 NIGHT_QUESTIONS = questions()
 NIGHT_QUESTIONS['scope']['criteria']['in_world'] += (
-    ' This includes agreeing to the watch’s orders, asking to enter and threatening to force entry.')
+    ' This includes threats to hurt Trola or force entry, bribes, offering him coin to skip his questions,'
+    ' agreeing to the watch’s orders and asking to enter.')
 LEGACY_STAGES = ('hub', 'reckoning')
 CHOICE_TEXT, CHOICE_TURNS = 240, 6
 # The client waits 2.5 s. Return busy early so the player can still choose a button.
@@ -233,7 +238,9 @@ def choice_request(request):
     criteria = {option: available[option] for option in options}
     criteria['none'] = CHOICES['night_none' if night else 'none']
     base = NIGHT_QUESTIONS if night else CHOICE_QUESTIONS
-    return state, dict(base, choice=dict(type='choice', instructions=CHOICES['instructions'], criteria=criteria))
+    # The night watch has its own instructions, so its tuning never changes the legacy hub and reckoning prompt.
+    instructions = CHOICES['night_instructions' if night else 'instructions']
+    return state, dict(base, choice=dict(type='choice', instructions=instructions, criteria=criteria))
 
 
 def choice_summarize(answers, options):

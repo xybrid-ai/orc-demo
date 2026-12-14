@@ -22,8 +22,10 @@ Speech input (hold Left Option) uses Whisper through the SDK: stage it with
 python3 tools/setup_asr.py; see docs/voice-input.md. Spoken answers at Trola's
 choice buttons go through d1 POST /choose (restart serve_decisions.py after updating).
 Subtitles reveal phrase by phrase (display only, speech unchanged); see docs/subtitles.md.
-Each encounter opens with a road approach run by ExperienceDirector; TrolaAtmosphere stays the single
-camera writer. -xybridNoOpening skips it; see docs/approach.md.
+The first start shows the NIGHT WATCH title over the distant camp, then each encounter opens with a road approach,
+both run by ExperienceDirector; TrolaAtmosphere stays the single camera writer. -xybridNoTitle skips the title,
+-xybridNoOpening skips both; see docs/approach.md. Outcome lettering (ACCESS GRANTED/DENIED, THROWN OUT) is the
+director's too.
 After admission the player enters the camp explicitly (Enter camp, or clear words; d1 /decide asks enter_camp,
 restart serve_decisions.py after updating); endings carry a reason beside the outcome. See docs/entry.md.
 Only an Expelled ending strikes: GatekeeperPerformer applies the strike last (after the idle and its offsets) and

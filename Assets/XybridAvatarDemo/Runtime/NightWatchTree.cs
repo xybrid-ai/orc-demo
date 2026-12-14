@@ -17,10 +17,14 @@ public sealed class NightWatchTree
     public Node Opening => Find(start);
     public Node Find(string id) => Array.Find(nodes, n => n.id == id);
 
+    // A subtitle wraps to at most two lines at this length.
+    public const int MaxLine = 135;
     [Serializable] public sealed class Lines
     {
         public string walk, expelled, interrupted, off_topic_last;
-        public string[] idle, off_topic, unclear;
+        // Leads spoken before a question's Question: the first and the second idle reminder, and the follow-up to an
+        // unclear answer. Each must fit any question. unclear is for the open gate, which has no question to repeat.
+        public string[] reminder_first, reminder_second, clarify, off_topic, unclear;
     }
     [Serializable] public sealed class Node
     {
@@ -29,6 +33,8 @@ public sealed class NightWatchTree
         public Option[] options;
         public Welcome greet;
         public bool Allows(Move move) => moves_off == null || !Array.Exists(moves_off, id => id == move.id);
+        // What a reminder or clarification asks again: the short re-ask, else the full question; null at the open gate.
+        public string Question => string.IsNullOrWhiteSpace(reask) ? ask : reask;
     }
     [Serializable] public class Choice
     {
@@ -98,11 +104,18 @@ public sealed class NightWatchTree
         if (Opening == null || Opening.options.Length != 5 || threshold.id != "threshold"
             || !moves.Any(m => m.id == "threaten" && m.end == "Expelled"))
             throw new InvalidOperationException("Missing business choices, admission or threat.");
+        if (!Filled(lines?.reminder_first) || !Filled(lines.reminder_second) || !Filled(lines.clarify) || !Filled(lines.off_topic) || !Filled(lines.unclear))
+            throw new InvalidOperationException("Missing reminder, clarification, rebuke or unclear lines.");
         var ids = new HashSet<string>();
         foreach (var node in nodes.Append(threshold))
         {
             if (!ids.Add(node.id) || node.options.Length == 0 || node != threshold && string.IsNullOrWhiteSpace(node.ask))
                 throw new InvalidOperationException("Missing or duplicate question " + node.id);
+            // A reminder or clarification is one subtitle: a lead joined to this question.
+            if (node != threshold)
+                foreach (string lead in lines.reminder_first.Concat(lines.reminder_second).Concat(lines.clarify))
+                    if (lead.Length + 1 + node.Question.Length > MaxLine)
+                        throw new InvalidOperationException("Too long for one subtitle at " + node.id + ": " + lead);
             var targets = new HashSet<string>();
             foreach (var move in moves)
                 if (!targets.Add(move.id)) throw new InvalidOperationException("Duplicate move " + move.id);
@@ -120,6 +133,7 @@ public sealed class NightWatchTree
             }
         }
     }
+    private static bool Filled(string[] pool) => pool != null && pool.Length > 0 && pool.All(line => !string.IsNullOrWhiteSpace(line));
     private static void CheckBands(Band[] bands, string node)
     {
         for (int p = 0; p <= 5; p++)

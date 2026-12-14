@@ -23,11 +23,16 @@ public enum GatekeeperInputSlot { None, Name, Business, Reply }
 public readonly struct GatekeeperPlayerInput
 {
     public readonly GatekeeperInputKind Kind;
+    // The typed or spoken words of Text and of a spoken answer. For a Choice, the player's own words when the button was
+    // picked by voice (ChooseSpoken), null for a click: a source that records the choice keeps what was actually said.
     public readonly string Text;
     public readonly int Choice;
     public readonly GatekeeperDecision Decision;
-    public GatekeeperPlayerInput(GatekeeperInputKind kind, string text = null, int choice = -1, GatekeeperDecision decision = null)
-    { Kind = kind; Text = text; Choice = choice; Decision = decision; }
+    // For Idle under an IdleReminders schedule, which reminder of the waiting period this is (0 the first); -1 for a
+    // repeating IdleSeconds taunt.
+    public readonly int Reminder;
+    public GatekeeperPlayerInput(GatekeeperInputKind kind, string text = null, int choice = -1, GatekeeperDecision decision = null, int reminder = -1)
+    { Kind = kind; Text = text; Choice = choice; Decision = decision; Reminder = reminder; }
 }
 public sealed class GatekeeperChoice
 {
@@ -47,13 +52,36 @@ public sealed class GatekeeperPresentation
     public bool PersistentText, Ended, AwaitGate;
     public bool CanInterrupt = true, PointerInterrupts = true, ShowInterruptButton = true;
     public bool IsReaction, ProtectedReaction, WaitForPrefetch;
-    // An idle taunt at this checkpoint keeps its choices on screen and clickable; a click during it is the choice.
+    // An idle taunt or reminder at this checkpoint keeps its choices on screen and clickable; a click during it is the choice.
     public bool TauntKeepsChoices;
     // CanEnter: the source accepts an entry here (free talk after admission). Entering: its send-off is under way; nothing
     // more is answered, and the encounter ends Entered once it has been said.
     public bool CanEnter, Entering;
     public string InterruptLabel = "Interrupt";
     public float IdleSeconds = 8, LineGapSeconds = .28f;
+    // Idle reminders instead of the repeating IdleSeconds taunt: the seconds into one waiting period at which each is due,
+    // ascending (null keeps IdleSeconds). The period starts when the turn is handed back; idle holds freeze it, a reminder
+    // never restarts it and any player response does. After the last reminder he waits in silence. Reminders are never
+    // recorded in the conversation history.
+    public IReadOnlyList<float> IdleReminders;
+}
+// Which idle reminder is due in a waiting period (GatekeeperPresentation.IdleReminders). Every time is measured from the
+// start of the same period, so the second reminder's time includes the first one's playback.
+public static class GatekeeperIdleReminders
+{
+    // The reminder to give after `waited` seconds when `given` have already been given in this period, or -1. A check
+    // that finds several due gives only the latest, so two reminders never play back to back.
+    public static int Due(IReadOnlyList<float> schedule, int given, float waited)
+    {
+        int due = -1;
+        if (schedule != null)
+            for (int i = Math.Max(0, given); i < schedule.Count; i++)
+                if (waited >= schedule[i]) due = i;
+        return due;
+    }
+    // Seconds into the period at which the next reminder is due; -1 once the schedule is spent, or without one.
+    public static float Next(IReadOnlyList<float> schedule, int given) =>
+        schedule != null && given >= 0 && given < schedule.Count ? schedule[given] : -1;
 }
 public sealed class GatekeeperConversationState
 {

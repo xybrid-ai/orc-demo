@@ -11,6 +11,7 @@ using UnityEngine.InputSystem;
 // shuts it down. ProceduralAudio renders every clip on a worker thread; the clips become AudioClips one per frame.
 // It only reads the gatekeeper (state, patience, outcome, whether Trola's source is playing) and SpiritSignals: it never
 // writes Trola's AudioSource, AudioListener.pause or any mixer. Mix rules live in CampMix. F8 mutes ambience and music.
+// On the title (ExperienceDirector, docs/approach.md) the wind, crickets and distant camp life come up for the far view.
 public sealed class CampSoundscape : MonoBehaviour
 {
     public GatekeeperController controller;
@@ -25,6 +26,9 @@ public sealed class CampSoundscape : MonoBehaviour
     private static readonly string[] ReactionLaughs = { "heh" };   // "Hmph." and "Hmm?" are a snort and a question, not laughs
     private const double DrumLead = .12;                        // PlayScheduled this far ahead
     private const int DrumVoices = 7;                           // three ringing war-pattern hits, a flinch and Refused's three
+    // The title's mix (docs/approach.md), at full title weight: the 2D wind and cricket beds come up, the fires a little,
+    // and the camp-life one-shots (positional, so faint from the title's distance) come louder and more often.
+    private const float TitleWind = 1.7f, TitleCrickets = 1.8f, TitleFire = 1.4f, TitleCampLife = 2.5f, TitleCampLifePace = .6f;
 
     private enum Bus { HearthCalm, HearthRoar, Torch, Campfire, Wind, Crickets, Drone, Resolve, Shimmer }
     private sealed class Loop
@@ -54,8 +58,9 @@ public sealed class CampSoundscape : MonoBehaviour
     private float tension = CampMix.Tension(3), fire = 1, moment, duck, master = 1, cricketLevel, resolveLevel, musicEnd = 1, laughGate = 1;
     private float drumLevel, eventLevel, laughLevel, worldLevel = 1;
     // The road approach (docs/approach.md): music waits for Trola's challenge, and the whole camp follows the director's
-    // fades (from black, and the dip that hides a skip's cut), read-only like SpiritSignals.
-    private float musicHold, faded = 1;
+    // fades (from black, and the dip that hides a skip's cut), read-only like SpiritSignals. The title's weight
+    // (ExperienceDirector.TitleMix) blends in the title mix and eases back out over the move down the road.
+    private float musicHold, faded = 1, title;
     private float nextEventAt, campPausedUntil, startledUntil, trolaHeardAt = -10, nextInertCheck, musicFadeAt = -1, musicFadeSeconds = 8, bigLaughAt = -1;
     private GatekeeperOutcome outcome;
 
@@ -255,6 +260,8 @@ public sealed class CampSoundscape : MonoBehaviour
         master = Mathf.MoveTowards(master, Muted ? 0 : 1, dt / .25f);
         var director = ExperienceDirector.Instance;
         faded = 1 - (director != null ? Mathf.Clamp01(director.FadeAlpha) : 0);
+        // Rate-limited, so a title stood down at once (a debug restart) does not jump the mix; the move itself is slower.
+        title = Mathf.MoveTowards(title, director != null ? Mathf.Clamp01(director.TitleMix) : 0, dt / .75f);
         musicHold = Mathf.MoveTowards(musicHold, controller.IsOpening ? 0 : 1, dt / (controller.IsOpening ? .5f : 1.5f));
         tension = CampMix.SmoothTension(tension, patience, dt);   // about 2 s to settle
         fire = atmosphere != null ? atmosphere.PatienceFireScale : Mathf.MoveTowards(fire, CampMix.FireScale(patience), dt * 2);
@@ -346,6 +353,7 @@ public sealed class CampSoundscape : MonoBehaviour
         float output = master * faded;
         float ambience = Mathf.Lerp(1, CampMix.SpeakingAmbience, duck), fireDuck = Mathf.Lerp(1, CampMix.SpeakingFire, duck);
         float musicDuck = Mathf.Lerp(1, CampMix.SpeakingMusic, duck), roar = CampMix.RoarMix(fire), droneCutoff = CampMix.DroneCutoff(tension, moment);
+        float far = Mathf.Lerp(1, TitleFire, title), life = Mathf.Lerp(1, TitleCampLife, title);
         foreach (var loop in loops)
         {
             float gain, cut = cutoff;
@@ -353,10 +361,11 @@ public sealed class CampSoundscape : MonoBehaviour
             {
                 case Bus.HearthCalm: gain = CampMix.Hearth * fire * Mathf.Cos(roar * Mathf.PI / 2) * fireDuck * world; break;
                 case Bus.HearthRoar: gain = CampMix.Hearth * fire * Mathf.Sin(roar * Mathf.PI / 2) * fireDuck * world; break;
-                case Bus.Torch: gain = CampMix.Torch * fire * fireDuck * world; break;
-                case Bus.Campfire: gain = CampMix.Campfire * fire * fireDuck * world; break;
-                case Bus.Wind: gain = CampMix.Wind * ambience * world; break;
-                case Bus.Crickets: gain = cricketLevel * ambience * world; break;
+                case Bus.Torch: gain = CampMix.Torch * fire * fireDuck * world * far; break;
+                case Bus.Campfire: gain = CampMix.Campfire * fire * fireDuck * world * far; break;
+                case Bus.Wind: gain = CampMix.Wind * ambience * world * Mathf.Lerp(1, TitleWind, title); break;
+                // The crickets' slow fade-in waits for no one on the title: they are there from the first frame.
+                case Bus.Crickets: gain = Mathf.Max(cricketLevel, CampMix.Crickets * title) * ambience * world * Mathf.Lerp(1, TitleCrickets, title); break;
                 case Bus.Drone: gain = CampMix.DroneGain(tension) * musicDuck * music; cut = droneCutoff; break;
                 case Bus.Resolve: gain = CampMix.Resolve * resolveLevel * musicDuck * music; cut = droneCutoff; break;
                 default: gain = CampMix.Shimmer * moment; break;            // her presence, even when her voice fails
@@ -366,9 +375,9 @@ public sealed class CampSoundscape : MonoBehaviour
         drumLevel = CampMix.Drum * musicDuck * music * output;
         float drumCutoff = CampMix.MusicCutoff(moment);
         for (int i = 0; i < drums.Length; i++) { drums[i].source.volume = drumVelocity[i] * drumLevel; Cutoff(drums[i].filter, drumCutoff); }
-        eventLevel = ambience * world * output;
+        eventLevel = ambience * world * output * life;
         worldLevel = world * output;
-        laughLevel = laughGate * worldLevel;
+        laughLevel = laughGate * worldLevel * life;
         foreach (var v in events) { v.source.volume = v.gain * eventLevel; Cutoff(v.filter, cutoff); }
         foreach (var v in laughVoices) { v.source.volume = v.gain * laughLevel; Cutoff(v.filter, Mathf.Min(1400, cutoff)); }
         gate.source.volume = gate.gain * worldLevel; Cutoff(gate.filter, cutoff);
@@ -431,7 +440,7 @@ public sealed class CampSoundscape : MonoBehaviour
     private void CampLife(float now)
     {
         if (now < nextEventAt) return;
-        nextEventAt = now + dice.Range(3.5f, 9);
+        nextEventAt = now + dice.Range(3.5f, 9) * Mathf.Lerp(1, TitleCampLifePace, title);
         if (campStopped || now < campPausedUntil || moment > .05f) return;
         float laugh = laughs.Count > 0 && CanLaugh(now) ? CampMix.LaughWeight(patience) : 0, total = laugh;
         foreach (var e in CampMix.Events) total += e.weight;
@@ -469,7 +478,7 @@ public sealed class CampSoundscape : MonoBehaviour
     private void Laugh(bool big)
     {
         if (laughs.Count == 0) return;
-        laughGate = 1; laughLevel = worldLevel;
+        laughGate = 1; laughLevel = worldLevel * Mathf.Lerp(1, TitleCampLife, title);
         int voices = userLaughs ? (big ? 2 : 1) : big ? 3 : dice.Range(2, 4);
         var tent = TentAt[dice.Range(0, TentAt.Length)];
         float delay = 0;
@@ -493,6 +502,7 @@ public sealed class CampSoundscape : MonoBehaviour
         foreach (var loop in loops) if (loop.clip != null) ready++;
         string drum = drumStopped ? "stopped" : CampMix.DrumPattern(tension);
         return "Ambience: " + (Muted ? "muted (F8)" : "on (F8 mutes)") + "; " + ready + "/" + loops.Count + " loops; tension " + tension.ToString("0.00")
-            + ", drum " + drum + " " + Mathf.RoundToInt(CampMix.Bpm(tension)) + " bpm; fire " + fire.ToString("0.00") + "; muffle " + moment.ToString("0.00");
+            + ", drum " + drum + " " + Mathf.RoundToInt(CampMix.Bpm(tension)) + " bpm; fire " + fire.ToString("0.00") + "; muffle " + moment.ToString("0.00")
+            + (title > 0 ? "; title mix " + title.ToString("0.00") : "");
     }
 }

@@ -116,7 +116,9 @@ public sealed class GatekeeperView : MonoBehaviour
         send.interactable = gatekeeper.CanSubmitText;
         RefreshSubmissionStatus();
         bool ended = gatekeeper.State == GatekeeperController.Phase.Ended || gatekeeper.State == GatekeeperController.Phase.VoiceFailed;
-        // Entering the camp ends on the experience director's walk and end card, which has its own Try again.
+        // Entering the camp, an expulsion and a calm refusal end on the experience director's card (the walk in, THROWN
+        // OUT after the fall, ACCESS DENIED at the gate), which has its own Try again and the ending's detail. Without a
+        // working director this view's Try again and caption remain.
         var director = ExperienceDirector.Instance;
         bool directed = ended && director != null && director.OwnsEnding;
         action.gameObject.SetActive(gatekeeper.State == GatekeeperController.Phase.Speaking && prompt.ShowInterruptButton && !gatekeeper.IsInterruptionReaction
@@ -125,7 +127,7 @@ public sealed class GatekeeperView : MonoBehaviour
         actionText.text = ended ? "Try again" : prompt.InterruptLabel;
         // The player's line stays up while Trola answers it and clears when the turn is theirs again.
         if (playerLine != null && (gatekeeper.IsWaitingForPlayer || gatekeeper.IsWaitingForGate || gatekeeper.IsSuspended || ended)) playerLine.text = "";
-        // A calm refusal stays at the gate. The same caption also covers play without the cinematic director.
+        // A calm refusal stays at the gate. The director letters it with its detail; this caption covers play without it.
         if (ended && !directed && night && !string.IsNullOrEmpty(prompt.EndDetail)) PlayerLine().text = prompt.EndDetail;
         RefreshChoices();
         if (accepting) input.ActivateInputField();
@@ -227,7 +229,7 @@ public sealed class GatekeeperView : MonoBehaviour
 
     private void Advance()
     {
-        // Try again replays the road approach when the experience director runs it (docs/approach.md).
+        // Try again replays the road approach when the experience director runs it (docs/approach.md); never the title.
         if (gatekeeper.State == GatekeeperController.Phase.Ended || gatekeeper.State == GatekeeperController.Phase.VoiceFailed)
         {
             var director = ExperienceDirector.Instance;

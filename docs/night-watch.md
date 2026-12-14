@@ -1,14 +1,67 @@
 # Trola's night watch
 
-The scene opens on the road. Press Space to skip the walk. Trola asks why you
-have come after dark. Choose Trade, Work, Shelter, A message or Passing through.
-Vesper offers advice. Click a reply or [answer aloud](voice-input.md).
+The scene opens on a distant view of the camp under **NIGHT WATCH**. Press
+**Start** or Enter to walk the [road to the gate](approach.md), and Space to
+skip the walk. Trola asks why you have come after dark. Choose Trade, Work,
+Shelter, A message or Passing through. Vesper offers advice. Click a reply or
+[answer aloud](voice-input.md). The outcome is lettered on screen: ACCESS
+GRANTED as the gate opens, ACCESS DENIED or THROWN OUT at the end
+([outcome lettering](entry.md#outcome-lettering)).
 
 Each business has four questions. An evasive first answer may prompt an extra
 question. Plain answers earn trust, and bold answers can backfire when patience
 is two or lower. Praise and questions about camp help once while Trola is
 receptive. A bribe or a repeated move costs one patience. Standing moves return
 to the same question.
+
+## Waiting
+
+Trola gives a silent player two reminders at each question, then waits.
+
+| Time spent waiting | Behaviour |
+| --- | --- |
+| 0 to 20 s | Silence, with ambient animation. He grows restless towards the next reminder |
+| 20 s | First reminder: "Well? At the fire, and gone by dawn. Agreed?" |
+| 60 s | Second reminder, a little shorter-tempered: "I haven't got all night. At the fire, and gone by dawn. Agreed?" |
+| After 60 s | Silence until the player responds |
+
+Each reminder is a lead followed by the question's `reask`, or its `ask` when
+it has none. The leads are the `reminder_first` and `reminder_second` pools
+in the `lines` block. They take turns within an encounter and must fit any
+question. Both times count from the moment Trola hands the turn back, so the
+second reminder comes 60 seconds into the wait, however long the first one
+took to say. Vesper's advice, the hint preview, **Hints** or Tab, recording,
+transcription and a spoken answer that d1 is still reading all pause the
+clock. Any response starts a new wait with both reminders available again. A
+response can be a choice, typed text, an interruption, entry or a spoken
+answer of any kind, including one that gets a clarification or a rebuke.
+Reminders cost no patience. The buttons stay live while he gives one, and a
+click during a reminder makes that choice. The open gate has no reminders.
+
+`GatekeeperPresentation.IdleReminders` holds the schedule (null keeps the
+legacy repeating `IdleSeconds` taunt). `GatekeeperIdleReminders.Due` decides
+which reminder is due. If a late check finds two due, only the later one
+plays. On the controller, `RemindersGiven`, `NextReminderSeconds`,
+`ReminderPlaying` and `IdleElapsed` show the schedule's progress, and
+`DebugWait(seconds)` jumps ahead.
+
+## Unclear answers
+
+When d1 is unsure what a spoken answer means, Trola asks the same question
+again more directly. He uses a generic lead from the `clarify` pool and the
+question's re-ask. At the trade terms, "And the cook does nothing." gets
+"Hm? Plainly, then. At the fire, and gone by dawn. Agreed?". This costs no
+patience and is not counted as a turn. Trola cannot be interrupted while he
+says it, and the same choices come back afterwards. The open gate has no
+question to repeat, so it keeps the general `unclear` lines.
+
+## What d1 hears
+
+The conversation history sent with `/decide` and `/choose` keeps what the
+player actually said. A button picked by voice records the player's own
+words, and a click records the choice's `say`. A spoken answer that gets a
+clarification, a remark or a rebuke is recorded word for word too. Trola's
+reminders are not turns, so the controller leaves them out of the history.
 
 ## Entry and refusal
 
@@ -43,7 +96,12 @@ source. They enumerate legal choices, caching the longest remaining route from
 each state. They count business choices, replies, standing moves and actions
 at the open gate. Idle dialogue, clarification requests and animation time
 are excluded. The current maximum is 15 choices, including entry. The check
-prints a replayable sequence of IDs. With the C# harness available, run
+prints a replayable sequence of IDs. At every question it also plays both
+reminders and a clarification. Each must end with that question and fit in
+135 characters, and none may change patience, turns, choices or history. It
+checks that a spoken choice records the player's words and a click records
+the `say`. `NightWatchTree.Validate` rejects any lead that would push some
+question past 135 characters. With the C# harness available, run
 
 ```sh
 python3 tools/npc-quality/verify_decisions.py

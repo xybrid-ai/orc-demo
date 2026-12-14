@@ -35,6 +35,20 @@ static class NightWatchChecks
             Drain(new GatekeeperPlayerInput(GatekeeperInputKind.Choice, choice: index));
         }
 
+        // One line without its hand-back, so the presentation it plays under can still be checked.
+        public GatekeeperScenario.Line Say(GatekeeperPlayerInput input)
+        {
+            var line = Source.NextLineAsync(State, input, CancellationToken.None).GetAwaiter().GetResult();
+            Check(line != null, $"No line for {input.Kind} at {Prompt.NightNode}");
+            GatekeeperLineSources.ValidateOutput(line);
+            Check(line.text.Length <= NightWatchTree.MaxLine, $"Subtitle is too long at {line.id}: {line.text}");
+            Encounter.ChangePatience(line.patience_delta);
+            LastUtterance = line;
+            return line;
+        }
+        public IReadOnlyList<string> History => State.Snapshot().History;
+        public string Targets => string.Join(",", Prompt.Choices.Select(c => c.target));
+
         public void Drain(GatekeeperPlayerInput input)
         {
             LastUtterance = null;
@@ -79,6 +93,7 @@ static class NightWatchChecks
         var memo = new Dictionary<(string node, int patience, string business, string used, GatekeeperOutcome outcome,
             string choices, bool sender), string[]>();
         int threats = 0, admittedThreats = 0;
+        var samples = new Dictionary<string, string[]>(); // The first route found to each checkpoint.
         string[] Longest(Play play, string[] path)
         {
             var p = play.Prompt;
@@ -89,6 +104,7 @@ static class NightWatchChecks
             if (memo.TryGetValue(key, out var cached))
                 return cached ?? throw new InvalidOperationException("Unbounded route: " + string.Join(" ", path));
             memo.Add(key, null);
+            if (!samples.ContainsKey(p.NightNode)) samples.Add(p.NightNode, path);
 
             Check(!p.Ended && ids.Contains("threaten") && ids.Distinct().Count() == ids.Length,
                 "Missing threat or ambiguous choices at " + p.NightNode);
@@ -229,6 +245,98 @@ static class NightWatchChecks
         var longRoute = Follow("trade wall camp wall wall wall wall useful toll agree wall honest thanks advice enter");
         Check(longRoute.Encounter.Ending == GatekeeperEnding.Entered, "The 15-choice route did not enter camp");
 
-        return new { checkpoints = reached.Count, states = memo.Count, threats, admittedThreats, maxTurns = longest.Length, longest };
+        var (reminders, clarifications) = Conversation(scenario, tree, samples);
+        return new { checkpoints = reached.Count, states = memo.Count, threats, admittedThreats, maxTurns = longest.Length, longest, reminders, clarifications };
     }
+
+    // Waiting, unsure answers and the player's wording at every question (docs/night-watch.md#waiting). The controller's
+    // half (the clock, holds, leaving reminders out of the history) is covered by the Editor confirmation.
+    static (int reminders, int clarifications) Conversation(GatekeeperScenario scenario, NightWatchTree tree, Dictionary<string, string[]> samples)
+    {
+        var schedule = NightWatchLineSource.ReminderSeconds;
+        Check(schedule.SequenceEqual(new float[] { 20, 60 }), "Reminders are due 20 s and 60 s into a wait");
+        // Both times count from the hand-back: the first reminder's playback never restarts the clock.
+        Check(GatekeeperIdleReminders.Due(schedule, 0, 19.9f) == -1 && GatekeeperIdleReminders.Due(schedule, 0, 20) == 0
+            && GatekeeperIdleReminders.Due(schedule, 1, 24) == -1 && GatekeeperIdleReminders.Due(schedule, 1, 59.9f) == -1
+            && GatekeeperIdleReminders.Due(schedule, 1, 60) == 1 && GatekeeperIdleReminders.Due(schedule, 2, 3600) == -1,
+            "Reminders due at the wrong time");
+        Check(GatekeeperIdleReminders.Due(schedule, 0, 65) == 1 && GatekeeperIdleReminders.Due(null, 0, 3600) == -1,
+            "A late check should give only the latest reminder due, and none without a schedule");
+        Check(GatekeeperIdleReminders.Next(schedule, 0) == 20 && GatekeeperIdleReminders.Next(schedule, 1) == 60
+            && GatekeeperIdleReminders.Next(schedule, 2) == -1 && GatekeeperIdleReminders.Next(null, 0) == -1, "Wrong next reminder time");
+
+        int reminders = 0, clarifications = 0;
+        const string unsure = "And the cook does nothing.";
+        foreach (var question in tree.nodes)
+        {
+            Check(samples.TryGetValue(question.id, out var route), "No route to " + question.id);
+            string asked = question.Question;
+            string Lead(GatekeeperScenario.Line line, string kind)
+            {
+                Check(line.id == question.id && line.text.EndsWith(" " + asked, StringComparison.Ordinal), $"{kind} at {question.id} should end with its question: {line.text}");
+                Check(line.beats?.Count == 2 && line.beats[1].start == line.text.Length - asked.Length, $"Question timing lost in a {kind} at {question.id}");
+                return line.text.Substring(0, line.text.Length - asked.Length - 1);
+            }
+
+            // The first and the second reminder, in the same waiting period.
+            var waiting = new Play(scenario, route);
+            int patience = waiting.Encounter.Patience, turns = waiting.Encounter.Turns, said = waiting.History.Count;
+            string targets = waiting.Targets;
+            for (int which = 0; which < schedule.Count; which++)
+            {
+                var p = waiting.Prompt;
+                Check(p.NightNode == question.id && p.IdleSeconds == 0 && ReferenceEquals(p.IdleReminders, schedule) && p.TauntKeepsChoices,
+                    "Missing reminder schedule at " + question.id);
+                var shown = p.Choices;
+                var line = waiting.Say(new GatekeeperPlayerInput(GatekeeperInputKind.Idle, reminder: which));
+                var leads = which == 0 ? tree.lines.reminder_first : tree.lines.reminder_second;
+                Check(leads.Contains(Lead(line, "reminder")), $"Reminder {which + 1} at {question.id} has the wrong lead: {line.text}");
+                Check(waiting.Prompt.Choices == shown && waiting.Prompt.TauntKeepsChoices && waiting.Prompt.IsReaction
+                    && waiting.Prompt.NightAdvice == null && !waiting.Prompt.NightLesson, "A reminder replaced the buttons at " + question.id);
+                waiting.Drain(new GatekeeperPlayerInput(GatekeeperInputKind.Continue));
+                Check(waiting.Prompt.NightNode == question.id && waiting.Targets == targets && waiting.Encounter.Patience == patience
+                    && waiting.Encounter.Turns == turns && waiting.History.Count == said, "A reminder cost patience, a turn or a history entry at " + question.id);
+                reminders++;
+            }
+
+            // An unsure spoken answer: a generic lead, then this question, as a protected reaction at no cost.
+            var unclear = new Play(scenario, route);
+            var reply = unclear.Say(new GatekeeperPlayerInput(GatekeeperInputKind.Unclear, unsure));
+            Check(tree.lines.clarify.Contains(Lead(reply, "clarification")), $"Clarification at {question.id} has the wrong lead: {reply.text}");
+            Check(unclear.Prompt.ProtectedReaction && unclear.Prompt.IsReaction && !unclear.Prompt.CanInterrupt, "Clarification is not a protected reaction at " + question.id);
+            unclear.Drain(new GatekeeperPlayerInput(GatekeeperInputKind.Continue));
+            Check(unclear.Prompt.NightNode == question.id && unclear.Targets == targets && unclear.Encounter.Patience == patience
+                && unclear.Encounter.Turns == turns && unclear.History.Count == said + 1 && unclear.History.Last() == "Player: " + unsure,
+                "Clarification changed progress or lost the player's words at " + question.id);
+            clarifications++;
+        }
+        var terms = Follow(scenario, "trade useful toll");
+        Check(terms.Prompt.NightNode == "trade.terms", "Expected the trade terms");
+        terms.Say(new GatekeeperPlayerInput(GatekeeperInputKind.Unclear, unsure));
+        Check(terms.LastLine == tree.lines.clarify[0] + " At the fire, and gone by dawn. Agreed?", "Unexpected clarification: " + terms.LastLine);
+
+        // The open gate waits quietly and has no question to repeat.
+        var gate = Follow(scenario, "trade useful toll agree honest");
+        Check(gate.Prompt.NightNode == "threshold" && gate.Prompt.IdleReminders == null && gate.Prompt.IdleSeconds == 0, "Reminders at the open gate");
+        bool refused = false;
+        try { gate.Source.NextLineAsync(gate.State, new GatekeeperPlayerInput(GatekeeperInputKind.Idle, reminder: 0), CancellationToken.None).GetAwaiter().GetResult(); }
+        catch (InvalidOperationException) { refused = true; }
+        Check(refused, "The open gate gave a reminder");
+        gate.Drain(new GatekeeperPlayerInput(GatekeeperInputKind.Unclear, unsure));
+        Check(tree.lines.unclear.Contains(gate.LastLine) && gate.Encounter.Admitted && !gate.Prompt.Ended, "The open gate lost its general clarification");
+
+        // A button picked by voice records the player's words for d1; a click records the choice's say. Both act alike.
+        var spoken = Follow(scenario, "trade");
+        var clicked = Follow(scenario, "trade");
+        int useful = spoken.Prompt.Choices.Select(c => c.target).ToList().IndexOf("useful");
+        string say = spoken.Prompt.Choices[useful].say;
+        spoken.Drain(new GatekeeperPlayerInput(GatekeeperInputKind.Choice, " Rope and lamp oil, mostly. ", useful));
+        clicked.Choose("useful");
+        Check(spoken.History.Last() == "Player: Rope and lamp oil, mostly." && clicked.History.Last() == "Player: " + say,
+            "History should keep the spoken words, or the say for a click");
+        Check(spoken.Prompt.NightNode == clicked.Prompt.NightNode && spoken.Encounter.Patience == clicked.Encounter.Patience
+            && spoken.Encounter.Turns == clicked.Encounter.Turns && spoken.LastLine == clicked.LastLine, "A spoken choice did not act as a click");
+        return (reminders, clarifications);
+    }
+    static Play Follow(GatekeeperScenario scenario, string path) => new Play(scenario, path.Split(' '));
 }
