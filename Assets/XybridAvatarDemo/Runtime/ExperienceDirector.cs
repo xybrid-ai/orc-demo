@@ -1,23 +1,26 @@
 using System;
 using UnityEngine;
+using UnityEngine.Events;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
-// The experience around Trola's encounter: the road approach (docs/approach.md), entering the camp (docs/entry.md) and
-// the provoked defeat (docs/defeat.md). It decides when the encounter starts, walks the player in once it ends Entered,
-// has Trola strike and knocks the viewpoint down once it ends Expelled, and hands TrolaAtmosphere the camera
-// poses it blends; dialogue, patience and endings stay with GatekeeperController and its line sources, and Vesper's
-// line with SpiritDirector. Installs on its own, like SpiritDirector, in a scene with TrolaAtmosphere; never with
+// The experience around Trola's encounter: the title and the road approach (docs/approach.md), entering the camp
+// (docs/entry.md), the provoked defeat (docs/defeat.md) and the outcome lettering. It decides when the encounter
+// starts, walks the player in once it ends Entered, has Trola strike and knocks the viewpoint down once it ends
+// Expelled, letters ACCESS GRANTED / ACCESS DENIED / THROWN OUT, and hands TrolaAtmosphere the camera poses it blends;
+// dialogue, patience and endings stay with GatekeeperController and its line sources, and Vesper's line with
+// SpiritDirector. Installs on its own, like SpiritDirector, in a scene with TrolaAtmosphere; never with
 // -xybridSelfTest, -xybridSpeechTest, or a self-test or speech validation in the scene. -xybridNoOpening, or a
-// controller that does not auto-start an authored encounter, keeps the original immediate start (no approach); the
-// walk into the camp still runs.
+// controller that does not auto-start an authored encounter, keeps the original immediate start (no title, no
+// approach); the walk into the camp still runs. -xybridNoTitle starts on the road, as before the title.
 public sealed class ExperienceDirector : MonoBehaviour
 {
-    public const string NoOpeningFlag = "-xybridNoOpening";
+    public const string NoOpeningFlag = "-xybridNoOpening", NoTitleFlag = "-xybridNoTitle";
     private const float MaxStep = 1 / 15f; // A hitch slows the walk rather than jumping it (and its cues) ahead.
     private const float Breath = .35f;     // Trola waits this long after Vesper's warning ends before challenging.
     private const int StepRate = 32000, StepVariants = 4;
+    private static readonly Color Parchment = new Color(.93f, .89f, .8f), Faded = new Color(.8f, .76f, .68f);
 
     public static ExperienceDirector Instance { get; private set; }
 
@@ -31,6 +34,34 @@ public sealed class ExperienceDirector : MonoBehaviour
     [Tooltip("Fade from black when an approach starts, and the dip that hides a skip's cut, in seconds.")]
     public float fadeInSeconds = 1, skipFadeSeconds = .35f;
     [Range(0, 1)] public float footstepVolume = .32f;
+
+    [Header("Title (docs/approach.md)")]
+    public TitleShot.Settings titleTiming = new TitleShot.Settings();
+    [Tooltip("Where the title's camera stands, in metres from the close-up home along the road: how far back (about twice the walk's start), how much higher and how far to the side.")]
+    public float titleBack = 24, titleRise = 2.6f, titleSide = -.3f;
+    [Tooltip("What the title looks at: this far past the middle of the gate (towards the camp) and this high above the ground, in metres; just above the doors, with the towers and the camp's glow in frame.")]
+    public float titleLookBeyond = 1, titleLookHeight = 2.2f;
+    [Tooltip("Vertical field of view of the title; 0 keeps the close-up's lens (the walk's), so the move down the road does not zoom.")]
+    public float titleFieldOfView;
+    [Tooltip("The scene's fog density on the title, as a share of its own, so the far camp reads; eased back over the move. 1 leaves the fog alone.")]
+    [Range(.1f, 1)] public float titleFog = .6f;
+    public string titleText = "NIGHT WATCH", titleStartLabel = "Start";
+    public int titleFontSize = 116;
+    [Tooltip("Heights of the title lettering and the Start button, as a share of the screen from the bottom: the lettering sits in the sky above the watchtowers, Start over the road.")]
+    [Range(0, 1)] public float titleHeight = .77f, titleStartHeight = .2f;
+
+    [Header("Outcome lettering (docs/entry.md, docs/defeat.md)")]
+    public OutcomeLettering.Settings letteringTiming = new OutcomeLettering.Settings();
+    [Tooltip("Size of the lettering, and the height (share of the screen) of ACCESS GRANTED: above Trola's subtitle and the choices.")]
+    public int letteringFontSize = 92;
+    [Range(0, 1)] public float grantedHeight = .72f;
+    public Color grantedColor = new Color(.624f, .847f, .949f), deniedColor = new Color(.69f, .078f, .118f);
+    public string grantedTitle = "ACCESS GRANTED", deniedTitle = "ACCESS DENIED";
+    [Tooltip("ACCESS DENIED's explanation when the encounter supplies none.")]
+    [TextArea] public string cardRefused = "Trola wasn't convinced.";
+    [Tooltip("A beat after his refusal before ACCESS DENIED fades in, in seconds, and the darkness of the soft band behind it.")]
+    public float deniedDelay = .3f;
+    [Range(0, 1)] public float deniedDim = .6f;
 
     [Header("Entering the camp (docs/entry.md)")]
     public CampEntry.Settings entryTiming = new CampEntry.Settings();
@@ -56,7 +87,7 @@ public sealed class ExperienceDirector : MonoBehaviour
     [Range(0, 1)] public float impactDip = .55f, dazed = .18f;
     public float impactRecover = .7f;
     [Range(0, 1)] public float impactVolume = 1;
-    [TextArea] public string cardDefeatTitle = "Thrown out";
+    [TextArea] public string cardDefeatTitle = "THROWN OUT";
     [TextArea] public string cardDefeat = "You pushed Trola too far.";
 
     public GatekeeperController Controller { get; private set; }
@@ -64,18 +95,42 @@ public sealed class ExperienceDirector : MonoBehaviour
     public bool IsApproaching => Approach != null;
     // Plays the road approach at the start and on Try again; false with -xybridNoOpening (the walk in still runs).
     public bool Opens { get; private set; }
+    // The title opens the Play session's first encounter; false with -xybridNoOpening or -xybridNoTitle.
+    public bool ShowsTitle { get; private set; }
+    // The title, from its fade from black until the camera lands on the road (Showing, then Leaving); null otherwise.
+    public TitleShot Title { get; private set; }
+    public bool IsTitle => Title != null;
+    // Start (the button, Enter, Return or keypad Enter, or StartFromTitle) is taken.
+    public bool CanStart => Title != null && Title.Current == TitleShot.Stage.Showing;
+    public Button TitleStartButton => startButton;
+    public Text TitleText => titleLabel;
+    public bool TitleShown => titleRoot != null && titleRoot.activeSelf;
+    public float TitleAlpha => Title != null ? Title.InterfaceAlpha : 0;
+    // CampSoundscape's title mix: 1 on the title, eased to 0 as the camera reaches the road.
+    public float TitleMix => Title != null ? Title.Weight : 0;
     public CampEntry Entry { get; private set; }
     public bool IsEntering => Entry != null;
     public Knockdown Defeat { get; private set; }
     public bool IsDefeated => Defeat != null;
-    // The encounter ended Entered (the walk in) or Expelled (the strike and the fall), and this director plays it out and
-    // shows the end card with its own Try again (GatekeeperView then hides its own). A calm refusal is the view's, and
-    // so is everything once the director has failed.
+    // The encounter ended Entered (the walk in), Expelled (the strike and the fall) or calmly Refused (ACCESS DENIED at
+    // the gate), and this director plays it out and shows the end card with its own Try again (GatekeeperView then
+    // hides its own Try again and caption). Everything once the director has failed is the view's again, as are
+    // Departed and a voice failure.
     public bool OwnsEnding => !broken && Controller != null && Controller.State == GatekeeperController.Phase.Ended
-        && (Controller.Ending == GatekeeperEnding.Entered || Controller.Ending == GatekeeperEnding.Expelled);
+        && (Controller.Ending == GatekeeperEnding.Entered || Controller.Ending == GatekeeperEnding.Expelled || Controller.Ending == GatekeeperEnding.Refused);
     public bool CardShown => card != null && card.activeSelf;
     public Button TryAgainButton => cardButton;
-    // Space or Skip opening, until Trola's challenge starts; the settle that follows is never cut while he speaks.
+    // The outcome's lettering: what shows (Granted on the banner, Denied and ThrownOut as the card's heading), its text,
+    // its opacity and its Text; LastOutcome is the last shown this encounter (admission's passes once faded).
+    public OutcomeLettering Lettering { get; private set; }
+    public OutcomeLettering.Kind OutcomeShowing => Lettering != null ? Lettering.Current : OutcomeLettering.Kind.None;
+    public OutcomeLettering.Kind LastOutcome { get; private set; }
+    public string OutcomeHeading => Heading(OutcomeShowing);
+    public float OutcomeAlpha => Lettering != null ? Lettering.Alpha : 0;
+    public Text OutcomeText => OutcomeShowing == OutcomeLettering.Kind.Granted ? bannerText : OutcomeShowing != OutcomeLettering.Kind.None ? cardHeading : null;
+    public bool OutcomeDimmed => cardDim != null && cardDim.enabled && CardShown;
+    // Space or Skip opening, until Trola's challenge starts; the settle that follows is never cut while he speaks. Never
+    // on the title: the approach is not running yet.
     public bool CanSkip => Approach != null && !Approach.Raised(RoadApproach.Cue.Challenge);
     public int Approaches { get; private set; }
     public float FadeAlpha => fadeAlpha;
@@ -86,19 +141,25 @@ public sealed class ExperienceDirector : MonoBehaviour
         var director = Instance;
         if (director == null) return "Opening: off (immediate start)";
         if (director.broken) return "Opening: off for this session after an error";
-        var defeat = director.Defeat;
-        if (defeat != null) return "Knocked down: " + defeat.Current + " " + defeat.StageSeconds.ToString("0.0") + " s";
-        var entry = director.Entry;
-        if (entry != null)
-            return "Entering the camp: " + entry.Current + " " + entry.StageSeconds.ToString("0.0") + " s; " + entry.Length.ToString("0.0") + " m at "
-                + entry.CruiseSpeed.ToString("0.0") + " m/s";
-        if (!director.Opens) return "Opening: off (-xybridNoOpening or no authored auto-start); entering the camp on";
-        var approach = director.Approach;
-        if (approach == null) return "Opening: done (" + director.Approaches + " this session; Try again replays it)";
+        string lettering = director.OutcomeShowing == OutcomeLettering.Kind.None ? ""
+            : "; lettering " + director.OutcomeHeading + " " + director.OutcomeAlpha.ToString("0.00");
+        return director.Stage() + lettering;
+    }
+    private string Stage()
+    {
+        if (Defeat != null) return "Knocked down: " + Defeat.Current + " " + Defeat.StageSeconds.ToString("0.0") + " s";
+        if (Entry != null)
+            return "Entering the camp: " + Entry.Current + " " + Entry.StageSeconds.ToString("0.0") + " s; " + Entry.Length.ToString("0.0") + " m at "
+                + Entry.CruiseSpeed.ToString("0.0") + " m/s";
+        if (!Opens) return "Opening: off (-xybridNoOpening or no authored auto-start); entering the camp on";
         var spirit = SpiritDirector.Instance;
-        return "Opening: " + approach.Current + " " + approach.StageSeconds.ToString("0.0") + " s; Trola's voice "
-            + (director.Controller.OpeningVoiceSettled ? "ready" : "preparing") + ", Vesper's " + (spirit == null ? "absent" : spirit.ApproachReady ? "ready" : "preparing")
-            + (approach.Skipped ? "; skipped" : "");
+        string voices = "Trola's voice " + (Controller.OpeningVoiceSettled ? "ready" : "preparing") + ", Vesper's "
+            + (spirit == null ? "absent" : spirit.ApproachReady ? "ready" : "preparing");
+        if (Title != null)
+            return "Title: " + Title.Current + " " + (Title.Current == TitleShot.Stage.Showing ? Title.Clock : Title.StageSeconds).ToString("0.0") + " s; "
+                + voices + (CanStart ? "; Start or Enter begins" : "");
+        if (Approach == null) return "Opening: done (" + Approaches + " this session; Try again replays the road)";
+        return "Opening: " + Approach.Current + " " + Approach.StageSeconds.ToString("0.0") + " s; " + voices + (Approach.Skipped ? "; skipped" : "");
     }
 
     private TrolaAtmosphere atmosphere;
@@ -107,13 +168,22 @@ public sealed class ExperienceDirector : MonoBehaviour
     private Canvas fadeCanvas;
     private Image fade;
     private float fadeAlpha, fadeTarget, fadeSeconds = 1;
-    private CanvasGroup dialogue; // On the view's canvas: the dialogue fades out as the walk in starts.
+    private CanvasGroup dialogue; // On the view's canvas: hidden on the title, fading out as the walk in starts.
     private float dialogueAlpha = 1, dialogueTarget = 1;
-    private GameObject card;
-    private CanvasGroup cardGroup;
-    private Text cardHeading, cardLine;
+    private RoadApproach pending; // Built with the encounter, so Trola's watch and the camera share it; walked once launched.
+    private GameObject titleRoot;
+    private CanvasGroup titleGroup;
+    private Text titleLabel;
+    private Button startButton;
+    private float sceneFog = -1; // The scene's own fog density while the title thins it; -1 when untouched.
+    private GameObject card, banner;
+    private CanvasGroup cardGroup, bannerGroup;
+    private Text cardHeading, cardLine, bannerText;
+    private Shadow[] headingShadows;
+    private RawImage cardDim;
+    private Texture2D dimTexture;
     private Button cardButton;
-    private bool endingRan, landed;
+    private bool endingRan, landed, admitted, preparing;
     private float endingWait;
     private GatekeeperPerformer performer;
     private AudioClip thud;
@@ -123,10 +193,11 @@ public sealed class ExperienceDirector : MonoBehaviour
     private int stepIndex;
     private bool begun, broken;
     private float quietFor;
+    private static bool titleSeen;
     private readonly XorShift32 dice = new XorShift32((uint)Environment.TickCount);
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void ResetPlaySession() { Instance = null; }
+    private static void ResetPlaySession() { Instance = null; titleSeen = false; }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void Install()
@@ -141,11 +212,12 @@ public sealed class ExperienceDirector : MonoBehaviour
         if (opens) controller.autoStart = false;
         var director = new GameObject("Experience director (runtime)").AddComponent<ExperienceDirector>();
         director.Controller = controller; director.atmosphere = atmosphere; director.Opens = opens;
+        director.ShowsTitle = opens && !HasArgument(NoTitleFlag);
     }
     private static bool HasArgument(string name) => Array.IndexOf(Environment.GetCommandLineArgs(), name) >= 0;
     private static bool UnderTest() => FindAnyObjectByType<GatekeeperSelfTest>() != null || FindAnyObjectByType<GatekeeperSpeechValidation>() != null;
 
-    private void Awake() { Instance = this; }
+    private void Awake() { Instance = this; Lettering = new OutcomeLettering(letteringTiming); }
 
     private void Start()
     {
@@ -155,25 +227,38 @@ public sealed class ExperienceDirector : MonoBehaviour
         try
         {
             BuildFade(); BuildFootsteps();
-            if (Opens && !BeginApproach()) throw new InvalidOperationException("the encounter could not be prepared");
+            // The title opens the Play session once; every later encounter (Try again) starts on the road.
+            if (Opens && !(ShowsTitle && !titleSeen ? BeginTitle() : BeginApproach())) throw new InvalidOperationException("the encounter could not be prepared");
         }
         catch (Exception error) { Fallback(error); }
     }
 
-    // Plays (or replays) the approach: a new encounter is prepared and waits at the gate. False when it cannot run
-    // (no opening, suspended, broken, or the scene is invalid); Try again then restarts the encounter directly.
+    // A new encounter waits at the gate (PrepareOpening raises Restarted: input, Vesper, choices and timers reset) with
+    // its challenge voicing; Trola goes to the fire to watch the road, Vesper's warning is prefetched and the doors shut.
+    // The approach is built now (pending), so his watch and the camera share it from the first frame.
+    private bool PrepareEncounter()
+    {
+        preparing = true;
+        try { if (!Controller.PrepareOpening()) return false; }
+        finally { preparing = false; }
+        begun = true;
+        pending = new RoadApproach(timing, BuildRoute());
+        performer = Controller.GetComponent<GatekeeperPerformer>();
+        if (performer != null) performer.BeginWatch(pending);
+        SpiritDirector.Instance?.PrepareApproach();
+        if (barrier != null) barrier.Settle();
+        return true;
+    }
+
+    // Plays (or replays) the approach from the road: a new encounter is prepared and waits at the gate. False when it
+    // cannot run (no opening, suspended, broken, or the scene is invalid); Try again then restarts the encounter directly.
     public bool BeginApproach()
     {
         if (!Opens || broken || Controller == null || Controller.IsSuspended) return false;
-        EndApproach();
-        if (!Controller.PrepareOpening()) return false; // Raises Restarted: input, Vesper, choices and timers reset.
-        begun = true;
-        Approach = new RoadApproach(timing, BuildRoute());
-        performer = Controller.GetComponent<GatekeeperPerformer>();
-        if (performer != null) performer.BeginWatch(Approach);
+        EndApproach(); EndTitle();
+        if (!PrepareEncounter()) return false;
+        Approach = pending; pending = null;
         Approaches++; quietFor = 0;
-        SpiritDirector.Instance?.PrepareApproach();
-        if (barrier != null) barrier.Settle();
         Deselect();
         FadeFromBlack(fadeInSeconds);
         ApplyPose();
@@ -181,6 +266,153 @@ public sealed class ExperienceDirector : MonoBehaviour
     }
     public bool Replay() => BeginApproach();
 
+    // ---------------------------------------------------------------- Title (docs/approach.md)
+    // The Play session's first encounter opens on the title: a distant, drifting view of the camp at night under
+    // NIGHT WATCH and Start, faded in from black. The encounter is prepared as it appears, so Trola's challenge and
+    // Vesper's warning are voiced while the player looks; Start eases the camera down the road into the walk.
+    private bool BeginTitle()
+    {
+        if (!Opens || broken || Controller == null || Controller.IsSuspended) return false;
+        EndApproach(); EndTitle();
+        if (!PrepareEncounter()) return false;
+        titleSeen = true;
+        pending.MinimumHold = 0; // The title has held the distant view: with speech ready, the walk starts as the camera lands.
+        Title = new TitleShot(titleTiming, BuildTitleRoute());
+        if (titleRoot == null) BuildTitle();
+        titleGroup.alpha = 0; titleGroup.interactable = titleGroup.blocksRaycasts = false;
+        titleRoot.SetActive(true);
+        HideDialogue(); // No subtitle, voice status or Skip on the title.
+        Deselect();
+        FadeFromBlack(titleTiming.fadeInSeconds);
+        ApplyTitlePose();
+        return true;
+    }
+
+    // Start (the button, Enter, Return or keypad Enter): the lettering fades while the camera eases down the road to the
+    // walk's first pose, which the approach then takes on without a cut or a fade. Once; false without a waiting title,
+    // so a Submit on the selected button and the Enter key in the same frame start it only once.
+    public bool StartFromTitle()
+    {
+        // Not before the lettering is up (the button's own gate): an early Enter must not skip a title never seen.
+        if (!CanStart || pending == null || Title.InterfaceAlpha <= .2f) return false;
+        try
+        {
+            var route = pending.Path;
+            // The walk's first focus: on Trola where he stands now (at the fire), as TrolaAtmosphere focuses on the road.
+            Vector3 aim = route.lookFrom - route.start, face = atmosphere.actor.position + atmosphere.lookOffset;
+            float focus = aim.sqrMagnitude > 1e-6f ? Vector3.Dot(face - route.start, aim.normalized) : Vector3.Distance(face, route.start);
+            Title.Leave(route.start, route.lookFrom, route.fieldOfView, focus);
+            titleGroup.interactable = titleGroup.blocksRaycasts = false;
+            Deselect();
+            return true;
+        }
+        catch (Exception error) { Fallback(error); return false; }
+    }
+
+    private void TickTitle()
+    {
+        // Someone else started or stopped the encounter (a debug restart, jump or suspension): stand down at the close-up.
+        if (!Controller.IsOpening) { EndTitle(); return; }
+        var keyboard = Keyboard.current;
+        if (CanStart && keyboard != null && (keyboard.enterKey.wasPressedThisFrame || keyboard.numpadEnterKey.wasPressedThisFrame)) StartFromTitle();
+        if (Title == null) return;
+        if (Title.Advance(Mathf.Min(Time.unscaledDeltaTime, MaxStep))) { LaunchApproach(); return; }
+        ApplyTitlePose();
+    }
+
+    private void ApplyTitlePose()
+    {
+        var pose = Title.Evaluate();
+        atmosphere.SetCinematicPose(pose.position, pose.rotation, pose.fieldOfView, 1, pose.focusDistance);
+        ThinFog(Title.Weight);
+    }
+
+    // The camera has landed exactly on the walk's first pose: the approach takes it from here, with no fade, and the
+    // dialogue canvas (the Skip button) comes back.
+    private void LaunchApproach()
+    {
+        var road = pending;
+        EndTitle(false);
+        Approach = road; pending = null;
+        Approaches++; quietFor = 0;
+        dialogueTarget = 1;
+        Deselect();
+        ApplyPose();
+    }
+
+    // Drops the title's lettering and its fog. standDown: the encounter left the opening without it (a debug restart,
+    // jump, suspension, a new approach or an error): the camera goes home, Trola leaves the fire, Vesper stops and the
+    // dialogue returns, as when an approach stands down.
+    private void EndTitle(bool standDown = true)
+    {
+        if (Title == null) return;
+        Title = null;
+        if (titleRoot != null) titleRoot.SetActive(false);
+        RestoreFog();
+        if (!standDown) return;
+        pending = null;
+        if (performer != null) performer.EndWatch();
+        if (atmosphere != null) atmosphere.ClearCinematicPose();
+        SpiritDirector.Instance?.EndApproach(true);
+        RestoreDialogue();
+    }
+
+    // The lettering and Start fade in after the fade from black and out as the move starts.
+    private void AnimateTitle()
+    {
+        if (titleRoot == null) return;
+        bool show = Title != null && (CanStart || Title.InterfaceAlpha > 0);
+        if (titleRoot.activeSelf != show) titleRoot.SetActive(show);
+        if (!show) return;
+        float alpha = Title.InterfaceAlpha;
+        titleGroup.alpha = alpha;
+        titleGroup.interactable = titleGroup.blocksRaycasts = CanStart && alpha > .2f;
+    }
+
+    // From the close-up home, back along the road and up; looking just above the middle of the gate (between its hinges),
+    // a little towards the camp, so both towers, the road and the camp's fires sit in frame.
+    private TitleShot.Route BuildTitleRoute()
+    {
+        Vector3 home = atmosphere.HomePosition, feet = atmosphere.actor.position, face = feet + atmosphere.lookOffset;
+        Vector3 back = home - face; back.y = 0; // Along the road, away from the gate.
+        back = back.sqrMagnitude > 1e-4f ? back.normalized : Vector3.forward;
+        Vector3 side = Vector3.Cross(Vector3.up, back);
+        Vector3 gate = feet - back * 6; // Fallback: on past Trola, away from the road.
+        if (barrier != null && barrier.hinge != null)
+            gate = barrier.secondHinge != null ? (barrier.hinge.position + barrier.secondHinge.position) / 2 : barrier.hinge.position;
+        Vector3 look = gate - back * titleLookBeyond; look.y = feet.y + titleLookHeight;
+        return new TitleShot.Route
+        {
+            position = home + back * titleBack + Vector3.up * titleRise + side * titleSide, lookAt = look, back = back, side = side,
+            fieldOfView = titleFieldOfView > 0 ? titleFieldOfView : atmosphere.HomeFieldOfView
+        };
+    }
+
+    // The far view thins the scene's fog (titleFog), easing back to the scene's own with the title's weight.
+    private void ThinFog(float weight)
+    {
+        if (titleFog >= 1 && sceneFog < 0) return;
+        if (sceneFog < 0) sceneFog = RenderSettings.fogDensity;
+        RenderSettings.fogDensity = sceneFog * Mathf.Lerp(1, Mathf.Clamp(titleFog, .1f, 1), Mathf.Clamp01(weight));
+    }
+    private void RestoreFog()
+    {
+        if (sceneFog < 0) return;
+        RenderSettings.fogDensity = sceneFog; sceneFog = -1;
+    }
+
+    private void BuildTitle()
+    {
+        titleRoot = Overlay("Title");
+        titleGroup = titleRoot.AddComponent<CanvasGroup>();
+        titleLabel = MakeText(titleRoot.transform, "Night watch", titleFontSize, Parchment, titleHeight);
+        titleLabel.text = titleText;
+        SoftShadow(titleLabel.gameObject);
+        startButton = MakeButton(titleRoot.transform, "Start", titleStartLabel, () => StartFromTitle(), titleStartHeight, new Vector2(260, 58), 30);
+        titleRoot.SetActive(false);
+    }
+
+    // ---------------------------------------------------------------- The road approach
     // Space / Skip opening: cancels the walk's cues and cuts, through a short dip to black, to the close-up as Trola
     // challenges. Only before the challenge (CanSkip).
     public void Skip()
@@ -198,6 +430,11 @@ public sealed class ExperienceDirector : MonoBehaviour
 
     private void Update()
     {
+        if (Title != null)
+        {
+            try { TickTitle(); }
+            catch (Exception error) { Fallback(error); }
+        }
         if (Approach != null)
         {
             try { Tick(); }
@@ -205,13 +442,20 @@ public sealed class ExperienceDirector : MonoBehaviour
         }
         try
         {
-            // His send-off has been said and the encounter ended Entered: after a beat, walk in. Expelled: after a beat, he
-            // strikes.
+            if (!broken) WatchAdmission();
+            // His last line has been said: after a beat, walk in (Entered), strike (Expelled) or letter ACCESS DENIED at
+            // the gate (a calm refusal).
             if (Entry == null && Defeat == null && !endingRan && OwnsEnding)
             {
                 endingWait += Time.unscaledDeltaTime;
-                bool expelled = Controller.Ending == GatekeeperEnding.Expelled;
-                if (endingWait >= (expelled ? strikeDelay : entryDelay)) { if (expelled) BeginDefeat(); else BeginEntry(); }
+                var ending = Controller.Ending;
+                float delay = ending == GatekeeperEnding.Expelled ? strikeDelay : ending == GatekeeperEnding.Refused ? deniedDelay : entryDelay;
+                if (endingWait >= delay)
+                {
+                    if (ending == GatekeeperEnding.Expelled) BeginDefeat();
+                    else if (ending == GatekeeperEnding.Entered) BeginEntry();
+                    else ShowDenied();
+                }
             }
             if (Entry != null) TickEntry();
             if (Defeat != null) TickDefeat();
@@ -220,7 +464,10 @@ public sealed class ExperienceDirector : MonoBehaviour
         RefreshSkip();
         AnimateFade();
         AnimateDialogue();
+        AnimateTitle();
+        AnimateLettering();
         AnimateCard();
+        RefreshCanvas();
     }
 
     private void Tick()
@@ -271,12 +518,82 @@ public sealed class ExperienceDirector : MonoBehaviour
         if (Controller != null) Controller.FinishOpening(); // No-op unless the challenge started and the settle was cut short.
     }
 
+    // ---------------------------------------------------------------- Outcome lettering (docs/entry.md, docs/defeat.md)
+    // ACCESS GRANTED the frame admission swings the doors open (GateOpenRequested with a Passed or Liked outcome), once
+    // per encounter: non-interactive and above the subtitle and the choices, gone after its fade in, hold and fade out.
+    private void WatchAdmission()
+    {
+        if (admitted || Controller == null || Controller.IsOpening || !Controller.GateOpenRequested) return;
+        var outcome = Controller.Outcome;
+        if (outcome != GatekeeperOutcome.Passed && outcome != GatekeeperOutcome.Liked) return;
+        admitted = true;
+        if (banner == null) BuildBanner();
+        bannerText.text = grantedTitle; bannerText.color = grantedColor; bannerText.fontSize = letteringFontSize;
+        Place(bannerText.rectTransform, grantedHeight, letteringFontSize, .05f);
+        Letter(OutcomeLettering.Kind.Granted);
+        bannerGroup.alpha = 0;
+        banner.SetActive(true);
+    }
+
+    // A calm refusal, once he has finished: ACCESS DENIED over a soft dim band, the reason (Prompt.EndDetail) and Try
+    // again, at the gate. No strike and no black: the scene, his last subtitle and Vesper's words stay.
+    private void ShowDenied()
+    {
+        endingRan = true;
+        Deselect();
+        ShowCard(deniedTitle, cardRefused, OutcomeLettering.Kind.Denied);
+    }
+
+    private void Letter(OutcomeLettering.Kind kind)
+    {
+        Lettering = new OutcomeLettering(letteringTiming); // Picks up Inspector changes.
+        Lettering.Show(kind); LastOutcome = kind;
+    }
+    // Admission passes when an ending starts (the walk in, or the strike after a gate closed again).
+    private void EndAdmission()
+    {
+        if (Lettering != null && Lettering.Current == OutcomeLettering.Kind.Granted) Lettering.Clear();
+    }
+    private string Heading(OutcomeLettering.Kind kind) => kind == OutcomeLettering.Kind.Granted ? grantedTitle
+        : kind == OutcomeLettering.Kind.Denied ? deniedTitle : kind == OutcomeLettering.Kind.ThrownOut ? cardDefeatTitle : "";
+
+    private void AnimateLettering()
+    {
+        if (Lettering == null) return;
+        Lettering.Advance(Time.unscaledDeltaTime);
+        if (banner == null) return;
+        bool show = Lettering.Current == OutcomeLettering.Kind.Granted;
+        if (banner.activeSelf != show) banner.SetActive(show);
+        if (show) bannerGroup.alpha = Lettering.Alpha;
+    }
+
+    // Everything an outcome put up goes (Restarted, Try again, a debug restart or an error): the lettering, its timers,
+    // the banner, the dim and the card.
+    private void ClearOutcome()
+    {
+        if (Lettering != null) Lettering.Clear();
+        LastOutcome = OutcomeLettering.Kind.None;
+        if (banner != null) { bannerGroup.alpha = 0; banner.SetActive(false); }
+        HideCard();
+    }
+
+    private void BuildBanner()
+    {
+        banner = Overlay("Outcome lettering");
+        bannerGroup = banner.AddComponent<CanvasGroup>();
+        bannerGroup.interactable = bannerGroup.blocksRaycasts = false; // Never in the way of the choices under it.
+        bannerText = MakeText(banner.transform, "Lettering", letteringFontSize, grantedColor, grantedHeight);
+        SoftShadow(bannerText.gameObject);
+        banner.SetActive(false);
+    }
+
     // ---------------------------------------------------------------- Entering the camp (docs/entry.md)
     // From the close-up as it stands (no cut): around Trola on his passSide, straight through the open gate, the dialogue
     // fading as the walk starts and the picture going black as the gate is crossed; then the end card.
     private void BeginEntry()
     {
         endingRan = true;
+        EndAdmission();
         SpiritDirector.Instance?.InterruptAdvice();
         Deselect(); // The Enter camp button must not take a Submit meanwhile.
         Entry = new CampEntry(entryTiming, BuildEntryRoute());
@@ -300,19 +617,22 @@ public sealed class ExperienceDirector : MonoBehaviour
         atmosphere.SetCinematicPose(pose.position, pose.rotation, pose.fieldOfView, 1, pose.focusDistance);
     }
 
-    // The end card's Try again: replays the approach, or restarts at the gate without one (the doors snap shut under the
-    // black, as for an approach).
+    // The end card's Try again: replays the approach from the road (never the title again), or restarts at the gate
+    // without one (the doors snap shut under the black, as for an approach).
     public void TryAgain()
     {
         if (!BeginApproach() && Controller != null && Controller.Restart() && barrier != null) barrier.Settle();
     }
 
-    // A new encounter (Try again, a debug restart or jump) drops the walk or the fall, the card and the black.
+    // A new encounter (Try again, a debug restart or jump) drops the walk or the fall, the lettering, the card and the
+    // black; someone else's restart while the title shows stands the title down at the close-up.
     private void OnRestarted()
     {
+        if (!preparing) EndTitle();
         bool black = fadeTarget >= 1 || Entry != null || Defeat != null;
-        EndEntry(); EndDefeat();
+        EndEntry(); EndDefeat(); ClearOutcome();
         endingRan = false; endingWait = 0;
+        admitted = Controller != null && Controller.GateOpenRequested; // A debug jump into talk after admission is no new admission.
         if (black) FadeFromBlack(fadeInSeconds);
     }
 
@@ -322,6 +642,7 @@ public sealed class ExperienceDirector : MonoBehaviour
     private void BeginDefeat()
     {
         endingRan = true; landed = false;
+        EndAdmission();
         Deselect();
         if (performer == null) performer = FindAnyObjectByType<GatekeeperPerformer>();
         float fallback = defeatTiming.impactSeconds;
@@ -351,7 +672,8 @@ public sealed class ExperienceDirector : MonoBehaviour
         if ((cues & Knockdown.Cue.Landed) != 0) Thud(impactVolume * .5f, 1.3f);
         if ((cues & Knockdown.Cue.React) != 0) spirit?.SayReaction();
         if ((cues & Knockdown.Cue.FadeOut) != 0) FadeToBlack(defeatTiming.fadeSeconds);
-        if ((cues & Knockdown.Cue.Card) != 0) ShowCard(cardDefeatTitle, cardDefeat);
+        // After the fall, Vesper and the black: THROWN OUT, the reason and Try again.
+        if ((cues & Knockdown.Cue.Card) != 0) ShowCard(cardDefeatTitle, cardDefeat, OutcomeLettering.Kind.ThrownOut);
         if (Defeat.HasRoute)
         {
             var pose = Defeat.Evaluate();
@@ -364,7 +686,7 @@ public sealed class ExperienceDirector : MonoBehaviour
         if (Defeat != null && Defeat.HasRoute && atmosphere != null) atmosphere.ClearCinematicPose();
         Defeat = null; landed = false;
         if (performer != null) performer.StrikeImpact -= OnStrikeImpact;
-        if (card != null) card.SetActive(false);
+        HideCard();
         RestoreDialogue();
     }
 
@@ -394,7 +716,7 @@ public sealed class ExperienceDirector : MonoBehaviour
         if (Entry != null && atmosphere != null) atmosphere.ClearCinematicPose();
         Entry = null;
         StopSteps();
-        if (card != null) card.SetActive(false);
+        HideCard();
         RestoreDialogue();
     }
 
@@ -440,13 +762,24 @@ public sealed class ExperienceDirector : MonoBehaviour
         return bounds;
     }
 
-    // The dialogue canvas (subtitle, reply field, buttons) fades out as the walk starts and comes back on restart.
+    // The dialogue canvas (subtitle, reply field, buttons) is hidden on the title, fades out as the walk in starts and
+    // comes back on restart.
     private void AnimateDialogue()
     {
         if (dialogueAlpha == dialogueTarget) return;
-        if (dialogue == null && view != null && !view.TryGetComponent(out dialogue)) dialogue = view.gameObject.AddComponent<CanvasGroup>();
+        if (!FindDialogue()) return;
         dialogueAlpha = Mathf.MoveTowards(dialogueAlpha, dialogueTarget, Time.unscaledDeltaTime / Mathf.Max(.01f, interfaceFadeSeconds));
-        if (dialogue != null) { dialogue.alpha = dialogueAlpha; dialogue.interactable = dialogue.blocksRaycasts = dialogueAlpha > .5f; }
+        dialogue.alpha = dialogueAlpha; dialogue.interactable = dialogue.blocksRaycasts = dialogueAlpha > .5f;
+    }
+    private bool FindDialogue()
+    {
+        if (dialogue == null && view != null && !view.TryGetComponent(out dialogue)) dialogue = view.gameObject.AddComponent<CanvasGroup>();
+        return dialogue != null;
+    }
+    private void HideDialogue()
+    {
+        dialogueAlpha = dialogueTarget = 0;
+        if (FindDialogue()) { dialogue.alpha = 0; dialogue.interactable = dialogue.blocksRaycasts = false; }
     }
     private void RestoreDialogue()
     {
@@ -454,64 +787,162 @@ public sealed class ExperienceDirector : MonoBehaviour
         if (dialogue != null) { dialogue.alpha = 1; dialogue.interactable = dialogue.blocksRaycasts = true; }
     }
 
-    // The end card, over the black: where the player ended up and Try again. Built once on the fade canvas, from the
-    // view's font and a copy of its Send button (like Skip opening).
-    private void ShowCard(string title, string line)
+    // The end card, over the black or (a calm refusal) over the scene: the heading, the reason and Try again, all children
+    // of the card. Built once on the fade canvas from the view's font and a copy of its Send button (like Skip opening).
+    // kind None is the business card after entering the camp ("Inside the camp", warm, half a second's fade); Denied and
+    // ThrownOut letter the heading large in crimson with a soft shadow, fading in with the lettering's timing.
+    private void ShowCard(string title, string line, OutcomeLettering.Kind kind = OutcomeLettering.Kind.None)
     {
         if (card == null) BuildCard();
+        bool lettered = kind != OutcomeLettering.Kind.None;
         cardHeading.text = title;
-        cardLine.text = line;
-        cardGroup.alpha = 0;
+        cardHeading.fontSize = lettered ? letteringFontSize : 52;
+        cardHeading.color = lettered ? deniedColor : Parchment;
+        foreach (var shadow in headingShadows) shadow.enabled = lettered;
+        Place(cardHeading.rectTransform, lettered ? .6f : .57f, cardHeading.fontSize, lettered ? .05f : .1f);
+        Place(cardLine.rectTransform, lettered ? .47f : .49f, cardLine.fontSize, .1f);
+        cardDim.enabled = kind == OutcomeLettering.Kind.Denied;
+        cardDim.color = new Color(0, 0, 0, deniedDim);
+        // The night watch supplies the actual outcome, including a gate closed again after admission.
+        var detail = Controller?.Prompt.EndDetail;
+        cardLine.text = string.IsNullOrWhiteSpace(detail) ? line : detail;
+        if (lettered) Letter(kind);
+        cardGroup.alpha = 0; cardGroup.interactable = cardGroup.blocksRaycasts = false;
         card.SetActive(true);
+    }
+    private void HideCard()
+    {
+        if (card == null) return;
+        cardGroup.alpha = 0; cardGroup.interactable = cardGroup.blocksRaycasts = false;
+        cardDim.enabled = false;
+        card.SetActive(false);
     }
     private void AnimateCard()
     {
-        if (card == null || !card.activeSelf || cardGroup.alpha >= 1) return;
-        cardGroup.alpha = Mathf.MoveTowards(cardGroup.alpha, 1, Time.unscaledDeltaTime / .5f);
-        cardGroup.interactable = cardGroup.blocksRaycasts = cardGroup.alpha > .5f;
+        if (card == null || !card.activeSelf) return;
+        float alpha = Lettering != null && Lettering.Lingers ? Lettering.Alpha : Mathf.MoveTowards(cardGroup.alpha, 1, Time.unscaledDeltaTime / .5f);
+        if (alpha == cardGroup.alpha && cardGroup.interactable == alpha > .5f) return;
+        cardGroup.alpha = alpha;
+        cardGroup.interactable = cardGroup.blocksRaycasts = alpha > .5f;
     }
     private void BuildCard()
     {
+        card = Overlay("End card");
+        cardGroup = card.AddComponent<CanvasGroup>();
+        cardDim = DimBand(card.transform); // First: behind the text.
+        cardHeading = MakeText(card.transform, "Heading", 52, Parchment, .57f);
+        headingShadows = SoftShadow(cardHeading.gameObject);
+        cardLine = MakeText(card.transform, "Line", 26, Faded, .49f);
+        cardLine.gameObject.AddComponent<Shadow>().effectColor = new Color(0, 0, 0, .8f); // Over the dimmed scene after a refusal.
+        cardButton = MakeButton(card.transform, "Try again", "Try again", TryAgain, .38f, new Vector2(220, 48), 24);
+        card.SetActive(false);
+    }
+
+    // A soft dark band across the middle of the screen, fading out at its top and bottom: legibility for ACCESS DENIED
+    // without darkening the subtitle below or Vesper's line above.
+    private RawImage DimBand(Transform parent)
+    {
+        if (dimTexture == null)
+        {
+            const int height = 64;
+            dimTexture = new Texture2D(1, height, TextureFormat.RGBA32, false) { name = "Outcome dim (runtime)", wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.DontSave };
+            for (int y = 0; y < height; y++)
+            {
+                float edge = Mathf.Clamp01(Mathf.Min(y, height - 1 - y) / (height * .32f));
+                dimTexture.SetPixel(0, y, new Color(1, 1, 1, edge * edge * (3 - 2 * edge)));
+            }
+            dimTexture.Apply(false, true);
+        }
+        var band = new GameObject("Dim", typeof(RectTransform), typeof(CanvasRenderer), typeof(RawImage)) { layer = 5 };
+        var rect = (RectTransform)band.transform;
+        rect.SetParent(parent, false);
+        rect.anchorMin = new Vector2(0, .3f); rect.anchorMax = new Vector2(1, .72f); rect.offsetMin = rect.offsetMax = Vector2.zero;
+        var image = band.GetComponent<RawImage>();
+        image.texture = dimTexture; image.raycastTarget = false; image.color = new Color(0, 0, 0, deniedDim); image.enabled = false;
+        return image;
+    }
+
+    // ---------------------------------------------------------------- Overlay construction (the fade canvas)
+    private Font Font => view != null && view.sentence != null && view.sentence.font != null ? view.sentence.font : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+
+    // A full-screen child of the fade canvas, above the black, so it reads over black and over the scene alike.
+    private GameObject Overlay(string name)
+    {
         var host = fadeCanvas.gameObject;
-        if (host.GetComponent<GraphicRaycaster>() == null) host.AddComponent<GraphicRaycaster>(); // The card's button takes clicks.
+        if (host.GetComponent<GraphicRaycaster>() == null) host.AddComponent<GraphicRaycaster>(); // Start and Try again take clicks.
         if (host.GetComponent<CanvasScaler>() == null)
         {
             var scaler = host.AddComponent<CanvasScaler>(); // Sized like the dialogue canvas.
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize; scaler.referenceResolution = new Vector2(1920, 1080); scaler.matchWidthOrHeight = .5f;
         }
-        card = new GameObject("End card", typeof(RectTransform)) { layer = 5 };
-        var rect = (RectTransform)card.transform;
+        var overlay = new GameObject(name, typeof(RectTransform)) { layer = 5 };
+        var rect = (RectTransform)overlay.transform;
         rect.SetParent(host.transform, false);
         rect.anchorMin = Vector2.zero; rect.anchorMax = Vector2.one; rect.offsetMin = rect.offsetMax = Vector2.zero;
-        cardGroup = card.AddComponent<CanvasGroup>();
-        var font = view != null && view.sentence != null ? view.sentence.font : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-        cardHeading = CardText("Heading", font, 52, new Color(.93f, .89f, .8f), .57f);
-        cardLine = CardText("Line", font, 26, new Color(.8f, .76f, .68f), .49f);
-        if (view != null && view.send != null) cardButton = Instantiate(view.send, card.transform);
-        else cardButton = new GameObject("Try again", typeof(RectTransform), typeof(Image), typeof(Button)).GetComponent<Button>();
-        cardButton.name = "Try again";
-        cardButton.transform.SetParent(card.transform, false);
-        cardButton.onClick.RemoveAllListeners(); cardButton.onClick.AddListener(TryAgain);
-        var button = cardButton.GetComponent<RectTransform>();
-        button.anchorMin = button.anchorMax = new Vector2(.5f, .38f); button.pivot = new Vector2(.5f, .5f);
-        button.anchoredPosition = Vector2.zero; button.sizeDelta = new Vector2(220, 48);
-        var label = cardButton.GetComponentInChildren<Text>(true);
-        if (label != null) { label.text = "Try again"; label.font = font; label.fontSize = 24; label.supportRichText = false; label.horizontalOverflow = HorizontalWrapMode.Overflow; }
-        cardButton.interactable = true; cardButton.gameObject.SetActive(true);
-        card.SetActive(false);
+        return overlay;
     }
-    private Text CardText(string name, Font font, int size, Color color, float height)
+
+    private Text MakeText(Transform parent, string name, int size, Color color, float height)
     {
         var line = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Text)) { layer = 5 };
         var rect = (RectTransform)line.transform;
-        rect.SetParent(card.transform, false);
-        rect.anchorMin = new Vector2(.1f, height); rect.anchorMax = new Vector2(.9f, height); rect.pivot = new Vector2(.5f, .5f);
-        rect.sizeDelta = new Vector2(0, size * 1.6f);
+        rect.SetParent(parent, false);
         var text = line.GetComponent<Text>();
-        text.font = font; text.fontSize = size; text.color = color; text.alignment = TextAnchor.MiddleCenter;
+        text.font = Font; text.fontSize = size; text.color = color; text.alignment = TextAnchor.MiddleCenter;
         text.horizontalOverflow = HorizontalWrapMode.Wrap; text.verticalOverflow = VerticalWrapMode.Overflow;
         text.supportRichText = false; text.raycastTarget = false;
+        Place(rect, height, size, .1f);
         return text;
+    }
+    // A line centred at `height` (share of the screen), `margin` in from either side, tall enough for its size.
+    private static void Place(RectTransform rect, float height, int size, float margin)
+    {
+        rect.anchorMin = new Vector2(margin, height); rect.anchorMax = new Vector2(1 - margin, height); rect.pivot = new Vector2(.5f, .5f);
+        rect.anchoredPosition = Vector2.zero; rect.sizeDelta = new Vector2(0, size * 1.6f);
+    }
+
+    // Big lettering's soft shadow: three stacked UI shadows, fainter as they spread, so it reads over the night scene.
+    private static Shadow[] SoftShadow(GameObject host)
+    {
+        var shadows = new Shadow[3];
+        for (int i = 0; i < shadows.Length; i++)
+        {
+            var shadow = shadows[i] = host.AddComponent<Shadow>();
+            float spread = 2 + 3.5f * i;
+            shadow.effectColor = new Color(0, 0, 0, .4f - .13f * i);
+            shadow.effectDistance = new Vector2(spread * .5f, -spread);
+            shadow.useGraphicAlpha = true;
+        }
+        return shadows;
+    }
+
+    // A copy of the view's Send button (like Skip opening and Hints), restyled with the view's font; a plain button with
+    // a label without the view.
+    private Button MakeButton(Transform parent, string name, string label, UnityAction action, float height, Vector2 size, int fontSize)
+    {
+        Button button;
+        if (view != null && view.send != null) button = Instantiate(view.send, parent);
+        else
+        {
+            button = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(Button)) { layer = 5 }.GetComponent<Button>();
+            var image = button.GetComponent<Image>(); image.color = new Color(.08f, .10f, .11f, .82f); button.targetGraphic = image;
+            var text = MakeText(button.transform, "Label", fontSize, Parchment, .5f);
+            var textRect = text.rectTransform; textRect.anchorMin = Vector2.zero; textRect.anchorMax = Vector2.one; textRect.offsetMin = textRect.offsetMax = Vector2.zero;
+        }
+        button.name = name;
+        button.transform.SetParent(parent, false);
+        button.onClick.RemoveAllListeners(); button.onClick.AddListener(action);
+        var rect = button.GetComponent<RectTransform>();
+        rect.anchorMin = rect.anchorMax = new Vector2(.5f, height); rect.pivot = new Vector2(.5f, .5f);
+        rect.anchoredPosition = Vector2.zero; rect.sizeDelta = size;
+        var labelText = button.GetComponentInChildren<Text>(true);
+        if (labelText != null)
+        {
+            labelText.text = label; labelText.font = Font; labelText.fontSize = fontSize; labelText.supportRichText = false;
+            labelText.resizeTextForBestFit = false; labelText.horizontalOverflow = HorizontalWrapMode.Overflow;
+        }
+        button.interactable = true; button.gameObject.SetActive(true);
+        return button;
     }
 
     // Space typed into the reply field is text, not a skip (the field is hidden before the challenge; this keeps it so).
@@ -562,8 +993,16 @@ public sealed class ExperienceDirector : MonoBehaviour
     {
         if (fade == null) return;
         fade.color = new Color(0, 0, 0, fadeAlpha * fadeAlpha * (3 - 2 * fadeAlpha));
-        fadeCanvas.enabled = fadeAlpha > 0;
+        RefreshCanvas();
     }
+    // The fade canvas draws while it is black or carries the title, the lettering or a card.
+    private void RefreshCanvas()
+    {
+        if (fadeCanvas == null) return;
+        bool on = fadeAlpha > 0 || Shown(titleRoot) || Shown(card) || Shown(banner);
+        if (fadeCanvas.enabled != on) fadeCanvas.enabled = on;
+    }
+    private static bool Shown(GameObject overlay) => overlay != null && overlay.activeSelf;
 
     // Same construction as the Hints button: a copy of the view's Send button, bottom right, only before the challenge.
     private void RefreshSkip()
@@ -619,32 +1058,39 @@ public sealed class ExperienceDirector : MonoBehaviour
     }
     private void StopSteps() { if (steps != null) steps.Stop(); }
 
-    // The approach must never cost the encounter: log, put the camera home and start Trola directly.
+    // The experience must never cost the encounter: log, put the camera home, take down the title, the lettering and the
+    // cards, and start Trola directly. The view then owns every ending (its own Try again and caption).
     private void Fallback(Exception error)
     {
         Debug.LogException(error, this);
-        Debug.LogWarning("[Experience] The road approach, the walk into the camp and the strike are off for this session; Trola's encounter starts at the gate.", this);
+        Debug.LogWarning("[Experience] The title, the road approach, the walk into the camp, the strike and the outcome lettering are off for this session; Trola's encounter starts at the gate.", this);
         broken = true;
-        try { EndApproach(); EndEntry(); EndDefeat(); } catch (Exception cleanup) { Debug.LogException(cleanup, this); }
+        try { EndTitle(); EndApproach(); EndEntry(); EndDefeat(); ClearOutcome(); } catch (Exception cleanup) { Debug.LogException(cleanup, this); }
+        Title = null; pending = null; RestoreFog();
+        if (titleRoot != null) titleRoot.SetActive(false);
         if (atmosphere != null) atmosphere.ClearCinematicPose();
         fadeAlpha = fadeTarget = 0; Paint();
+        RestoreDialogue();
         if (skipButton != null) skipButton.gameObject.SetActive(false);
         if (Opens && Controller != null && !Controller.IsSuspended && (Controller.IsOpening || !begun)) Controller.Restart();
-        else if (view != null) view.Refresh(); // An entered ending gets the view's own Try again.
+        else if (view != null) view.Refresh(); // An entered, expelled or refused ending gets the view's own Try again.
     }
 
     private void OnDisable()
     {
         if (performer != null) performer.EndWatch();
+        RestoreFog();
     }
 
     private void OnDestroy()
     {
         if (Controller != null) Controller.Restarted -= OnRestarted;
         RestoreDialogue();
+        RestoreFog();
         if (atmosphere != null) atmosphere.ClearCinematicPose();
         if (stepClips != null) foreach (var clip in stepClips) if (clip != null) Destroy(clip);
         if (thud != null) Destroy(thud);
+        if (dimTexture != null) Destroy(dimTexture);
         if (performer != null) performer.StrikeImpact -= OnStrikeImpact;
         if (Instance == this) Instance = null;
     }

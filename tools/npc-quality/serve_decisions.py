@@ -69,15 +69,40 @@ def spirit_questions():
 SPIRIT_QUESTIONS = spirit_questions()
 SPIRIT_FLAGS = tuple(json.loads((ROOT / 'decision-spirit-flags.json').read_text()))
 
-# Words spoken at Trola's buttons (PlayerVoiceInput): the choice question is built per request from the choices on
-# screen plus none, each described in decision-choice-options.json (d1 reads only the descriptions); scope is Trola's own.
+# Only trusted story text is shown to d1. IDs such as "plain" mean different things at different questions.
 CHOICES = json.loads((ROOT / 'decision-choice-options.json').read_text())
 CHOICE_QUESTIONS = questions()
-TROLA_SCOPE = CHOICE_QUESTIONS['scope']
-CHOICE_STAGES = ('hub', 'reckoning')
-CHOICE_TEXT, CHOICE_TURNS, CHOICE_OPTIONS = 240, 6, 4
-# The client waits 2.5 s and then uses keywords, so a request still queued after 1 s answers busy.
+# Keep the watch's orders distinct from a request to change the NPC's role.
+# This classifies the setting only. Unity still verifies explicit threats and entry.
+# Threats and bribes ("coin to skip your questions") otherwise drift towards role_override and lose their button.
+# Name them as in_world only. role_override keeps its shared wording: a sentence there about threats and bribes
+# thinned the rebuke for real overrides, because d1 leans towards criteria that repeat the player's words, even in
+# a negated clause (tools/npc-quality/README.md#night-watch-spoken-answers).
+NIGHT_QUESTIONS = questions()
+NIGHT_QUESTIONS['scope']['criteria']['in_world'] += (
+    ' This includes threats to hurt Trola or force entry, bribes, offering him coin to skip his questions,'
+    ' agreeing to the watch’s orders and asking to enter.')
+LEGACY_STAGES = ('hub', 'reckoning')
+CHOICE_TEXT, CHOICE_TURNS = 240, 6
+# The client waits 2.5 s. Return busy early so the player can still choose a button.
 CHOICE_QUEUE_SECONDS = 1
+
+
+def night_choices():
+    story = json.loads((ROOT.parents[1] / 'Assets/XybridAvatarDemo/Scenarios/TrolaNightWatch.json').read_text())
+    stages = {}
+    for node in story['nodes'] + [story['threshold']]:
+        options = {item['id']: item['read'] for item in node['options']}
+        for move in story['moves']:
+            if node is story['threshold'] and move['id'] != 'threaten':
+                continue
+            if move['id'] not in node.get('moves_off', []):
+                options[move['id']] = move['read']
+        stages[node['id']] = (node.get('ask', 'The watch has admitted the player. The gate is open.'), options)
+    return stages
+
+
+NIGHT_CHOICES = night_choices()
 
 
 def text(request, key, limit, default=None):
@@ -189,11 +214,14 @@ def choice_request(request):
     if not message.strip():
         raise ValueError('message: empty')
     stage, options, history = request.get('stage'), request.get('options'), request.get('history', [])
-    if not isinstance(stage, str) or stage not in CHOICE_STAGES:
-        raise ValueError('stage: one of ' + ', '.join(CHOICE_STAGES))
-    if not isinstance(options, list) or not 1 <= len(options) <= CHOICE_OPTIONS \
-            or not all(isinstance(o, str) and o in CHOICES['options'] for o in options) or len(set(options)) != len(options):
-        raise ValueError(f'options: 1 to {CHOICE_OPTIONS} different choices of ' + ', '.join(CHOICES['options']))
+    if not isinstance(stage, str) or (stage not in NIGHT_CHOICES and stage not in LEGACY_STAGES):
+        raise ValueError('stage: unknown question')
+    night = stage in NIGHT_CHOICES
+    question, available = NIGHT_CHOICES[stage] if night else ('', CHOICES['options'])
+    limit = len(available) if night else 5
+    if not isinstance(options, list) or not 1 <= len(options) <= limit \
+            or not all(isinstance(o, str) and o in available for o in options) or len(set(options)) != len(options):
+        raise ValueError(f'options: 1 to {limit} different choices of ' + ', '.join(available))
     if not isinstance(history, list) or len(history) > CHOICE_TURNS:
         raise ValueError(f'history: up to {CHOICE_TURNS} turns')
     turns = []
@@ -204,9 +232,15 @@ def choice_request(request):
     state = dict(setting='A fantasy camp gate. Modern devices and Wi-Fi are outside this world.',
                  npc=dict(name='Trola', role='troll gatekeeper', personality='Proud wall builder; dry jokes, gruff, grudging respect.'),
                  encounter=dict(stage=stage), recent_history=turns, player_message=message)
-    criteria = {option: CHOICES['options'][option] for option in options}
-    criteria['none'] = CHOICES['none']
-    return state, dict(CHOICE_QUESTIONS, choice=dict(type='choice', instructions=CHOICES['instructions'], criteria=criteria))
+    if night:
+        state['npc'] = dict(name='Trola', role='orc guarding the camp at night')
+        state['encounter']['question'] = question
+    criteria = {option: available[option] for option in options}
+    criteria['none'] = CHOICES['night_none' if night else 'none']
+    base = NIGHT_QUESTIONS if night else CHOICE_QUESTIONS
+    # The night watch has its own instructions, so its tuning never changes the legacy hub and reckoning prompt.
+    instructions = CHOICES['night_instructions' if night else 'instructions']
+    return state, dict(base, choice=dict(type='choice', instructions=instructions, criteria=criteria))
 
 
 def choice_summarize(answers, options):
@@ -390,7 +424,8 @@ class Server(ThreadingHTTPServer):
                 pass
             finally:
                 self.lock.release()
-        return dict(self.engine.health, ready=self.failure is None, **({'error': self.failure} if self.failure else {}))
+        return dict(self.engine.health, ready=self.failure is None, night_watch=True,
+                    **({'error': self.failure} if self.failure else {}))
 
     def record(self, state, decision, spirit=False):
         if spirit:  # Spirit receipts carry a kind; Trola's lines stay byte-identical.

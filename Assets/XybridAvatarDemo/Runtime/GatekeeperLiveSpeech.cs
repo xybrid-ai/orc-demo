@@ -151,7 +151,18 @@ public sealed class GatekeeperLiveSpeech : MonoBehaviour
     {
         get { int n = 0; foreach (var task in requests.Values) if (task.Status == TaskStatus.RanToCompletion) n++; return n; }
     }
-    public string RhubarbPath => Resolve(rhubarbExecutable);
+    public string RhubarbPath
+    {
+        get
+        {
+            string path = Resolve(rhubarbExecutable);
+            // An optional native build can share the Intel distribution's res/ on Macs without Rosetta.
+            if (RuntimeInformation.IsOSPlatform(OSPlatform.OSX) && RuntimeInformation.ProcessArchitecture == Architecture.Arm64
+                && Path.GetFileName(path) == "rhubarb" && File.Exists(path + "-arm64"))
+                return path + "-arm64";
+            return path;
+        }
+    }
     public string ModelPath => Resolve(modelBundle);
     public bool Stalled => stalled;
     public float WaitBudget => provider == Provider.Phonon ? Math.Max(1, preparationTimeout)

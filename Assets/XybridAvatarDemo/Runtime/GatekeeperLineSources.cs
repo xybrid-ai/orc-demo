@@ -34,8 +34,10 @@ public static class GatekeeperLineSources
     {
         bool bounded = scenario.authoredConversation || scenario.debugStartInFreeForm;
         state = new GatekeeperConversationState(new GatekeeperEncounter(bounded ? 3 : scenario.initialPatience, bounded ? 5 : scenario.maxTurns, bounded), assignedNameIndex);
-        var model = PrepareWriter(scenario);
         if (!scenario.debugUsePlaceholderReplies) GatekeeperDecisionService.Prepare(); // Connects during the authored intro, without loading a writer.
+        if (scenario.authoredConversation && scenario.nightWatchSource != null && !scenario.debugStartInFreeForm)
+            return new NightWatchLineSource(scenario, state);
+        var model = PrepareWriter(scenario);
         if (scenario.debugStartInFreeForm) { state.GateOpenRequested = true; return FreeForm(scenario, model); }
         // In LLM mode the writer also words in-world off-topic answers spoken at the buttons (null by default).
         IGatekeeperLineSource first = scenario.authoredConversation
@@ -48,6 +50,7 @@ public static class GatekeeperLineSources
     public static string OpeningText(GatekeeperScenario scenario, GatekeeperEncounter encounter)
     {
         if (scenario == null || encounter == null || !scenario.authoredConversation || scenario.debugStartInFreeForm) return null;
+        if (scenario.nightWatchSource != null) return scenario.ReadNightWatch().Opening.ask;
         try
         {
             var state = new GatekeeperConversationState(new GatekeeperEncounter(encounter.Patience, 5, true));

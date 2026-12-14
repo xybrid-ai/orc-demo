@@ -6,7 +6,7 @@ using UnityEngine.InputSystem;
 public sealed class GatekeeperSpeechControls : MonoBehaviour
 {
     public GatekeeperController controller;
-    private bool visible = true;
+    private bool visible;
     public string debugName = "Mira", debugBusiness = "selling turnips", debugApproaches = "bribe";
     public int debugPatience = 3;
     public GatekeeperOutcome debugEnding = GatekeeperOutcome.Passed;
@@ -21,7 +21,7 @@ public sealed class GatekeeperSpeechControls : MonoBehaviour
         var state = new System.Text.StringBuilder().AppendLine("UTC: " + DateTime.UtcNow.ToString("O"))
             .AppendLine("Phase: " + controller.State + "; queued: " + controller.HasQueuedReply + "; reply: " + controller.QueuedReplyText)
             .AppendLine("Audio: playing=" + audio?.isPlaying + "; paused=" + a?.IsPlaybackPaused + "; listenerPaused=" + AudioListener.pause + "; loop=" + audio?.loop)
-            .AppendLine("Samples: " + audio?.timeSamples + " / " + audio?.clip?.samples + "; pitch=" + audio?.pitch)
+            .AppendLine("Samples: " + (audio != null && audio.clip != null ? audio.timeSamples : 0) + " / " + audio?.clip?.samples + "; pitch=" + audio?.pitch)
             .AppendLine("NPC: ready=" + npc?.IsReady + "; error=" + npc?.LastError)
             .AppendLine(controller.TryGetComponent(out GatekeeperDecisionService decisions) ? decisions.Describe() : "Decisions: not prepared")
             .AppendLine(SpiritSignals.Describe())
@@ -60,7 +60,10 @@ public sealed class GatekeeperSpeechControls : MonoBehaviour
     {
         var controller = UnityEngine.Object.FindAnyObjectByType<GatekeeperController>();
         if (controller == null) return;
-        controller.gameObject.AddComponent<GatekeeperSpeechControls>().controller = controller;
+        var controls = controller.gameObject.AddComponent<GatekeeperSpeechControls>();
+        controls.controller = controller;
+        var scenario = controller.scenario;
+        controls.visible = scenario == null || scenario.nightWatchSource == null || scenario.debugStartInFreeForm;
     }
     public void Jump() => controller.DebugFreeForm(debugName, debugBusiness, debugApproaches, debugEnding, debugPatience);
     private void Update()

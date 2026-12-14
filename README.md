@@ -1,15 +1,15 @@
 # Orc Demo
 
-A standalone Unity gatekeeper encounter: local d1 selects authored replies
-after the scripted encounter, with live Phonon speech using a separately
-supplied cloned voice.
-KittenTTS 2 / paired WarChief remains an optional provider.
-The NPC Tavern remains a separate project:
-https://github.com/xybrid-ai/xybrid-unity-tavern.
-Trola answers each player act with one spoken line; see
-[docs/trola-turns.md](docs/trola-turns.md) before editing his script.
-Hold Left Option to talk instead of typing (Whisper, on device; stage it with
-`python3 tools/setup_asr.py`, see [docs/voice-input.md](docs/voice-input.md)).
+Trola, an orc on night watch, guards a sleeping camp. Choose **Trade**, **Work**,
+**Shelter**, **A message** or **Passing through**. Trola judges your answers and
+Vesper offers advice. The [night-watch tree](docs/night-watch.md) drives both clicks
+and spoken choices. Trola speaks with Phonon and a separately supplied cloned voice.
+KittenTTS 2 with paired WarChief remains available.
+The [NPC Tavern](https://github.com/xybrid-ai/xybrid-unity-tavern) is a separate project.
+
+Hold **Left Option** to talk with local Whisper and d1
+([voice setup](docs/voice-input.md)). Without them the buttons stay visible.
+With speech available, recall suggestions with **Tab** or **Hints**.
 Subtitles appear phrase by phrase as Trola and Vesper speak; see
 [docs/subtitles.md](docs/subtitles.md).
 Each encounter opens on the road: a short walk up to the gate, Vesper's warning
@@ -17,10 +17,9 @@ and Trola's challenge, then the close-up (Space skips; Try again replays it).
 See [docs/approach.md](docs/approach.md).
 The towers and hearth have lookouts, drinking and seated residents, a short walking routine, watch lights and drifting smoke;
 see [docs/camp-activity.md](docs/camp-activity.md).
-Once admitted, the player talks on until they choose to go in ("Go in", or the Enter camp button): a short walk
-through the gate, then an end card. See [docs/entry.md](docs/entry.md).
-Push him too far (demand the gate, or spend his patience on provocation) and Trola strikes: the viewpoint falls, Vesper
-reacts, and Try again replays the encounter. A calm refusal never turns violent. See [docs/defeat.md](docs/defeat.md).
+After admission, thank Trola, ask for advice or **Enter camp**. An explicit threat
+immediately closes the gate, even after admission, and triggers the strike and fall.
+Running out of patience ends in calm refusal. **Try again** replays the approach.
 
 ## Open locally
 
@@ -92,18 +91,23 @@ hashes. Imported/derived assets stay local even outside `Assets/Synty`.
   terms, then prepare it locally. Upstream SHA256:
   `d808fcac6160f69139cca6583e3d66470f2b21fb3b6a1895ee01bf47a29f721e`.
 - The Kokoro `universal.xyb` fallback and Rhubarb Lip Sync 1.14.0 macOS tool
-  and resources under `StreamingAssets`, for the retained debug/speech paths.
+  and resources under `StreamingAssets`. On Apple Silicon, use Rosetta or
+  [stage a native Rhubarb executable](docs/live-speech-debug.md) for lip sync.
 - Optional and not in `local-assets.json`: Vesper's pinned Apache-2.0 stock
   voice, `Assets/StreamingAssets/Phonon/spirit.safetensors` with its
   provenance, staged by `tools/setup_spirit_voice.py`, and your own camp laugh
   clips under `Assets/XybridAvatarDemo/Resources/CampAmbience/`.
 
-Free talk uses a bank of authored replies selected by d1's topic and intent.
+## Legacy dialogue experiments
+
+The debug free-talk mode uses a bank of authored replies selected by d1's topic and intent.
 Gemma no longer preloads. The game owns facts, patience, admission and endings;
 without d1 it uses narrow factual routes and neutral authored fallbacks.
 F4 shows the writer, topic and decision status. To compare the historical
-Gemma writer explicitly, launch Unity with `-xybridWriter gemma`; it then
-preloads during the intro and writes planned replies with the grounded context that won the
+Gemma writer, launch Unity with `-xybridWriter gemma`. This selects the old name
+and business conversation, as do the legacy voice self-tests. Toggle direct
+free-form start in the Xybrid menu to skip straight to free talk.
+It writes planned replies with the grounded context that won the
 [context experiment](docs/gemma-context-experiment-2026-11-03.md) (same parser and policy).
 See the [blind reading and implementation](docs/authored-replies-2026-11-03.md).
 

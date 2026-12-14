@@ -18,7 +18,11 @@ The standard Xybrid 0.16.0 macOS native omits the zzz engine (it ships only in c
 
 See `voice-performance.md` for the single-observation measurements and their limitations.
 
-Rhubarb 1.14.0 for macOS is Intel-only and requires Rosetta on Apple silicon. When it cannot start
+The bundled Rhubarb 1.14.0 executable requires Rosetta on Apple silicon. To run natively,
+put a local build of the same version named `rhubarb-arm64` beside `rhubarb`. It shares
+the existing `res/` directory. Keep the original executable for asset verification.
+
+When Rhubarb cannot start
 on a Mac (bad CPU type, or Mono exit 255 with empty stderr), `Pronunciation` in the timing data
 means the game used the CMU dictionary under Rhubarb's `res/sphinx`. It estimates mouth shapes
 inside each word using the clip's pauses and the subtitle aligner. Unknown names use letter shapes.

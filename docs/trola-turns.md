@@ -1,5 +1,7 @@
 # Trola's turns: one reply per player act
 
+> NightWatchLineSource joins the reply and next question into one spoken line. The gate opening has its own greeting. Its two idle reminders and its clarification of an unsure answer each join a short lead to the current question's re-ask, and reminders stay out of the history ([Waiting](night-watch.md#waiting)). See [Night watch](night-watch.md) for the default encounter. The earlier dialogue examples below describe the legacy scenario, whose idle taunt repeats every `idle_seconds`.
+
 Each thing the player does gets one answer from Trola: a single line, synthesized
 as one Phonon clip and shown as one subtitle. The answer responds to what the
 player said, then hands the turn back with the next question.

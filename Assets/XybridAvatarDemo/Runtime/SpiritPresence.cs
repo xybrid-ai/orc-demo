@@ -76,7 +76,6 @@ public sealed class SpiritPresence : MonoBehaviour
         var outline = line.gameObject.AddComponent<Outline>();
         outline.effectColor = new Color(.45f, .80f, 1, .25f); outline.effectDistance = new Vector2(1.2f, -1.2f);
         nameTag = MakeText("Spirit name", textCanvas.transform, font, 16, FontStyle.Normal, LineColor, .83f, new Vector2(300, 24));
-        nameTag.rectTransform.anchoredPosition = new Vector2(0, 52);
         particles = FindObjectsByType<ParticleSystem>();
         particleSpeeds = Array.ConvertAll(particles, system => system.main.simulationSpeed);
         built = true;
@@ -196,6 +195,13 @@ public sealed class SpiritPresence : MonoBehaviour
         if (!built) return;
         lineText = text ?? ""; linePhrases = GatekeeperSubtitleTiming.Phrases(lineText); revealVisible = -1;
         nameTag.text = Spaced(spiritName); nameTag.enabled = firstOfSession;
+        // Skipping the road can make the longer business introduction her first line.
+        if (firstOfSession)
+        {
+            line.supportRichText = false;
+            line.text = lineText;
+            nameTag.rectTransform.anchoredPosition = Vector2.up * Mathf.Max(52, line.preferredHeight * .5f + 18);
+        }
         lineAlpha = 0; lineTarget = 1;
     }
 

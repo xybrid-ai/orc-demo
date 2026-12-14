@@ -187,8 +187,28 @@ public sealed class GatekeeperController : MonoBehaviour
     }
 
     public bool IsWaitingForPlayer => IsWaiting;
+    // Seconds into the current waiting period (holds excluded); 0 while he speaks. Under a reminder schedule the period
+    // runs on through a reminder's playback, so this is measured from the hand-back, not from the last reminder.
     public float IdleElapsed => IsWaiting ? IdleNow - idleSince : 0;
-    public float IdleTauntSeconds => Prompt.IdleSeconds;
+    // When the next taunt or reminder is due, in IdleElapsed seconds, for the performer's restlessness. A spent reminder
+    // schedule keeps its last time, so he stays restless through the silence that follows.
+    public float IdleTauntSeconds
+    {
+        get
+        {
+            var schedule = Prompt.IdleReminders;
+            if (schedule == null) return Prompt.IdleSeconds;
+            float next = NextReminderSeconds;
+            return next >= 0 ? next : schedule.Count > 0 ? schedule[schedule.Count - 1] : 0;
+        }
+    }
+    // Idle reminders (GatekeeperPresentation.IdleReminders, docs/night-watch.md#waiting): how many this waiting period has
+    // had, when the next is due in IdleElapsed seconds (-1: none left, or no schedule), and which one is being prepared or
+    // spoken now (0 the first; -1 while he waits or performs anything else).
+    public int RemindersGiven { get; private set; }
+    public float NextReminderSeconds => GatekeeperIdleReminders.Next(Prompt.IdleReminders, RemindersGiven);
+    public int ReminderPlaying => IsWaiting ? -1 : performingReminder;
+    private int performingReminder = -1; // The reminder the current (or, while waiting, the last) performance answers.
     public bool IsSuspended => suspended;
     public GatekeeperMood Mood => Encounter?.Mood ?? GatekeeperMood.Bored;
     public GatekeeperOutcome Outcome => Encounter?.Outcome ?? GatekeeperOutcome.Playing;
@@ -213,8 +233,9 @@ public sealed class GatekeeperController : MonoBehaviour
     public float ReadableSeconds(string text) =>
         Mathf.Clamp(subtitleHoldBase + (text ?? "").Length / Mathf.Max(1, subtitleCharactersPerSecond), subtitleHoldMinimum, subtitleHoldMaximum);
     private float idleSince;
-    // Owner-keyed holds freeze (never reset) the idle-taunt clock: the restlessness pauses, and on the last
-    // release the clock resumes where it stopped. Holds never block Choose, Submit or Interrupt.
+    // Owner-keyed holds freeze (never reset) the idle-taunt clock: the restlessness and reminders pause, and on the last
+    // release the clock resumes where it stopped. Holds never block Choose, Submit or Interrupt. Holders: Vesper's advice,
+    // the hint preview and recall (GatekeeperView), recording, transcription and a spoken answer (PlayerVoiceInput).
     private readonly Dictionary<object, float> idleHolds = new Dictionary<object, float>();
     private float idleHeldAt;
     private const float MaxIdleHoldSeconds = 20;
@@ -229,6 +250,7 @@ public sealed class GatekeeperController : MonoBehaviour
     }
     public void ReleaseIdle(object owner) { if (owner != null && idleHolds.Remove(owner) && idleHolds.Count == 0) idleSince += Time.realtimeSinceStartup - idleHeldAt; }
     private void ClearIdleHolds() { if (idleHolds.Count == 0) return; idleSince += Time.realtimeSinceStartup - idleHeldAt; idleHolds.Clear(); }
+    private void EndReminders() { RemindersGiven = 0; performingReminder = -1; }
     // Each subscriber runs in isolation: a failing one is logged and never stops the input or the others.
     private void RaisePlayerActed(GatekeeperInputKind kind, string label)
     {
@@ -250,7 +272,21 @@ public sealed class GatekeeperController : MonoBehaviour
     public bool IsPreparedReaction { get; private set; }
     private float reactionStarted;
     public int PreparedReactionCount => reactions?.Count ?? 0;
-    private void Awake() { reactions = new GatekeeperReactions(); }
+    private void Awake()
+    {
+        reactions = new GatekeeperReactions();
+        if (GatekeeperLineSources.UsesGemma) UseLegacyConversation();
+    }
+
+    // The writer trial and original voice self-tests exercise name capture and free talk.
+    // Select their script on a private copy so the scene's next run still starts on night watch.
+    internal void UseLegacyConversation()
+    {
+        if (scenario == null || !scenario.authoredConversation || scenario.nightWatchSource == null) return;
+        scenario = Instantiate(scenario);
+        scenario.nightWatchSource = null;
+        scenario.captureName = true;
+    }
 
     private IEnumerator Start()
     {
@@ -314,7 +350,7 @@ public sealed class GatekeeperController : MonoBehaviour
         source = GatekeeperLineSources.Create(scenario, conversation?.AssignedNameIndex ?? 0, out conversation);
         Encounter.PatienceChanged += ForwardPatience;
         PatienceChanged?.Invoke(Patience, Patience);
-        CurrentLine = null; ClearIdleHolds(); Restarted?.Invoke();
+        CurrentLine = null; ClearIdleHolds(); EndReminders(); Restarted?.Invoke();
         return true;
     }
     private void EndOpening() { IsOpening = IsSettling = false; openingVoice = null; openingText = null; }
@@ -329,7 +365,7 @@ public sealed class GatekeeperController : MonoBehaviour
     public void Suspend()
     {
         if (suspended) return;
-        Cancel(); EndOpening(); EntryRequested = false; suspended = true; CurrentText = ""; CurrentLine = null; RevealWhole();
+        Cancel(); EndOpening(); EntryRequested = false; suspended = true; CurrentText = ""; CurrentLine = null; RevealWhole(); EndReminders();
         SetState(Phase.Inactive);
     }
     public void Resume() { if (!suspended) return; suspended = false; Restart(); }
@@ -341,7 +377,7 @@ public sealed class GatekeeperController : MonoBehaviour
         liveSpeech.ResetSession(); prefetch.Clear();
         source = lineSource; conversation = state; Encounter.PatienceChanged += ForwardPatience;
         PatienceChanged?.Invoke(Patience, Patience);
-        CurrentLine = null; ClearIdleHolds(); Restarted?.Invoke();
+        CurrentLine = null; ClearIdleHolds(); EndReminders(); Restarted?.Invoke();
         Begin(new GatekeeperPlayerInput(GatekeeperInputKind.Start));
     }
     public bool Submit(string text)
@@ -362,9 +398,10 @@ public sealed class GatekeeperController : MonoBehaviour
     {
         if (!AcceptsChoice || index < 0 || index >= CurrentChoices.Count) return false;
         RaisePlayerActed(GatekeeperInputKind.Choice, CurrentChoices[index].label);
-        Begin(new GatekeeperPlayerInput(GatekeeperInputKind.Choice, choice: index)); return true;
+        Begin(new GatekeeperPlayerInput(GatekeeperInputKind.Choice, SpokenWords, index)); return true;
     }
-    // A button picked by voice (PlayerVoiceInput): exactly a click, with the player's words shown instead of the choice's say.
+    // A button picked by voice (PlayerVoiceInput): exactly a click, with the player's words shown instead of the choice's say
+    // and carried in the input's Text, so the line source records what was actually said in the history d1 reads.
     public bool ChooseSpoken(int index, string words)
     {
         SpokenWords = string.IsNullOrWhiteSpace(words) ? null : words;
@@ -399,7 +436,12 @@ public sealed class GatekeeperController : MonoBehaviour
         RaisePlayerActed(GatekeeperInputKind.Interrupt, "");
         Begin(new GatekeeperPlayerInput(GatekeeperInputKind.Interrupt));
     }
-    public void NotifyActivity() { idleSince = IdleNow; }
+    // A fresh waiting period: the idle clock restarts and so does the reminder schedule.
+    public void NotifyActivity() { idleSince = IdleNow; RemindersGiven = 0; }
+    // Debug and the Editor confirmation: count `seconds` more of waiting, as if the player had stood silent that long, so
+    // a reminder can be reached without waiting for it. Holds still freeze the clock from there.
+    // Only while he waits and nothing holds the clock; otherwise it does nothing.
+    public void DebugWait(float seconds) { if (seconds > 0 && IsWaiting && !IsIdleHeld) idleSince -= seconds; }
     // GatekeeperBarrier, every frame both doors stand fully open: the encounter's gate is open (entry needs it), and a
     // wait for the gate ends.
     public void NotifyGateOpened()
@@ -423,17 +465,30 @@ public sealed class GatekeeperController : MonoBehaviour
                 foreach (var owner in expired) ReleaseIdle(owner);
             }
         }
-        if (!suspended && source != null && IsWaiting && !IsSettling && !EntryRequested && Prompt.IdleSeconds > 0 && IdleNow - idleSince >= Prompt.IdleSeconds)
+        if (suspended || source == null || !IsWaiting || IsSettling || EntryRequested) return;
+        float waited = IdleNow - idleSince;
+        var schedule = Prompt.IdleReminders;
+        if (schedule != null)
+        {
+            int due = GatekeeperIdleReminders.Due(schedule, RemindersGiven, waited);
+            if (due < 0) return;
+            RemindersGiven = due + 1;
+            Begin(new GatekeeperPlayerInput(GatekeeperInputKind.Idle, reminder: due));
+        }
+        else if (Prompt.IdleSeconds > 0 && waited >= Prompt.IdleSeconds)
             Begin(new GatekeeperPlayerInput(GatekeeperInputKind.Idle));
     }
     private void Begin(GatekeeperPlayerInput input, bool interruptSpeech = true)
     {
         MarkTrigger(input.Kind == GatekeeperInputKind.Text ? "typed input" : input.Kind == GatekeeperInputKind.Choice ? "choice"
-            : input.Kind == GatekeeperInputKind.Start ? "start" : input.Kind == GatekeeperInputKind.Idle ? "idle taunt"
+            : input.Kind == GatekeeperInputKind.Start ? "start" : input.Kind == GatekeeperInputKind.Idle ? (input.Reminder >= 0 ? "idle reminder" : "idle taunt")
             : input.Kind == GatekeeperInputKind.Interrupt ? "interruption" : input.Kind == GatekeeperInputKind.Enter ? "entry"
             : input.Kind == GatekeeperInputKind.OffTopic || input.Kind == GatekeeperInputKind.OutOfWorld || input.Kind == GatekeeperInputKind.Unclear || input.Kind == GatekeeperInputKind.Neutral ? "spoken answer"
             : input.Kind.ToString());
         performing = input.Kind;
+        // Anything but a reminder (a response, a start, an entry) begins a new reminder schedule at once.
+        performingReminder = input.Kind == GatekeeperInputKind.Idle ? input.Reminder : -1;
+        if (input.Kind != GatekeeperInputKind.Idle) RemindersGiven = 0;
         Cancel(interruptSpeech); SetState(Phase.Inactive);
         performance = StartCoroutine(Perform(input, revision));
     }
@@ -570,7 +625,9 @@ public sealed class GatekeeperController : MonoBehaviour
         }
         if (version != revision) yield break;
         IsPreparedReaction = false;
-        Encounter.ChangePatience(line.patience_delta); debugLine.patienceAfter = Patience; debugLine.voice = LastGenerated; conversation.Record("Troll", line.text);
+        Encounter.ChangePatience(line.patience_delta); debugLine.patienceAfter = Patience; debugLine.voice = LastGenerated;
+        // An idle reminder is not a turn: d1 (/decide, /choose) and the writer never see it in the history.
+        if (performingReminder < 0) conversation.Record("Troll", line.text);
         if (failure == null)
         {
             var voice = scenario.Voice(Mood);
@@ -813,7 +870,10 @@ public sealed class GatekeeperController : MonoBehaviour
     private void SetState(Phase phase)
     {
         State = phase; phaseStartedAt = Time.realtimeSinceStartup; if (phase == Phase.Speaking) SpeechStartedFrame = Time.frameCount;
-        if (IsWaiting) NotifyActivity(); Changed?.Invoke();
+        // Handing the turn back starts a waiting period, except after a scheduled reminder: that one carries on, so the
+        // next reminder is timed from the original hand-back. A repeating taunt restarts the clock as before.
+        if (IsWaiting && performingReminder < 0) NotifyActivity();
+        Changed?.Invoke();
     }
     // Stops at a Try again state. Only for errors that leave no line to show; voice failures never get here.
     private void Halt(string error)
@@ -821,7 +881,7 @@ public sealed class GatekeeperController : MonoBehaviour
         EndOpening(); EntryRequested = false; requestCancellation.Cancel();
         if (character != null) character.StopSpeech();
         if (liveSpeech != null) liveSpeech.ResetSession();
-        prefetch.Clear(); CurrentText = "Something went wrong at the gate. Try again."; RevealWhole(); ClearIdleHolds();
+        prefetch.Clear(); CurrentText = "Something went wrong at the gate. Try again."; RevealWhole(); ClearIdleHolds(); EndReminders();
         SetState(Phase.VoiceFailed); Debug.LogError("[Gatekeeper] " + error, this);
     }
     private void OnDisable()

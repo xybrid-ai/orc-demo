@@ -13,8 +13,9 @@ public sealed class GatekeeperDecisionService : MonoBehaviour, IGatekeeperDecisi
     // "-xybridDecisions http://127.0.0.1:<port>/" selects another local server.
     public static bool UseD1 = true;
     public bool IsAvailable => UseD1 && connected;
+    public bool NightWatchAvailable => IsAvailable && nightWatch;
     private GatekeeperDecisionClient client;
-    private volatile bool connected;
+    private volatile bool connected, nightWatch;
     private volatile string status = "connecting", lastError = "";
     // After failed decisions the health check waits 5, 10 ... 30 s before reconnecting, so a
     // d1 that answers health but fails or stalls on decisions costs one clarification per wait.
@@ -71,6 +72,7 @@ public sealed class GatekeeperDecisionService : MonoBehaviour, IGatekeeperDecisi
                 while (!health.IsCompleted) yield return null;
                 var result = health.Status == TaskStatus.RanToCompletion ? health.Result : null;
                 bool ready = result != null && result.ready && result.SupportsTopics;
+                nightWatch = ready && result.night_watch;
                 if (ready && !connected && DateTime.UtcNow.Ticks < Interlocked.Read(ref retryAt)) status = "waiting after a failed decision";
                 else if (ready && !connected)
                 {

@@ -884,7 +884,7 @@ public sealed class GatekeeperPerformer : MonoBehaviour
             if (ready) HoldContact();
             return; // Saying a friend's name is sincere. Skip the usual suspicious squint.
         }
-        if (ready && line.id == "name-ask") HoldContact();
+        if (ready && (line.id == "name-ask" || line.id == "challenge")) HoldContact();
         foreach (string slot in new[] { gatekeeper.PlayerName, gatekeeper.MangledName, gatekeeper.Business })
         {
             if (string.IsNullOrEmpty(slot) || slot.Length < settings.repeatMinimumLength) continue;

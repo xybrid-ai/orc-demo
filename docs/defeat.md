@@ -1,5 +1,7 @@
 # Provoked defeat
 
+> An explicit threat immediately triggers defeat on the night watch. Ordinary patience exhaustion is a calm refusal. See [Night watch](night-watch.md) for the default encounter. The earlier dialogue examples below describe the legacy scenario.
+
 When the player pushes Trola too far, he strikes. This happens when they demand the gate, or when their provocations use up his patience. He winds up and swings at the viewer. The viewpoint jolts back and falls to the ground, Vesper reacts, and the screen fades to an end card with **Try again**. A calm refusal never turns violent.
 
 This is milestone 4 of the encounter UX roadmap. It relies on the ending reasons added in milestone 3 ([docs/entry.md](entry.md)). Only `Expelled` strikes; `Refused`, `Departed` and `Entered` never do.
@@ -13,11 +15,11 @@ This is milestone 4 of the encounter UX roadmap. It relies on the ending reasons
 | +0.78 s | The swing (0.16 s) accelerates into the viewer, and the blow lands. At the same frame the camera jolts back and up with a shake, the picture dips to black and recovers to a dazed level, a low body thud and one heavy drum hit sound, and the camp falls quiet. The dialogue fades out. |
 | +0.86 s after the blow | The viewpoint falls to the ground, landing about 0.55 m back with a smaller thud. It ends rolled 70° onto its side, about 0.3 m up, looking up at Trola. His eyes follow it down. |
 | +0.5 s on the ground | Vesper reacts, the first time in a Play session with "Ow. He meant that one, stay down a moment, then we try again." and afterwards with "Down again. Maybe ask him nicely next time." |
-| Once she has finished (≥ 2.2 s on the ground, ≤ 8 s) | A 1.3 s fade to black, then the end card: "Thrown out", "You pushed Trola too far.", and **Try again**, which replays the road approach. |
+| Once she has finished (≥ 2.2 s on the ground, ≤ 8 s) | A 1.3 s fade to black, then the end card fades in over 1 s: **THROWN OUT** in large crimson Cinzel lettering with a soft shadow, the reason (the night watch's expelled card, or "You pushed Trola too far."), and **Try again**, which replays the road approach. |
 
 He follows through and recovers to his idle pose over about 1.25 s after the blow, while the viewpoint is falling.
 
-A threat that does not end the encounter, such as **Threaten** at the hub, follows the conversation rules as before: no strike. A calm refusal (a toll or a joke that falls flat at low patience) ends with "Walk away…" and the view's own Try again, at the gate.
+A threat that does not end the encounter, such as **Threaten** at the hub, follows the conversation rules as before: no strike. A calm refusal (a toll or a joke that falls flat at low patience) ends with "Walk away…" and **ACCESS DENIED**, its reason and Try again, at the gate, with no strike and no black ([Outcome lettering](entry.md#outcome-lettering)). An ACCESS GRANTED still fading when a threat closes the gate again is cleared as he strikes.
 
 ## Ownership and coordination
 
@@ -32,15 +34,15 @@ A threat that does not end the encounter, such as **Threaten** at the hub, follo
 - **`ExperienceDirector`** owns the defeat:
   - **Start:** when the encounter ends `Expelled` (`OwnsEnding`), it calls `Strike()` after `strikeDelay`.
   - **The fall:** the frame `StrikeImpact` arrives, it takes the camera through a `Knockdown`.
-  - **Effects:** it dips the fade, plays the thuds, calls `CampSoundscape.Strike()`, cues Vesper, and shows the card.
+  - **Effects:** it dips the fade, plays the thuds, calls `CampSoundscape.Strike()`, cues Vesper, and shows the card with its THROWN OUT lettering (`OutcomeLettering`). The reason stays a child of the card beside Try again.
   - **Camera ownership:** `TrolaAtmosphere` is still the single camera writer. The fall's pose (and its depth-of-field focus on Trola's face) is renewed every frame and lapses if the director stops.
-  - **Fallbacks:** if the impact event is lost, a timer stands in for it (strike time + 0.4 s). If the director has failed, the view's Try again shows as usual, without the fall.
+  - **Fallbacks:** if the impact event is lost, a timer stands in for it (strike time + 0.4 s). If the director has failed, the view's Try again shows as usual, without the fall or the lettering.
 - **`Knockdown`** is the pure timeline of the camera: waiting through the wind-up, recoil, fall, ground, black, card. It waits for Vesper (quiet), never longer than `maxGround`.
 - **`SpiritDirector`** says her reaction (`PrepareReaction`, `SayReaction`, `IsReacting`, `EndReaction`). It is chosen and prefetched as he winds up and said from the ground. While it is active, no checkpoint logic can stop her voice. The lines are in `Resources/Spirit/SpiritLines.json` (`defeat.first`, `defeat.again`) and carry no name.
 - **`CampSoundscape`** plays one heavy drum hit on `Strike()` instead of the three-hit refusal, and the camp goes quiet.
 - **Story data:** the `expelled` node in `TrolaAuthoredConversation.json` ends on `refuse-out` alone (now `ends_scene`, mirrored in `TrolaGatekeeper.asset`). Free talk plays the same line before its own expulsion.
 
-Restart, Try again, a debug restart or a jump clear everything: the performer drops the strike (`Restarted`), the director drops the fall, the black and the card, and Vesper drops her reaction.
+Restart, Try again, a debug restart or a jump clear everything: the performer drops the strike (`Restarted`), the director drops the fall, the black, the lettering and the card, and Vesper drops her reaction.
 
 ## Tuning
 
@@ -62,7 +64,7 @@ On the runtime `GatekeeperPerformer` (`strike`) and `ExperienceDirector` (`defea
 | `defeatTiming.fadeSeconds`, `cardDelay` | 1.3, 0.4 s | The fade to black and the card. |
 | `impactDip`, `dazed`, `impactRecover` | 0.55, 0.18, 0.7 s | The picture's dip at the blow and the daze it settles to. |
 | `impactVolume` | 1 | The body thud (the landing plays at half). |
-| `cardDefeatTitle`, `cardDefeat` | see above | End card text. |
+| `cardDefeatTitle`, `cardDefeat` | THROWN OUT, "You pushed Trola too far." | End card heading and the reason when the encounter gives none. The lettering's size, colour and fade are shared with the other outcomes ([docs/entry.md](entry.md#tuning)). |
 
 F4 shows "Knocked down: stage, seconds" during the fall.
 
@@ -77,4 +79,5 @@ F4 shows "Knocked down: stage, seconds" during the fall.
   - the recoil and fall, and the dazed ground view;
   - the sound of the blow;
   - Vesper's lines;
+  - THROWN OUT over black, with the reason and Try again;
   - a calm refusal staying calm.

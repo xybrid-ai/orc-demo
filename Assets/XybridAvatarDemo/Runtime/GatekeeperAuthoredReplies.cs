@@ -76,11 +76,13 @@ public static class GatekeeperAuthoredReplies
                     text = "A turnip? Keep it, I've had enough of the cook's turnip stew to last a winter.";
                 else if (topic == GatekeeperTopic.Fire && state.Outcome != GatekeeperOutcome.Passed && state.Outcome != GatekeeperOutcome.Liked)
                     text = "Don't take a warm fire for permission to pass. There's still a gate between us.";
+                else if (topic == GatekeeperTopic.Player && string.IsNullOrEmpty(state.Name))
+                    text = "I'll remember you. Hard to forget a traveller who talks this much.";
                 else
                     text = Pick(state, Topics.TryGetValue(topic, out var lines) ? lines : Topics[GatekeeperTopic.Other]);
                 break;
         }
-        text = GatekeeperNames.Resolve(text, state.Name, GatekeeperNames.Mangle(state.Name), state.Business);
+        text = GatekeeperNames.Resolve(text, state.Name, state.MangledName, state.Business);
         return plan.Assemble(text);
     }
 

@@ -23,10 +23,13 @@ public static class XybridAuthoredGatekeeperScene
         var controller = UnityEngine.Object.FindFirstObjectByType<GatekeeperController>();
         if (controller == null || controller.scenario == null) throw new InvalidOperationException("The existing conversation is required.");
         var scenario = controller.scenario;
-        Undo.RecordObject(scenario, "Author the troll gatekeeper encounter");
+        Undo.RecordObject(scenario, "Author the night watch");
+        scenario.nightWatchSource = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/XybridAvatarDemo/Scenarios/TrolaNightWatch.json");
+        if (scenario.nightWatchSource == null) throw new FileNotFoundException("Install the night watch JSON.");
         scenario.authoredSource = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/XybridAvatarDemo/Scenarios/TrolaAuthoredConversation.json");
         if (scenario.authoredSource == null) throw new FileNotFoundException("Install the authored source JSON.");
-        scenario.authoredConversation = scenario.captureName = true;
+        scenario.authoredConversation = true;
+        scenario.captureName = false;
         scenario.debugStartInFreeForm = false;
         scenario.initialPatience = 3;
         scenario.lines = scenario.ReadStory().lines;
@@ -55,7 +58,7 @@ public static class XybridAuthoredGatekeeperScene
         }
         EditorUtility.SetDirty(scenario);
         EditorSceneManager.MarkSceneDirty(scene); EditorSceneManager.SaveScene(scene); AssetDatabase.SaveAssets();
-        Debug.Log("[Gatekeeper] Authored two-slot, four-approach, three-ending encounter saved.");
+        Debug.Log("[Gatekeeper] Night watch saved with five businesses and the legacy debug conversation.");
     }
 
     [MenuItem("Xybrid/Avatar Demo/Toggle Direct Free Form Start")]

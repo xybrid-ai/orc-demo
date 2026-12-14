@@ -4,7 +4,7 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 
-public enum SpiritStage { None, Name, Business, Hub, Reckoning, FreeTalk, Ended }
+public enum SpiritStage { None, Name, Business, Hub, Reckoning, FreeTalk, Ended, NightWatch }
 public enum SpiritBand { Done, Furious, Annoyed, Wary, Listening, Warm }
 public enum SpiritMomentKind { Whisper, Counsel }
 public enum SpiritTrigger { Intro, NameAssigned, HubFirst, HubSecond, Reckoning, AfterTaunt, Ending, FreeTalk, Summon }
@@ -47,7 +47,8 @@ public sealed class SpiritCheckpoint
     public int TrolaLastDelta; public double Now;
     public string VisitKey => Stage + ":" + HubRoundsDone + ":" + Visit;
     // Identity of a real choice checkpoint, unchanged by neutral remarks, clarification or idle taunts.
-    public string AdviceKey => Stage + ":" + HubRoundsDone + ":" + string.Join(",", UsedTargets);
+    public string AdviceKey => Stage == SpiritStage.NightWatch ? Stage + ":" + NodeId + ":" + Visit
+        : Stage + ":" + HubRoundsDone + ":" + string.Join(",", UsedTargets);
 }
 public sealed class SpiritCue
 {

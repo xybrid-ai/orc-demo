@@ -12,7 +12,7 @@ public sealed class SpiritDirector : MonoBehaviour
     public const string LinesResource = "Spirit/SpiritLines";
     private const int MaxErrors = 3, JournalSize = 40;
     private const float OpeningDelay = .35f, LineWatchdog = 30;
-    private static bool explanationUsed, approachWarned, defeatSeen;
+    private static bool explanationUsed, lessonUsed, approachWarned, defeatSeen;
 
     public static SpiritDirector Instance { get; private set; }
     public GatekeeperController Controller { get; private set; }
@@ -50,7 +50,7 @@ public sealed class SpiritDirector : MonoBehaviour
 
     // Encounter restart deliberately does not reset onboarding; a new Play session does, including without domain reload.
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void ResetPlaySession() { explanationUsed = approachWarned = defeatSeen = false; Instance = null; }
+    private static void ResetPlaySession() { explanationUsed = lessonUsed = approachWarned = defeatSeen = false; Instance = null; }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void Install()
@@ -102,6 +102,13 @@ public sealed class SpiritDirector : MonoBehaviour
         OnChanged();
     }
 
+    // A refusal leaves the player at the gate. Vesper can speak over the retry screen until they restart.
+    private bool NightRefusal => Controller.State == GatekeeperController.Phase.Ended
+        && Controller.Ending == GatekeeperEnding.Refused && !string.IsNullOrEmpty(Controller.Prompt.NightNode);
+
+    private static SpiritCue NightCue(string key, string text) => string.IsNullOrWhiteSpace(text) ? null
+        : new SpiritCue { LineId = "night." + key, Family = "night", Key = key, Text = text, Rule = "authored night watch" };
+
     private void OnChanged()
     {
         if (!built || broken) return;
@@ -110,13 +117,14 @@ public sealed class SpiritDirector : MonoBehaviour
             if (Controller.State == GatekeeperController.Phase.Ended && EndedAt < 0) EndedAt = Time.realtimeSinceStartup;
             if (Controller.IsOpening && Active) { Voice.Arm(); return; } // No checkpoint yet; the approach owns her line.
             if (reactionActive) return; // The strike owns her line.
-            if (!Controller.IsWaitingForPlayer || !Active)
+            if (!Active || !Controller.IsWaitingForPlayer && !NightRefusal)
             {
                 CancelAdvice(true);
                 return;
             }
-            Voice.Arm(); // Warm her second engine at the first wait; speech is only offered at choice checkpoints.
-            if (Controller.State == GatekeeperController.Phase.AwaitingInput && Controller.CurrentChoices.Count > 0) EnterCheckpoint();
+            Voice.Arm();
+            if (NightRefusal || Controller.State == GatekeeperController.Phase.AwaitingInput && Controller.AcceptsChoice)
+                EnterCheckpoint();
         }
         catch (Exception error) { Fail(error); }
     }
@@ -125,11 +133,15 @@ public sealed class SpiritDirector : MonoBehaviour
     {
         var labels = new List<string>();
         foreach (var choice in Controller.CurrentChoices) if (choice != null) labels.Add(choice.label ?? "");
-        string node = Advisor.NodeFor(labels);
+        var prompt = Controller.Prompt;
+        bool night = !string.IsNullOrEmpty(prompt.NightNode);
+        // A final interruption can cause refusal without advancing the turn or changing the question.
+        string node = NightRefusal ? "refused" : night ? prompt.NightNode : Advisor.NodeFor(labels);
         var approaches = Controller.Conversation?.Approaches ?? (IReadOnlyList<string>)Array.Empty<string>();
         var checkpoint = new SpiritCheckpoint
         {
-            Stage = node == SpiritAdvisor.ReckoningNode ? SpiritStage.Reckoning : SpiritStage.Hub,
+            Stage = night ? SpiritStage.NightWatch : node == SpiritAdvisor.ReckoningNode ? SpiritStage.Reckoning : SpiritStage.Hub,
+            Visit = Controller.Turns,
             NodeId = node, HubRoundsDone = Controller.Turns, Patience = Controller.Patience, Choices = labels,
             UsedTargets = approaches, LastChoiceLabel = lastChoice, LastApproach = lastApproach,
             PreviousApproachRepeated = previousRepeated, PlayerName = Controller.PlayerName ?? ""
@@ -138,9 +150,13 @@ public sealed class SpiritDirector : MonoBehaviour
         if (!checkpoints.Add(checkpoint.AdviceKey)) return;
         CancelAdvice(true);
         Checkpoint = checkpoint;
-        CurrentCue = Lines.AdviserCue(checkpoint, !explanationUsed);
+        bool intro = !string.IsNullOrEmpty(prompt.NightAdviceAgain);
+        string advice = intro && explanationUsed ? prompt.NightAdviceAgain : prompt.NightAdvice;
+        CurrentCue = night ? NightCue(node, prompt.NightLesson && lessonUsed ? null : advice)
+            : Lines.AdviserCue(checkpoint, !explanationUsed);
         if (CurrentCue == null) return;
-        explanationUsed = true; // An interrupted explanation is consumed too; never force the player to hear it again.
+        if (prompt.NightLesson) lessonUsed = true;
+        if (!night || intro) explanationUsed = true; // An interrupted explanation is consumed too.
         advicePending = true; started = false; token++;
         arrivalFrame = Time.frameCount; openingAt = Time.realtimeSinceStartup + OpeningDelay;
         deadline = openingAt + Lines.timing.voice_wait + LineWatchdog;
@@ -161,7 +177,13 @@ public sealed class SpiritDirector : MonoBehaviour
         try
         {
             CancelAdvice(true);
-            approachCue = Lines.ApproachCue(!approachWarned);
+            var scenario = Controller.scenario;
+            if (scenario.nightWatchSource != null && !scenario.debugStartInFreeForm)
+            {
+                var lines = scenario.ReadNightWatch().vesper;
+                approachCue = NightCue("approach", approachWarned ? lines.approach_again : lines.approach_first);
+            }
+            else approachCue = Lines.ApproachCue(!approachWarned);
             if (approachCue == null) return;
             approachActive = true;
             Voice.Arm();
@@ -202,7 +224,12 @@ public sealed class SpiritDirector : MonoBehaviour
         try
         {
             CancelAdvice(true);
-            reactionCue = Lines.DefeatCue(!defeatSeen);
+            if (!string.IsNullOrEmpty(Controller.Prompt.NightNode))
+            {
+                var lines = Controller.scenario.ReadNightWatch().vesper;
+                reactionCue = NightCue("defeat", defeatSeen ? lines.defeat_again : lines.defeat_first);
+            }
+            else reactionCue = Lines.DefeatCue(!defeatSeen);
             if (reactionCue == null) return;
             reactionActive = true;
             Voice.Arm();
@@ -298,7 +325,11 @@ public sealed class SpiritDirector : MonoBehaviour
             if (kind == GatekeeperInputKind.Choice)
             {
                 lastChoice = label ?? "";
-                lastApproach = Advisor.TargetForLabel(Checkpoint?.NodeId, lastChoice);
+                if (string.IsNullOrEmpty(Controller.Prompt.NightNode))
+                    lastApproach = Advisor.TargetForLabel(Checkpoint?.NodeId, lastChoice);
+                else
+                    foreach (var choice in Controller.CurrentChoices)
+                        if (choice.label == lastChoice) { lastApproach = choice.target; break; }
                 previousRepeated = false;
                 var used = Controller.Conversation?.Approaches;
                 if (used != null) foreach (string target in used) if (target == lastApproach) previousRepeated = true;
@@ -368,7 +399,7 @@ public sealed class SpiritDirector : MonoBehaviour
                     return;
                 }
             }
-            if (!Active || !Controller.IsWaitingForPlayer) { CancelAdvice(true); return; }
+            if (!Active || !Controller.IsWaitingForPlayer && !NightRefusal) { CancelAdvice(true); return; }
             Presence.SetVoiceEnvelope(Voice.Envelope);
             if (!advicePending) return;
             if (!started && Time.frameCount > arrivalFrame && now >= openingAt)
