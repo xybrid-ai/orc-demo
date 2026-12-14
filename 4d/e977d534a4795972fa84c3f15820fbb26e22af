@@ -1,0 +1,65 @@
+docs/entry.md
+  s_f9a76ceb90e253::t_df9561ebd1d89a 43-46,48
+Assets/XybridAvatarDemo/Runtime/ExperienceDirector.cs
+  s_f9a76ceb90e253::t_6b952a1b225cf9 184-185,535,588,808-809,846-847,850,961,1043
+  s_f9a76ceb90e253::t_2da0eff906b2ee 818-824
+Assets/XybridAvatarDemo/Runtime/GatekeeperSpeechControls.cs
+  s_f9a76ceb90e253::t_9a5f047cda56ae 29,127
+docs/voice-input.md
+  s_f9a76ceb90e253::t_7f6ec9a788cc72 13-14
+Assets/XybridAvatarDemo/Runtime/GatekeeperView.cs
+  s_f9a76ceb90e253::t_36016286ec308b 636-638,673-683
+  s_f9a76ceb90e253::t_bbc790bb16bca8 11,13
+  s_f9a76ceb90e253::t_e3027d92a9e03e 28-29,110,167-168,234,243,344,382-383,446,607,628-635,639-672,684-687,690-691,693,696,698-702,705-707
+  s_f9a76ceb90e253::t_88a9e4bab10ed6 10,12,81,85-109
+  s_f9a76ceb90e253::t_378344f86af588 703-704
+  s_f9a76ceb90e253::t_cebfa7ac214070 111,688-689,692,694-695,697
+docs/subtitles.md
+  s_f9a76ceb90e253::t_df9561ebd1d89a 33-36
+Assets/XybridAvatarDemo/Resources/GatekeeperSkin.asset.meta
+  s_f9a76ceb90e253::t_10e15c22bda4c4 1-8
+Assets/XybridAvatarDemo/Editor/XybridInterfaceSkin.cs.meta
+  s_f9a76ceb90e253::t_10e15c22bda4c4 1-2
+AGENTS.md
+  s_f9a76ceb90e253::t_df9561ebd1d89a 29-30
+README.md
+  s_f9a76ceb90e253::t_df9561ebd1d89a 100-103
+Assets/XybridAvatarDemo/Runtime/GatekeeperSkin.cs.meta
+  s_f9a76ceb90e253::t_10e15c22bda4c4 1-2
+Assets/XybridAvatarDemo/Runtime/GatekeeperSkin.cs
+  s_f9a76ceb90e253::t_23d4c2e0b05a82 191,251,255,258,262,269,273-275
+  s_f9a76ceb90e253::t_36016286ec308b 209-217,221
+  s_f9a76ceb90e253::t_12bc5719edb248 226
+  s_f9a76ceb90e253::t_36f37dacb177e1 1-190,192-203,207-208,218-220,222-224,228,230-232,235,241-250,252-254,256-257,259-261,263-268,270-272,276-278
+  s_f9a76ceb90e253::t_f03791e29f24bb 204-206,225,227,229,233-234,236-240
+docs/interface.md
+  s_f9a76ceb90e253::t_d56a5e6599e61e 36-41,43
+  s_f9a76ceb90e253::t_9ae89fcd42f7fc 1-11,13-35,44-102
+  s_f9a76ceb90e253::t_df9561ebd1d89a 12
+  s_f9a76ceb90e253::t_bbc790bb16bca8 42
+tools/setup_synty_hud.py
+  s_f9a76ceb90e253::t_62276e436aea29 1-189,191-215
+  s_f9a76ceb90e253::t_746e0270150b6d 190
+Assets/XybridAvatarDemo/Runtime/PlayerVoiceInput.cs
+  s_f9a76ceb90e253::t_6b952a1b225cf9 299,341,377,392,478
+Assets/XybridAvatarDemo/Editor/XybridInterfaceSkin.cs
+  s_f9a76ceb90e253::t_4d763b5560c840 1-49
+Assets/XybridAvatarDemo/Resources/GatekeeperSkin.asset
+  s_f9a76ceb90e253::t_10e15c22bda4c4 1-42
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.15",
+  "base_commit_sha": "4de977d534a4795972fa84c3f15820fbb26e22af",
+  "prompts": {},
+  "sessions": {
+    "s_f9a76ceb90e253": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5fcb0e11-0edf-4801-b318-85b354f6da4f",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Glenn Sonna <3216616+theGlenn@users.noreply.github.com>"
+    }
+  }
+}
