@@ -1,0 +1,78 @@
+Assets/XybridAvatarDemo/GoblinSpeakingDemo.unity
+  s_bf8681cbef0c90::t_98591e4215ee35 5736,5744,5748,5760,5768,6082,6090,6094,6106,6114,17955,23118,23126,23130,23142,23150,23799-23800,31908,31916,31920,31986,31994,31998,32290,32298,32302,32306,32310,32318,32352-32353,32533,32541,32545,32636-32638,33505-33514,33544-33545,33547-33549,33577,33695-33696,33713,33777-33778,33793-33795,33880,33953,34000,34342-34589,35939-35945,36040,36048,36052,36209-36210,36242,36360-36361,36378,36442-36443,36458-36460,36545,36618,36665,37007,37011,37028,37195,38516,38714-38715,38767-38769,38836,38844,38848,38914,38922,38926,57395-64345
+Assets/XybridAvatarDemo/Runtime/TrolaWatch.cs.meta
+  s_bf8681cbef0c90::t_98591e4215ee35 1-2
+Assets/XybridAvatarDemo/Runtime/CampResidentFace.cs
+  s_bf8681cbef0c90::t_98591e4215ee35 1-120
+Assets/XybridAvatarDemo/Runtime/GatekeeperPerformer.cs
+  s_bf8681cbef0c90::t_98591e4215ee35 8,24-31,35,42,46,56-57,69-70,83,135,143,170,174-178,213-237,244,260-266,276-280,294-310,357-360,363-365,376-384,395-403,407-411,414-415,425-429,445,458-461,469-498,563,575,579,583,616-621,623,631-687,703-704,877-879,881-887,892,896-906
+Assets/XybridAvatarDemo/Editor/XybridDuskScene.cs
+  s_bf8681cbef0c90::t_98591e4215ee35 56-58,60-61,72,174
+Assets/XybridAvatarDemo/Performance/TrollPerformance.asset
+  s_bf8681cbef0c90::t_98591e4215ee35 103,106,204-206,308-310,411-413,515-517,618-620,722-724,740-842
+Assets/XybridAvatarDemo/Runtime/GatekeeperScenario.cs
+  s_bf8681cbef0c90::t_98591e4215ee35 8-20,24
+Assets/XybridAvatarDemo/Runtime/GatekeeperPronunciation.cs
+  s_bf8681cbef0c90::t_98591e4215ee35 1-94
+Assets/XybridAvatarDemo/Runtime/GatekeeperView.cs
+  s_bf8681cbef0c90::t_98591e4215ee35 9,96-98
+Assets/XybridAvatarDemo/Runtime/ExperienceDirector.cs
+  s_bf8681cbef0c90::t_98591e4215ee35 28,172-173,249,267,638-640
+  s_bf8681cbef0c90::t_b0dd11724008e5 641-642
+Assets/XybridAvatarDemo/Runtime/CampResident.cs
+  s_bf8681cbef0c90::t_98591e4215ee35 41,66-67,110
+Assets/XybridAvatarDemo/Runtime/TrolaWatch.cs
+  s_bf8681cbef0c90::t_98591e4215ee35 1-87
+docs/approach.md
+  s_bf8681cbef0c90::t_98591e4215ee35 3-5,14,17-18,27,81-100,116
+docs/live-speech-debug.md
+  s_bf8681cbef0c90::t_98591e4215ee35 21-29
+  s_bf8681cbef0c90::t_0753941763d9a5 30
+Assets/XybridAvatarDemo/Editor/XybridVillageGateScene.cs
+  s_bf8681cbef0c90::t_98591e4215ee35 107,117-118,121-125,128-133,137-144,147-150,153,155,158-164,190-201,203-234,236-284
+Assets/XybridAvatarDemo/Runtime/GatekeeperLiveSpeech.cs
+  s_bf8681cbef0c90::t_98591e4215ee35 15-16,101,115,286,411,509-528,560-565
+  s_bf8681cbef0c90::t_cc678eafdcbb18 566
+Assets/XybridAvatarDemo/Runtime/GatekeeperPerformanceSettings.cs
+  s_bf8681cbef0c90::t_98591e4215ee35 11,83-84,273-274,297,305,312,319,326,334,336-342
+Assets/XybridAvatarDemo/Runtime/GatekeeperController.cs
+  s_bf8681cbef0c90::t_98591e4215ee35 16,130-188,544,592,598-599,627,630-631,668,716-717,719-729,748
+Assets/XybridAvatarDemo/Runtime/XybridAvatarPlayer.cs
+  s_bf8681cbef0c90::t_98591e4215ee35 10,15-22,34,39,46,59-60,65-99,169-173,245-247,251-252,325-326,337
+Assets/XybridAvatarDemo/Runtime/CampSoundscape.cs
+  s_bf8681cbef0c90::t_98591e4215ee35 22
+Assets/XybridAvatarDemo/Runtime/GatekeeperPronunciation.cs.meta
+  s_bf8681cbef0c90::t_98591e4215ee35 1-2
+Assets/XybridAvatarDemo/Runtime/CampResidentFace.cs.meta
+  s_bf8681cbef0c90::t_98591e4215ee35 1-2
+Assets/XybridAvatarDemo/Runtime/GatekeeperLineSources.cs
+  s_bf8681cbef0c90::t_98591e4215ee35 5,87,94-120,123,132,135-136,138-148
+Assets/XybridAvatarDemo/Editor/XybridVillageGateScene.Camp.cs
+  s_bf8681cbef0c90::t_98591e4215ee35 189,201
+Assets/XybridAvatarDemo/Runtime/GatekeeperSubtitleTiming.cs
+  s_bf8681cbef0c90::t_98591e4215ee35 210-236
+docs/trola-turns.md
+  s_bf8681cbef0c90::t_98591e4215ee35 14-40
+docs/camp-activity.md
+  s_bf8681cbef0c90::t_98591e4215ee35 15-20
+Assets/XybridAvatarDemo/Runtime/NightWatchLineSource.cs
+  s_bf8681cbef0c90::t_93a46f23605466 111-124,141,159-166
+tools/npc-quality/NightWatchChecks.cs
+  s_bf8681cbef0c90::t_7a91d74b2e1299 21-22,40,48-55,57,163-171
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.15",
+  "base_commit_sha": "22e21e62b84ee5acfd76fe1d6d152580e9d068ef",
+  "prompts": {},
+  "sessions": {
+    "s_bf8681cbef0c90": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26a21-15f8-7d60-8eaa-e673e73f3af5",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Glenn Sonna <3216616+theGlenn@users.noreply.github.com>"
+    }
+  }
+}
