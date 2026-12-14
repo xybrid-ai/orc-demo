@@ -40,8 +40,12 @@ and it never takes clicks itself.
 | Calm refusal (`Refused`) | **ACCESS DENIED**, crimson (#B0141E) | 0.3 s after Trola finishes speaking (the encounter `Ended`) | Stays, with the reason (`Prompt.EndDetail`, such as "Trola wasn't convinced.") and **Try again** under it, over a soft dark band. No strike and no black: his last subtitle and Vesper's words stay. |
 | Expulsion (`Expelled`) | **THROWN OUT**, crimson | After the strike, the fall, Vesper's reaction and the fade to black ([docs/defeat.md](defeat.md)) | Stays on the defeat card, with the reason and **Try again**. |
 
+With the [interface skin](interface.md), all three share one banner behind the lettering: a dark band with the
+pack's spiked bar above and its bar below. ACCESS DENIED's reason sits on a parchment bar, and Try again is framed.
+Colours, sizes and timing are unchanged.
+
 Entering the camp keeps its own end card: "Inside the camp" and the business's line, in the warm card style, not
-the lettering. Try again, a debug restart or a jump clears all of it: the lettering, its timers, the band and the
+the lettering or the banner. Try again, a debug restart or a jump clears all of it: the lettering, its timers, the band and the
 card. Admission is lettered once per encounter; a debug jump into talk after admission does not letter it.
 
 The calm refusal used to end with the view's own Try again and a caption with its detail. The director now takes

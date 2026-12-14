@@ -181,6 +181,8 @@ public sealed class ExperienceDirector : MonoBehaviour
     private Text cardHeading, cardLine, bannerText;
     private Shadow[] headingShadows;
     private RawImage cardDim;
+    private RectTransform bannerArt, cardBanner; // The interface skin's band and bars behind the lettering (docs/interface.md); null without it.
+    private Image reasonBar;
     private Texture2D dimTexture;
     private Button cardButton;
     private bool endingRan, landed, admitted, preparing;
@@ -530,6 +532,7 @@ public sealed class ExperienceDirector : MonoBehaviour
         if (banner == null) BuildBanner();
         bannerText.text = grantedTitle; bannerText.color = grantedColor; bannerText.fontSize = letteringFontSize;
         Place(bannerText.rectTransform, grantedHeight, letteringFontSize, .05f);
+        GatekeeperSkin.PlaceBanner(bannerArt, grantedHeight);
         Letter(OutcomeLettering.Kind.Granted);
         bannerGroup.alpha = 0;
         banner.SetActive(true);
@@ -582,6 +585,7 @@ public sealed class ExperienceDirector : MonoBehaviour
         banner = Overlay("Outcome lettering");
         bannerGroup = banner.AddComponent<CanvasGroup>();
         bannerGroup.interactable = bannerGroup.blocksRaycasts = false; // Never in the way of the choices under it.
+        bannerArt = GatekeeperSkin.Current?.Banner(banner.transform); // First: behind the lettering.
         bannerText = MakeText(banner.transform, "Lettering", letteringFontSize, grantedColor, grantedHeight);
         SoftShadow(bannerText.gameObject);
         banner.SetActive(false);
@@ -801,6 +805,8 @@ public sealed class ExperienceDirector : MonoBehaviour
         foreach (var shadow in headingShadows) shadow.enabled = lettered;
         Place(cardHeading.rectTransform, lettered ? .6f : .57f, cardHeading.fontSize, lettered ? .05f : .1f);
         Place(cardLine.rectTransform, lettered ? .47f : .49f, cardLine.fontSize, .1f);
+        // The skin's banner behind ACCESS DENIED and THROWN OUT, not the plain "Inside the camp" card.
+        if (cardBanner != null) { cardBanner.gameObject.SetActive(lettered); GatekeeperSkin.PlaceBanner(cardBanner, .6f); }
         cardDim.enabled = kind == OutcomeLettering.Kind.Denied;
         cardDim.color = new Color(0, 0, 0, deniedDim);
         // The night watch supplies the actual outcome, including a gate closed again after admission.
@@ -809,6 +815,13 @@ public sealed class ExperienceDirector : MonoBehaviour
         if (lettered) Letter(kind);
         cardGroup.alpha = 0; cardGroup.interactable = cardGroup.blocksRaycasts = false;
         card.SetActive(true);
+        // ACCESS DENIED's reason on a parchment bar, fitted once the line is set and shown.
+        var skin = GatekeeperSkin.Current;
+        if (reasonBar != null && skin != null)
+        {
+            if (kind == OutcomeLettering.Kind.Denied) GatekeeperSkin.SizePlate(reasonBar, cardLine, cardLine.text, skin.reasonPadding, 0);
+            else reasonBar.gameObject.SetActive(false);
+        }
     }
     private void HideCard()
     {
@@ -830,8 +843,11 @@ public sealed class ExperienceDirector : MonoBehaviour
         card = Overlay("End card");
         cardGroup = card.AddComponent<CanvasGroup>();
         cardDim = DimBand(card.transform); // First: behind the text.
+        var skin = GatekeeperSkin.Current;
+        cardBanner = skin?.Banner(card.transform);
         cardHeading = MakeText(card.transform, "Heading", 52, Parchment, .57f);
         headingShadows = SoftShadow(cardHeading.gameObject);
+        if (skin != null) reasonBar = skin.Plate(card.transform, "Reason bar", skin.reasonBarColor);
         cardLine = MakeText(card.transform, "Line", 26, Faded, .49f);
         cardLine.gameObject.AddComponent<Shadow>().effectColor = new Color(0, 0, 0, .8f); // Over the dimmed scene after a refusal.
         cardButton = MakeButton(card.transform, "Try again", "Try again", TryAgain, .38f, new Vector2(220, 48), 24);
@@ -942,6 +958,7 @@ public sealed class ExperienceDirector : MonoBehaviour
             labelText.resizeTextForBestFit = false; labelText.horizontalOverflow = HorizontalWrapMode.Overflow;
         }
         button.interactable = true; button.gameObject.SetActive(true);
+        GatekeeperSkin.Current?.Dress(button, true, size.y); // Start and Try again are framed.
         return button;
     }
 
@@ -1023,6 +1040,7 @@ public sealed class ExperienceDirector : MonoBehaviour
                 label.fontSize = 18; label.supportRichText = false; label.horizontalOverflow = HorizontalWrapMode.Overflow;
             }
             skipButton.interactable = true;
+            GatekeeperSkin.Current?.Dress(skipButton, false, 36);
         }
         if (skipButton != null && skipButton.gameObject.activeSelf != show) skipButton.gameObject.SetActive(show);
     }

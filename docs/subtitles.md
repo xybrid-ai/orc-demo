@@ -30,6 +30,10 @@ He chose to reveal at every pause, commas included:
 `GatekeeperController.CurrentText`, the history, d1, the F4 dump and the tests still use the full line.
 `GatekeeperView.ShownLine` is the plain line on screen; the self-test compares that.
 
+With the [interface skin](interface.md), his subtitle sits on a parchment bar fitted to the whole line, with a plate
+reading **Gatekeeper** on its top edge. The bar is fitted once per line, not per phrase, so it does not grow as
+phrases appear. It is measured from the plain line and never changes the subtitle itself.
+
 ## How the timing works
 
 `GatekeeperSubtitleTiming` holds all of it and is pure code; `tools/npc-quality/SubtitleTimingChecks.cs` covers it.

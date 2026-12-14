@@ -10,7 +10,8 @@ Stage Whisper as described below and start the [local d1 server](decision-layer.
 Restart the service after updating the tree or the Python code. With either dependency unavailable,
 use the persistent buttons. When speech is ready, Vesper's advice precedes a short preview.
 Hold **Tab** or click **Hints** to bring the choices back. Speaking cuts Vesper off.
-Every answer addresses Trola.
+Every answer addresses Trola. The bottom-left hint reads "Hold Option to answer · Tab for hints" without naming
+him, and an answer that arrives after he has moved on flashes "He moved on".
 
 The [night watch](night-watch.md) uses `POST /choose` from the first five business choices
 to the open gate. The service gets the current question ID, available targets and recent

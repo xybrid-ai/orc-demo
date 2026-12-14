@@ -1,0 +1,42 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 29718adfb628d4407bc7f220c5b9d546, type: 3}
+  m_Name: GatekeeperSkin
+  m_EditorClassIdentifier: Assembly-CSharp::GatekeeperSkin
+  frame: {fileID: 21300000, guid: ee3f47478c034d34e9e7a0ca5f34ead4, type: 3}
+  fill: {fileID: 21300000, guid: 370a88f086f8ad246ac0f19ce2a8a985, type: 3}
+  barLeft: {fileID: 21300000, guid: 6207469e7015a16418db21fe17a8e36c, type: 3}
+  barRight: {fileID: 21300000, guid: 7751888142c6447408d59dcb91b84de1, type: 3}
+  barBottom: {fileID: 21300000, guid: c24bf1b443ca96a408654d490a0ca470, type: 3}
+  parchment: {fileID: 21300000, guid: 3e9868aea2f61fd46b849fdc67986099, type: 3}
+  frameTint: {r: 0.74, g: 0.74, b: 0.74, a: 1}
+  fillMultiplier: 4.4
+  bandColor: {r: 0.015686275, g: 0.03137255, b: 0.050980393, a: 0.94}
+  bandSize: {x: 1400, y: 150}
+  bandFade: 0.13
+  topBarHalfWidth: 450
+  bottomBarWidth: 850
+  barHeight: 64
+  barTint: {r: 1, g: 1, b: 1, a: 1}
+  subtitleBarColor: {r: 0.12156863, g: 0.16862746, b: 0.18039216, a: 0.6}
+  subtitlePadding: {x: 64, y: 12}
+  subtitleMinHeight: 60
+  parchmentMultiplier: 4
+  speakerName: Gatekeeper
+  plateColor: {r: 0.12156863, g: 0.16862746, b: 0.18039216, a: 0.6}
+  speakerColor: {r: 0.56, g: 0.77, b: 0.86, a: 1}
+  plateSize: {x: 220, y: 44}
+  speakerFontSize: 28
+  plateGap: 4
+  playerLineGap: 6
+  reasonBarColor: {r: 0.03137255, g: 0.043137256, b: 0.050980393, a: 0.9}
+  reasonPadding: {x: 70, y: 12}
