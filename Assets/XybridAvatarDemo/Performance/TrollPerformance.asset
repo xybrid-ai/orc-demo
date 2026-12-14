@@ -100,10 +100,10 @@ MonoBehaviour:
     family: 4
     earDroop: 0
   - tag: interest
-    family: 4
+    family: 7
     earDroop: 0
   - tag: curiosity
-    family: 4
+    family: 7
     earDroop: 0
   - tag: disgust
     family: 5
@@ -201,6 +201,9 @@ MonoBehaviour:
         right: 0
     faceFullAt: 0.5
     faceScale: 1
+    corners:
+      left: 0.06
+      right: -0.16
     body:
       headPitch: -8
       headYaw: 8
@@ -302,6 +305,9 @@ MonoBehaviour:
         right: 0.33
     faceFullAt: 0.4
     faceScale: 1
+    corners:
+      left: -0.22
+      right: -0.22
     body:
       headPitch: 7
       headYaw: 0
@@ -402,6 +408,9 @@ MonoBehaviour:
         right: 0
     faceFullAt: 0.5
     faceScale: 1
+    corners:
+      left: -0.19
+      right: -0.12
     body:
       headPitch: 3
       headYaw: -7
@@ -503,6 +512,9 @@ MonoBehaviour:
         right: 0
     faceFullAt: 0.5
     faceScale: 1
+    corners:
+      left: -0.05
+      right: -0.17
     body:
       headPitch: 2
       headYaw: 10
@@ -603,6 +615,9 @@ MonoBehaviour:
         right: 0
     faceFullAt: 0.5
     faceScale: 1
+    corners:
+      left: -0.31
+      right: -0.13
     body:
       headPitch: -6
       headYaw: -11
@@ -704,6 +719,9 @@ MonoBehaviour:
         right: 0.68
     faceFullAt: 0.5
     faceScale: 0.75
+    corners:
+      left: 0.74
+      right: 0.55
     body:
       headPitch: -3
       headYaw: 3
@@ -719,6 +737,109 @@ MonoBehaviour:
       snarl: 0
       earsBack: 0
       earsDroop: 0
+  - family: 7
+    source: Open the guarded eye and lift one brow as the traveller catches his attention
+    face:
+      browInnerUp:
+        left: 0.2
+        right: 0.13
+      browInnerDown:
+        left: 0
+        right: 0.15
+      browOuterUp:
+        left: 0.9
+        right: 0.21
+      browOuterDown:
+        left: 0
+        right: 0
+      browFrown:
+        left: 0
+        right: 0.08
+      browRaise:
+        left: 0.88
+        right: 0.23
+      eyeSquint:
+        left: 0.14
+        right: 0.26
+      eyeWideUpper:
+        left: 0.4
+        right: 0.14
+      eyeWideLower:
+        left: 0
+        right: 0
+      eyeBlinkUpper:
+        left: 0
+        right: 0
+      eyeBlinkLower:
+        left: 0
+        right: 0
+      noseSneer:
+        left: 0
+        right: 0
+      cheekSquint:
+        left: 0.33
+        right: 0.11
+    useStrongFace: 0
+    strongFace:
+      browInnerUp:
+        left: 0
+        right: 0
+      browInnerDown:
+        left: 0
+        right: 0
+      browOuterUp:
+        left: 0
+        right: 0
+      browOuterDown:
+        left: 0
+        right: 0
+      browFrown:
+        left: 0
+        right: 0
+      browRaise:
+        left: 0
+        right: 0
+      eyeSquint:
+        left: 0
+        right: 0
+      eyeWideUpper:
+        left: 0
+        right: 0
+      eyeWideLower:
+        left: 0
+        right: 0
+      eyeBlinkUpper:
+        left: 0
+        right: 0
+      eyeBlinkLower:
+        left: 0
+        right: 0
+      noseSneer:
+        left: 0
+        right: 0
+      cheekSquint:
+        left: 0
+        right: 0
+    faceFullAt: 0.5
+    faceScale: 1
+    corners:
+      left: 0.46
+      right: 0.13
+    body:
+      headPitch: 2
+      headYaw: 8
+      headRoll: -8
+      lean: 4
+      shoulderRaise: 0.5
+      shoulderForward: 0
+      breathRate: 0.85
+      breathDepth: 0.9
+      blinkRate: 0.75
+      dartRate: 0.45
+      accentGain: 0.8
+      snarl: 0
+      earsBack: 0
+      earsDroop: -0.35
   noseSneerCap: 0.55
   noseSneerSpeakingCap: 0.22
   cheekSquintSpeakingCap: 0.45

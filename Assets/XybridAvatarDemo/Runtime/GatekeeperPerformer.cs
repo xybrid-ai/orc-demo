@@ -5,7 +5,7 @@ using UnityEngine;
 // Everything the troll does besides moving his mouth. Runs after XybridAvatarPlayer has sampled
 // the idle and written the mouth, then adds procedural offsets in character space.
 // Owns: brow, lid, eyeLook (lid follow), noseSneer and cheekSquint shapes; eye, head, neck,
-// upper-chest, clavicle and ear bones; the camera-shake request; the snarl request; and, while he strikes
+// upper-chest, clavicle and ear bones; camera shake and expression requests; and, while he strikes
 // (Strike, docs/defeat.md), the right arm and the torso turn, applied last so neither the idle nor the other
 // offsets overwrite them.
 // Never writes jaw, mouth, tongue, cheekPuff or cheekHollow. Reads only resolved line metadata
@@ -21,23 +21,29 @@ public sealed class GatekeeperPerformer : MonoBehaviour
     public GatekeeperController gatekeeper;
     public TrolaAtmosphere atmosphere;
     [Tooltip("Gaze target; defaults to the main camera.")] public Camera viewer;
+    [Tooltip("Where Trola warms his hands before walking across the road to challenge the traveller.")]
+    public Transform watchPost;
+    public AnimationClip approachWalk;
+    private TrolaWatch watch;
 
-    private const int FaceN = GatekeeperPerformanceSettings.Face.Channels, BodyN = GatekeeperPerformanceSettings.Body.Channels, PoseN = FaceN + BodyN;
+    private const int FaceN = GatekeeperPerformanceSettings.Face.Channels, BodyN = GatekeeperPerformanceSettings.Body.Channels;
+    // Signed corner requests live in the same blend, hold and release as the rest of the pose.
+    private const int Corners = FaceN + BodyN, Grin = Corners + 2, PoseN = Grin + 1;
     private const int HeadPitch = FaceN, HeadYaw = FaceN + 1, HeadRoll = FaceN + 2, Lean = FaceN + 3, ShoulderRaise = FaceN + 4, ShoulderForward = FaceN + 5,
         BreathRate = FaceN + 6, BreathDepth = FaceN + 7, BlinkRate = FaceN + 8, DartRate = FaceN + 9, AccentGain = FaceN + 10, SnarlCh = FaceN + 11, EarsBack = FaceN + 12, EarsDroop = FaceN + 13;
     // Left channel of each face pair; right is +1.
-    private const int InnerUp = 0, InnerDown = 2, OuterUp = 4, Frown = 8, Squint = 12, WideUpper = 14, BlinkUpper = 18, BlinkLower = 20, Sneer = 22, CheekSquint = 24;
+    private const int InnerUp = 0, InnerDown = 2, OuterUp = 4, Frown = 8, Raise = 10, Squint = 12, WideUpper = 14, WideLower = 16, BlinkUpper = 18, BlinkLower = 20, Sneer = 22, CheekSquint = 24;
     private static readonly string[] Forbidden = { "mouth", "jaw", "tongue", "cheekPuff", "cheekHollow" };
     private static readonly string[] LookNames = { "eyeLookUpLeft", "eyeLookUpRight", "eyeLookDownLeft", "eyeLookDownRight", "eyeLookInLeft", "eyeLookInRight", "eyeLookOutLeft", "eyeLookOutRight" };
 
     private sealed class Shape { public SkinnedMeshRenderer mesh; public int index; }
     private sealed class Driven { public Transform t; public Quaternion baseLocal, written, smooth; public bool hasWritten, hasSmooth, idleDamped; }
     private enum SourceKind { Neutral, Line, Linger, Settle, Preview }
-    private struct Source { public SourceKind kind; public string emotion; public float intensity; public GatekeeperOutcome outcome; public int serial; }
+    private struct Source { public SourceKind kind; public string emotion; public float intensity; public GatekeeperOutcome outcome; public int serial, beat; }
     private struct Context
     {
         // presenting: a line is being delivered, with audio (speaking) or as a subtitle only.
-        public bool speaking, presenting; public float speechTime; public string emotion, delivery; public float intensity; public AudioClip clip;
+        public bool speaking, presenting; public float speechTime; public string emotion, delivery; public float intensity; public AudioClip clip; public int beat;
         public bool waiting; public float waitFraction; public GatekeeperOutcome outcome; public float patience;
     }
     private struct Accent { public float start, amount, yaw, roll; }
@@ -47,7 +53,8 @@ public sealed class GatekeeperPerformer : MonoBehaviour
     private readonly List<string> owned = new List<string>();
     private readonly List<Driven> driven = new List<Driven>();
     private Driven spine, chest, upperChest, neck, head, eyeL, eyeR, clavL, clavR, earL, earR, armUpper, armLower, armHand;
-    private Transform root;
+    private Driven leftUpper, leftLower, leftHand;
+    private Transform root, indexKnuckle, littleKnuckle;
     private Vector3 eyeFwdL, eyeFwdR, headFwd, headUp;
     // The flag must reset with its nonserializable bone, shape and RNG caches.
     [NonSerialized] private bool ready;
@@ -59,7 +66,8 @@ public sealed class GatekeeperPerformer : MonoBehaviour
     private float switchTime, switchSeconds = .3f, lastSpeechEnd;
     private bool hasLastLine, wasPresenting;
     private int serial;
-    private GatekeeperScenario.Line lastLine;
+    private int repeatIndex = -1, nodIndex = -1;
+    private float nodStart = -99;
 
     private float lowPatience, highPatience, speakBlend, restless, restlessVelocity;
     private float laughEnv, roarEnv, quietEnv, loudSlow, loudFast;
@@ -72,7 +80,7 @@ public sealed class GatekeeperPerformer : MonoBehaviour
     private bool dartActive;
     private float currentDartRate = 1;
     private float eyeYaw, eyePitch, eyeYawTarget, eyePitchTarget, followYaw, followPitch, followYawVel, followPitchVel;
-    private bool wasWaiting, glanceDone, exhaleDone;
+    private bool wasWaiting, wasOpeningGate, glanceDone, exhaleDone;
     private float waitStart, exhaleStart = -99, interruptStart = -99, stareUntil = -99, repeatAt = -99, earFlickStart = -99, nextTwitch, twitchStart = -99, twitchSide = 1;
 
     // Read-outs for the preview panel and checks.
@@ -124,6 +132,7 @@ public sealed class GatekeeperPerformer : MonoBehaviour
 
     private void OnDisable()
     {
+        EndWatch();
         if (gatekeeper != null) { gatekeeper.LineStarted -= OnLineStarted; gatekeeper.Interrupted -= TriggerInterruption; gatekeeper.Restarted -= OnRestarted; }
         foreach (var d in driven)
         {
@@ -131,7 +140,7 @@ public sealed class GatekeeperPerformer : MonoBehaviour
             d.hasWritten = false;
         }
         if (ready) { for (int c = 0; c < FaceN; c++) Write(faceShapes[c], 0); for (int c = 0; c < 8; c++) Write(lookShapes[c], 0); }
-        if (character != null) character.SnarlRequest = 0;
+        if (character != null) character.ClearExpression();
         if (atmosphere != null) atmosphere.SetShake(Vector3.zero, Vector3.zero);
         ShakeOffset = Vector3.zero;
     }
@@ -158,10 +167,15 @@ public sealed class GatekeeperPerformer : MonoBehaviour
         eyeL = Drive(Bone(HumanBodyBones.LeftEye, "eye_l"));
         eyeR = Drive(Bone(HumanBodyBones.RightEye, "eye_r"));
         foreach (var d in driven) d.idleDamped = true;
-        // The striking arm: the idle keeps all of its motion; only a strike moves it.
+        // Keep the full idle motion in both arms between gestures.
         armUpper = Drive(Bone(HumanBodyBones.RightUpperArm, "upperarm_r"));
         armLower = Drive(Bone(HumanBodyBones.RightLowerArm, "lowerarm_r"));
         armHand = Drive(Bone(HumanBodyBones.RightHand, "hand_r"));
+        indexKnuckle = Bone(HumanBodyBones.RightIndexProximal, "index_01_r");
+        littleKnuckle = Bone(HumanBodyBones.RightLittleProximal, "pinky_01_r");
+        leftUpper = Drive(Bone(HumanBodyBones.LeftUpperArm, "upperarm_l"));
+        leftLower = Drive(Bone(HumanBodyBones.LeftLowerArm, "lowerarm_l"));
+        leftHand = Drive(Bone(HumanBodyBones.LeftHand, "hand_l"));
         earL = Drive(Find(settings.leftEarBone));
         earR = Drive(Find(settings.rightEarBone));
         if (head == null) return false;
@@ -196,12 +210,38 @@ public sealed class GatekeeperPerformer : MonoBehaviour
         return true;
     }
 
+    public void BeginWatch(RoadApproach road)
+    {
+        EndWatch();
+        if (road == null || !isActiveAndEnabled || watchPost == null || approachWalk == null || approachWalk.length <= 0 || !Initialize()) return;
+        if ((root.position - watchPost.position).sqrMagnitude < .001f) return;
+        if (dartActive) EndDart();
+        watch = new TrolaWatch(road, root, watchPost, approachWalk);
+    }
+
+    public void EndWatch()
+    {
+        if (watch == null) return;
+        watch.Restore();
+        watch = null;
+        // Time at the fire is not part of the first interval of eye contact.
+        HoldContact();
+    }
+
+    private void HoldContact()
+    {
+        dartActive = false;
+        eyeYawTarget = eyePitchTarget = 0;
+        nextDart = clock + Range(settings.contactSeconds);
+    }
+
     private void LateUpdate()
     {
         if (!ready && !Initialize()) return;
         var s = settings;
         float dt = Mathf.Clamp(Time.unscaledDeltaTime, 0, .1f);
         clock += dt;
+        if (watch != null && !watch.Sample()) EndWatch();
         RefreshBase();
         var ctx = ReadContext();
         if (wasPresenting && !ctx.presenting) { lastSpeechEnd = clock; if (hasLastLine) Array.Copy(target, lastLinePose, PoseN); }
@@ -217,7 +257,13 @@ public sealed class GatekeeperPerformer : MonoBehaviour
         s.lowPatienceBody.Write(work, FaceN, lowPatience);
         s.highPatienceBody.Write(work, FaceN, highPatience);
         float relief = 1 - s.highPatienceRelief * highPatience;
-        foreach (int c in new[] { InnerDown, Frown, Squint, Sneer }) { work[c] *= relief; work[c + 1] *= relief; }
+        ScalePair(InnerDown, relief); ScalePair(Frown, relief); ScalePair(Squint, relief); ScalePair(Sneer, relief);
+        if (ctx.outcome == GatekeeperOutcome.Liked)
+        {
+            // A friend can still wear out his welcome.
+            work[Grin] *= 1 - lowPatience;
+            for (int i = Corners; i < Grin; i++) if (work[i] > 0) work[i] *= 1 - lowPatience;
+        }
 
         speakBlend = Mathf.MoveTowards(speakBlend, ctx.speaking ? 1 : 0, dt / Mathf.Max(.01f, s.capBlendSeconds));
         UpdateLoudness(ctx, dt);
@@ -227,7 +273,11 @@ public sealed class GatekeeperPerformer : MonoBehaviour
         DampIdle(s.idleMotionScale * life, dt);
 
         // Waiting: watch the camera, then grow restless toward the idle taunt.
-        if (ctx.waiting && !wasWaiting) { waitStart = clock; glanceDone = exhaleDone = false; }
+        if (ctx.waiting && !wasWaiting)
+        {
+            waitStart = clock; glanceDone = exhaleDone = false;
+            HoldContact();
+        }
         wasWaiting = ctx.waiting;
         float restlessTarget = ctx.waiting ? Smooth01((ctx.waitFraction - s.restlessFrom) / Mathf.Max(.01f, 1 - s.restlessFrom)) : 0;
         restless = Mathf.SmoothDamp(restless, restlessTarget, ref restlessVelocity, Mathf.Max(.01f, s.restlessSmoothSeconds), Mathf.Infinity, dt);
@@ -241,7 +291,23 @@ public sealed class GatekeeperPerformer : MonoBehaviour
         float exhaleT = (clock - exhaleStart) / Mathf.Max(.01f, s.exhaleSeconds);
         float exhale = exhaleT >= 0 && exhaleT <= 1 ? Mathf.Sin(exhaleT * Mathf.PI) : 0;
 
-        // Beats.
+        // A player's words and the invitation track the spoken phrase even across pauses or clauses.
+        if (ctx.presenting && !Previewing)
+        {
+            if (repeatIndex >= 0 && gatekeeper.ReachedText(repeatIndex, s.repeatLeadSeconds)) { repeatIndex = -1; TriggerRepetition(); }
+            if (nodIndex >= 0 && gatekeeper.ReachedText(nodIndex, .45f))
+            {
+                nodIndex = -1; nodStart = clock;
+                nextBlink = Mathf.Max(nextBlink, clock + 1.1f);
+            }
+        }
+        // The hand leads. Dip the chin once on "my fire", holding the traveller's gaze.
+        float sinceNod = clock - nodStart;
+        float hand = Envelope(sinceNod, .48f, .55f, .58f);
+        float nod = Envelope(sinceNod - .18f, .32f, .12f, .54f);
+        work[HeadPitch] += 12 * nod;
+        work[Lean] += 4 * nod;
+        work[AccentGain] *= 1 - hand;
         InterruptAmount = Envelope(clock - interruptStart, s.interruptAttackSeconds, s.interruptHoldSeconds, s.interruptReleaseSeconds);
         float repeatT = clock - repeatAt;
         RepeatAmount = repeatT >= 0 && repeatT <= s.repeatSeconds ? Mathf.Min(Smooth01(repeatT / .2f), Smooth01((s.repeatSeconds - repeatT) / .35f)) : 0;
@@ -288,9 +354,15 @@ public sealed class GatekeeperPerformer : MonoBehaviour
             + s.restlessTiltDegrees * restless + s.repeatTiltDegrees * RepeatAmount - spineRoll * s.headLevelling;
 
         // Gaze darts and head follow (eyes lead, head follows late).
+        bool openingGate = !Previewing && gatekeeper != null && gatekeeper.IsWaitingForGate;
+        if (openingGate && !wasOpeningGate && ctx.outcome == GatekeeperOutcome.Passed)
+            StartDart(s.glanceYaw, -2, s.glanceSeconds, s.glanceHeadFollow);
+        wasOpeningGate = openingGate;
         float dartRate = work[DartRate] * life * (1 + s.restlessDartBoost * restless);
         currentDartRate = dartRate;
-        bool staring = clock < stareUntil || attentive || PreviewHoldStill;
+        bool inviting = ctx.presenting && !Previewing && gatekeeper.CurrentLineId == "like-invite"
+            || openingGate && ctx.outcome == GatekeeperOutcome.Liked;
+        bool staring = clock < stareUntil || attentive || PreviewHoldStill || watch != null || inviting;
         if (dartActive && (clock >= dartEnd || staring && clock < stareUntil)) EndDart();
         if (!dartActive && !staring && dartRate > .02f && clock >= nextDart) StartDart(Sign() * Range(s.dartYaw), Range(s.dartPitch), Range(s.dartSeconds), s.headFollow);
         float k = 1 - Mathf.Exp(-dt / Mathf.Max(.005f, s.saccadeSeconds));
@@ -301,6 +373,15 @@ public sealed class GatekeeperPerformer : MonoBehaviour
 
         // Bones, parent to child, as rotations about character axes.
         Vector3 right = root.right, up = root.up, forward = root.forward;
+        if (watch != null)
+        {
+            lean += 17 * watch.Hands - 6 * watch.Alert;
+            shoulderRaise += 5 * watch.Alert;
+            headPitch += (18 + 3 * Mathf.Sin(clock * 2.4f)) * watch.Hands;
+            AddPair(OuterUp, .55f * watch.Alert);
+            AddPair(WideUpper, .38f * watch.Alert);
+            work[EarsDroop] += .65f * watch.Hands - .65f * watch.Alert;
+        }
         Rotate(spine, forward, spineRoll); Rotate(spine, up, spineYaw);
         Rotate(chest, right, (lean + lunge * roar.lungeDegrees + breathChest) * .4f);
         Rotate(upperChest, right, (lean + lunge * roar.lungeDegrees + breathChest) * .6f);
@@ -311,22 +392,41 @@ public sealed class GatekeeperPerformer : MonoBehaviour
         Rotate(head, right, headPitch * (1 - share)); Rotate(head, up, headYaw * (1 - share)); Rotate(head, forward, headRoll * (1 - share));
         Vector3 cameraPosition = viewer != null ? viewer.transform.position : head.t.position + forward * 2;
         float snap = InterruptAmount * s.interruptFaceCamera;
+        if (watch != null)
+        {
+            WarmHand(armUpper, armLower, armHand, watch.Hands);
+            WarmHand(leftUpper, leftLower, leftHand, watch.Hands);
+            Vector3 coals = root.position + forward * 1.1f + up * .5f;
+            cameraPosition = Vector3.Lerp(coals, cameraPosition, watch.Eyes);
+            snap = Mathf.Max(snap, watch.LookUp);
+        }
+        else if (!Striking && hand > 0) HandToHeart(hand);
         if (snap > 0)
         {
             var aim = Quaternion.FromToRotation(head.t.rotation * headFwd, (cameraPosition - head.t.position).normalized);
+            if (watch != null && neck != null)
+            {
+                neck.t.rotation = Quaternion.Slerp(Quaternion.identity, aim, snap * share) * neck.t.rotation;
+                snap *= 1 - share;
+            }
             head.t.rotation = Quaternion.Slerp(Quaternion.identity, aim, snap) * head.t.rotation;
         }
+        // Finish the torso turn before aiming either eye or reporting eye-contact error.
+        var landed = StrikePose(dt);
         float lookYawL, lookPitchL, lookYawR, lookPitchR;
         Aim(eyeL, eyeFwdL, cameraPosition, out lookYawL, out lookPitchL);
         Aim(eyeR, eyeFwdR, cameraPosition, out lookYawR, out lookPitchR);
         Ears(work[EarsBack], work[EarsDroop], dt);
-        var landed = StrikePose(dt);
         foreach (var d in driven) { d.written = d.t.localRotation; d.hasWritten = true; }
 
         // Face: mood + patience already in work; add beats, delivery, blinks, then caps.
         s.interruptFace.AddTo(work, InterruptAmount);
         int side = s.repeatNarrowRightEye ? 1 : 0;
-        work[Squint + side] += s.repeatSquint * RepeatAmount; work[BlinkUpper + side] += s.repeatLidLower * RepeatAmount; work[InnerDown + side] += s.repeatBrowDown * RepeatAmount;
+        // Keep an iris visible when repeating the name over an already narrowed eye.
+        float narrow = RepeatAmount * (1 - Mathf.Clamp01(work[Squint + side] + work[BlinkUpper + side]));
+        work[Squint + side] += s.repeatSquint * narrow;
+        work[BlinkUpper + side] += s.repeatLidLower * narrow;
+        work[InnerDown + side] += s.repeatBrowDown * RepeatAmount;
         AddPair(Squint, laugh.squint * Smooth01(laughEnv) + .25f * LaughBounce); AddPair(CheekSquint, laugh.cheekSquint * Smooth01(laughEnv)); AddPair(BlinkLower, laugh.lowerLid * Smooth01(laughEnv));
         AddPair(WideUpper, roar.eyeWide * roarEnv); AddPair(InnerDown, roar.browDown * roarEnv);
         float lidLower = (quietProfile != null ? quietProfile.lidLower * quietEnv : 0) + s.exhaleLidLower * exhale;
@@ -342,6 +442,7 @@ public sealed class GatekeeperPerformer : MonoBehaviour
             work[BlinkUpper + e] = Mathf.Lerp(work[BlinkUpper + e], Mathf.Max(work[BlinkUpper + e], s.blinkUpperWeight), blink);
             work[BlinkLower + e] = Mathf.Lerp(work[BlinkLower + e], Mathf.Max(work[BlinkLower + e], s.blinkLowerWeight), blink);
             work[WideUpper + e] *= 1 - blink;
+            work[WideLower + e] *= 1 - blink;
         }
         float sneerCap = Mathf.Lerp(s.noseSneerCap, s.noseSneerSpeakingCap, speakBlend), cheekCap = Mathf.Lerp(1, s.cheekSquintSpeakingCap, speakBlend);
         for (int e = 0; e < 2; e++) { work[Sneer + e] = Mathf.Min(work[Sneer + e], sneerCap); work[CheekSquint + e] = Mathf.Min(work[CheekSquint + e], cheekCap); }
@@ -354,12 +455,45 @@ public sealed class GatekeeperPerformer : MonoBehaviour
 
         // Requests to the owners of the mouth and the camera.
         character.snarlCapSpeaking = s.snarlSpeakingCap; character.snarlCapSilent = s.snarlSilentCap;
-        character.SnarlRequest = Mathf.Clamp01(work[SnarlCh] + roar.snarl * roarEnv + strike.snarl * fury);
+        var corners = new Vector2(work[Corners], work[Corners + 1]);
+        corners *= 1 + .12f * (highPatience - lowPatience);
+        corners += Vector2.one * (.22f * laughEnv - .2f * InterruptAmount);
+        character.SetExpression(corners, work[SnarlCh] + roar.snarl * roarEnv + strike.snarl * fury, speakBlend, work[Grin]);
         float shake = roarEnv * (.35f + .65f * loudSlow);
         ShakeOffset = new Vector3(Noise(11, clock * roar.shakeHz), Noise(13, clock * roar.shakeHz), Noise(17, clock * roar.shakeHz) * .5f) * roar.shakeMeters * shake;
         var shakeEuler = new Vector3(Noise(19, clock * roar.shakeHz), Noise(23, clock * roar.shakeHz), Noise(29, clock * roar.shakeHz)) * roar.shakeDegrees * shake;
         if (atmosphere != null) atmosphere.SetShake(ShakeOffset, shakeEuler);
         if (landed) StrikeImpact?.Invoke(); // After the pose is written, so the camera's recoil meets the fist.
+    }
+
+    // Reach into the heat and roll each wrist in turn, with the elbows outside the armour.
+    private void WarmHand(Driven upper, Driven lower, Driven hand, float weight)
+    {
+        if (weight <= 0 || upper == null || lower == null || hand == null) return;
+        Vector3 forward = root.forward, up = root.up, right = root.right;
+        float side = Vector3.Dot(upper.t.position - root.position, right) >= 0 ? 1 : -1;
+        float reach = Mathf.Sin(clock * 3.2f + side * 1.2f);
+        Vector3 outwards = right * side;
+        AimBone(upper, lower.t, (forward * (1.25f + .42f * reach) - up + outwards * .28f).normalized, weight);
+        Vector3 forearm = (forward - outwards * (.43f + .12f * reach) - up * (.32f + .31f * reach)).normalized;
+        AimBone(lower, hand.t, forearm, weight);
+        Rotate(hand, forearm, side * (45 + 28 * reach) * weight);
+    }
+
+    private void HandToHeart(float weight)
+    {
+        if (armUpper == null || armLower == null || armHand == null) return;
+        Vector3 forward = root.forward, up = root.up, right = root.right;
+        AimBone(armUpper, armLower.t, (forward - up * .9f + right * .18f).normalized, weight);
+        AimBone(armLower, armHand.t, (-right + up * .3f + forward * .36f).normalized, weight);
+        if (indexKnuckle == null || littleKnuckle == null) return;
+        // Orient the palm from the knuckles, independent of the imported wrist axes.
+        var wrist = armHand.t;
+        var fingers = (indexKnuckle.position + littleKnuckle.position) * .5f - wrist.position;
+        var across = indexKnuckle.position - littleKnuckle.position;
+        var palm = Quaternion.LookRotation(fingers, across);
+        var flat = Quaternion.LookRotation(-right + up * .24f, up);
+        wrist.rotation = Quaternion.Slerp(Quaternion.identity, flat * Quaternion.Inverse(palm), weight) * wrist.rotation;
     }
 
     // Starts the strike: at the viewer as they stand now (the camera moves once it lands). Gaze darts stop; he stares.
@@ -426,7 +560,7 @@ public sealed class GatekeeperPerformer : MonoBehaviour
         ctx.speaking = (gatekeeper.State == GatekeeperController.Phase.Speaking || gatekeeper.IsPreparedReaction) && character.IsSpeaking && character.SpeechTime >= 0 && line != null;
         ctx.presenting = ctx.speaking || gatekeeper.IsSilentLine && line != null;
         ctx.speechTime = character.SpeechTime; ctx.clip = character.CurrentClip;
-        if (line != null) { ctx.emotion = line.emotion; ctx.intensity = line.intensity; ctx.delivery = gatekeeper.IsPreparedReaction ? "" : line.delivery; }
+        if (line != null) gatekeeper.GetPerformance(out ctx.emotion, out ctx.intensity, out ctx.delivery, out ctx.beat);
         ctx.waiting = gatekeeper.IsWaitingForPlayer;
         float idle = gatekeeper.IdleTauntSeconds > 0 ? gatekeeper.IdleTauntSeconds : settings.fallbackIdleSeconds;
         ctx.waitFraction = ctx.waiting ? gatekeeper.IdleElapsed / Mathf.Max(.1f, idle) : 0;
@@ -438,14 +572,15 @@ public sealed class GatekeeperPerformer : MonoBehaviour
     {
         var next = new Source { outcome = ctx.outcome };
         if (Previewing && !(ctx.outcome != GatekeeperOutcome.Playing && !ctx.speaking)) { next.kind = SourceKind.Preview; next.emotion = ctx.emotion; next.intensity = ctx.intensity; next.serial = previewSerial; }
-        else if (ctx.presenting) { next.kind = SourceKind.Line; next.emotion = ctx.emotion; next.intensity = ctx.intensity; next.serial = serial; }
+        else if (ctx.presenting) { next.kind = SourceKind.Line; next.emotion = ctx.emotion; next.intensity = ctx.intensity; next.serial = serial; next.beat = ctx.beat; }
         else if (hasLastLine && !Previewing) { next.kind = SourceKind.Linger; next.serial = serial; }
         else next.kind = ctx.outcome != GatekeeperOutcome.Playing ? SourceKind.Settle : SourceKind.Neutral;
         if (next.kind == SourceKind.Line && !hasLastLine) hasLastLine = true;
-        bool changed = next.kind != current.kind || next.serial != current.serial || next.outcome != current.outcome
+        bool changed = next.kind != current.kind || next.serial != current.serial || next.outcome != current.outcome || next.beat != current.beat
             || next.kind == SourceKind.Preview && (next.emotion != current.emotion || !Mathf.Approximately(next.intensity, current.intensity));
         if (changed)
         {
+            if (next.kind == SourceKind.Line && next.beat != current.beat) HoldContact();
             Array.Copy(mood, snapshot, PoseN);
             switchTime = clock;
             switchSeconds = next.outcome != current.outcome && !ctx.presenting ? settings.settleSeconds : settings.moodBlendSeconds;
@@ -478,7 +613,14 @@ public sealed class GatekeeperPerformer : MonoBehaviour
     {
         var ending = settings.EndingFor(outcome);
         if (ending == null) { Neutral(dst); return; }
+        if (!Previewing && outcome == GatekeeperOutcome.Refused && gatekeeper != null && gatekeeper.Ending == GatekeeperEnding.Refused)
+        {
+            EvaluateFamily(GatekeeperPerformanceSettings.Family.Grumpy, .48f, 0, dst);
+            dst[SnarlCh] = 0;
+            return;
+        }
         EvaluateFamily(ending.family, ending.intensity, 0, dst);
+        if (outcome == GatekeeperOutcome.Liked) Fondness(ending.intensity, dst);
         ending.extra.Write(dst, FaceN, 1);
     }
 
@@ -486,6 +628,63 @@ public sealed class GatekeeperPerformer : MonoBehaviour
     {
         var tag = settings.Tag(emotion);
         EvaluateFamily(tag != null ? tag.family : GatekeeperPerformanceSettings.Family.Neutral, intensity, tag != null ? tag.earDroop : 0, dst);
+        if (tag == null) return;
+        // A few closely related readings share the full family pose but differ in silhouette.
+        float amount = settings.Amplitude(intensity);
+        float face = amount * settings.facialScale;
+        if (GatekeeperPerformanceSettings.Is(tag.tag, "amusement"))
+        {
+            // One cheek rises first, leaving the dry retort crooked until the laugh takes over.
+            dst[Corners + 1] *= .2f;
+            dst[CheekSquint] += .32f * face;
+            dst[CheekSquint + 1] *= .5f;
+            dst[OuterUp + 1] += .72f * face;
+            dst[Raise + 1] += .48f * face;
+        }
+        else if (GatekeeperPerformanceSettings.Is(tag.tag, "fondness")) Fondness(intensity, dst);
+        else if (GatekeeperPerformanceSettings.Is(tag.tag, "pride"))
+        {
+            dst[HeadPitch] -= 3 * amount;
+            dst[Squint + 1] *= .45f; dst[BlinkUpper + 1] *= .32f;
+            dst[Corners] += .36f * face; dst[Corners + 1] = .12f * face;
+        }
+        else if (GatekeeperPerformanceSettings.Is(tag.tag, "mockery"))
+        {
+            dst[Corners] += .52f * face; dst[CheekSquint] += .3f * face;
+        }
+        else if (GatekeeperPerformanceSettings.Is(tag.tag, "weariness"))
+        {
+            dst[HeadPitch] += 6 * amount; dst[ShoulderRaise] -= 6 * amount;
+            dst[BreathDepth] += .45f * amount; dst[BreathRate] -= .5f * amount;
+            dst[BlinkUpper] += .17f * face; dst[BlinkUpper + 1] += .17f * face;
+        }
+        else if (GatekeeperPerformanceSettings.Is(tag.tag, "resentment"))
+            dst[Squint] *= .55f;
+    }
+
+    // The same crooked smile carries through the invitation, the open gate and the welcome.
+    // At low intensity the chin stays up and the weight stays back.
+    private void Fondness(float intensity, float[] dst)
+    {
+        float warmth = Smooth01((intensity - .12f) / .73f);
+        float face = warmth * settings.facialScale;
+        dst[Grin] = face;
+        dst[Corners] += .32f * face;
+        dst[Corners + 1] *= .8f;
+        dst[OuterUp] += .55f * face; dst[Raise] += .35f * face;
+        for (int i = 0; i < 2; i++)
+        {
+            // Lift from below, keeping both irises visible under the mask.
+            dst[Squint + i] *= .55f;
+            dst[WideUpper + i] += .18f * face;
+            dst[CheekSquint + i] += (i == 0 ? .38f : .2f) * face;
+            dst[BlinkLower + i] += .12f * face;
+        }
+        dst[HeadRoll] *= .45f;
+        dst[HeadPitch] += Mathf.Lerp(-3, 3, warmth);
+        dst[Lean] += 7 * warmth;
+        dst[ShoulderRaise] -= 3 * warmth;
+        dst[AccentGain] *= .45f;
     }
 
     private void EvaluateFamily(GatekeeperPerformanceSettings.Family family, float intensity, float earDroop, float[] dst)
@@ -501,6 +700,8 @@ public sealed class GatekeeperPerformer : MonoBehaviour
             else { float k = (intensity - full) / (1 - full); pose.face.AddTo(dst, scale * (1 - k)); pose.strongFace.AddTo(dst, scale * k); }
         }
         else pose.face.AddTo(dst, scale * amp);
+        dst[Corners] = pose.corners.left * settings.facialScale * amp;
+        dst[Corners + 1] = pose.corners.right * settings.facialScale * amp;
         pose.body.Write(dst, FaceN, amp);
         dst[EarsDroop] += earDroop * amp;
     }
@@ -673,22 +874,36 @@ public sealed class GatekeeperPerformer : MonoBehaviour
 
     private void OnLineStarted(GatekeeperScenario.Line line)
     {
-        serial++; lastLine = line; hasLastLine = true; accents.Clear(); lastSpeechTime = -1;
-        repeatAt = -99;
+        serial++; hasLastLine = true; accents.Clear(); lastSpeechTime = -1;
+        repeatAt = nodStart = -99;
+        repeatIndex = nodIndex = -1;
         if (line == null || gatekeeper == null || string.IsNullOrEmpty(line.text)) return;
-        int index = -1;
+        if (line.id == "like-invite")
+        {
+            nodIndex = line.text.LastIndexOf("my fire", StringComparison.OrdinalIgnoreCase);
+            if (ready) HoldContact();
+            return; // Saying a friend's name is sincere. Skip the usual suspicious squint.
+        }
+        if (ready && (line.id == "name-ask" || line.id == "challenge")) HoldContact();
         foreach (string slot in new[] { gatekeeper.PlayerName, gatekeeper.MangledName, gatekeeper.Business })
         {
             if (string.IsNullOrEmpty(slot) || slot.Length < settings.repeatMinimumLength) continue;
             int at = line.text.IndexOf(slot, StringComparison.OrdinalIgnoreCase);
-            if (at >= 0 && (index < 0 || at < index)) index = at;
+            if (at >= 0 && (repeatIndex < 0 || at < repeatIndex)) repeatIndex = at;
         }
-        // The line's audio length, or its on-screen time when it plays as a subtitle only.
-        float length = gatekeeper.CurrentLineSeconds;
-        if (index >= 0 && length > 0) repeatAt = clock + Mathf.Max(0, index / (float)line.text.Length * length - settings.repeatLeadSeconds);
     }
 
-    private void OnRestarted() { hasLastLine = false; lastLine = null; repeatAt = -99; restless = 0; CurrentStrike = null; stareUntil = -99; }
+    private void OnRestarted()
+    {
+        hasLastLine = wasPresenting = wasWaiting = wasOpeningGate = false;
+        repeatIndex = nodIndex = -1;
+        repeatAt = nodStart = exhaleStart = interruptStart = earFlickStart = stareUntil = -99;
+        restless = restlessVelocity = laughEnv = roarEnv = quietEnv = speakBlend = lowPatience = highPatience = 0;
+        CurrentStrike = null; current = default; accents.Clear();
+        Neutral(mood); Neutral(snapshot); Neutral(target); Neutral(lastLinePose);
+        if (character != null) character.ClearExpression();
+        if (ready) HoldContact();
+    }
 
     public void TriggerInterruption()
     {

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
+using PerformanceBeat = GatekeeperScenario.PerformanceBeat;
 
 // The composition root is the only place selecting or switching concrete sources.
 public static class GatekeeperLineSources
@@ -83,16 +84,43 @@ public static class GatekeeperLineSources
     public static GatekeeperScenario.Line Resolve(GatekeeperScenario.Line original, GatekeeperEncounter encounter, bool forceLive = false)
     {
         bool live = forceLive || GatekeeperNames.HasSlots(original.text);
-        return new GatekeeperScenario.Line
+        var line = new GatekeeperScenario.Line
         {
             id = original.id, text = encounter.Resolve(original.text), emotion = original.emotion,
             intensity = original.intensity, patience_delta = original.patience_delta, ends_scene = original.ends_scene,
             recordedMood = original.recordedMood, delivery = original.delivery,
             audio = live ? null : original.audio, mouthCues = live ? null : original.mouthCues
         };
+        // The short "Ha!" gets its own opening gesture. Preserve the line's
+        // original delivery for the voice and let the face relax as the next phrase starts.
+        if (line.id == "like-laugh" || line.id == "flatter-reply-high" || line.id == "camp-reply-high")
+        {
+            var phrases = GatekeeperSubtitleTiming.Phrases(line.text);
+            if (phrases.Count > 1)
+                line.beats = new List<PerformanceBeat>
+                {
+                    new PerformanceBeat(0, line.emotion, line.intensity, "laugh"),
+                    new PerformanceBeat(phrases[1].start, line.emotion, line.intensity, "")
+                };
+        }
+        else if (line.id == "like-invite")
+        {
+            // Admitting someone is routine. Save the smile for the offer of a seat at his fire.
+            // Work backwards from the end so a traveller's name can't trigger either change.
+            int offer = line.text.LastIndexOf("and you can sit", StringComparison.OrdinalIgnoreCase);
+            int aside = line.text.LastIndexOf("Just this once", StringComparison.OrdinalIgnoreCase);
+            if (offer > 0 && aside > offer)
+                line.beats = new List<PerformanceBeat>
+                {
+                    new PerformanceBeat(0, line.emotion, .12f, ""),
+                    new PerformanceBeat(offer, line.emotion, .85f, ""),
+                    new PerformanceBeat(aside, line.emotion, .39f, "")
+                };
+        }
+        return line;
     }
     // One utterance from a reply and the question it leads into: one synthesis, one clip, one subtitle.
-    // The reply owns the performance (emotion, intensity, delivery); slots are already resolved.
+    // The reply owns the voice. Keep both performances at their resolved text boundaries.
     public static GatekeeperScenario.Line Join(GatekeeperScenario.Line reply, GatekeeperScenario.Line prompt)
     {
         // An authored trailing comma carries the reply into its checkpoint's "So" or "Right".
@@ -101,11 +129,23 @@ public static class GatekeeperLineSources
         if (reply.text.EndsWith(",", StringComparison.Ordinal)
             && (promptText.StartsWith("So,", StringComparison.Ordinal) || promptText.StartsWith("Right,", StringComparison.Ordinal)))
             promptText = char.ToLowerInvariant(promptText[0]) + promptText.Substring(1);
-        return new GatekeeperScenario.Line
+        var joined = new GatekeeperScenario.Line
         {
             id = reply.id + "+" + prompt.id, text = reply.text + " " + promptText, emotion = reply.emotion, intensity = reply.intensity,
-            patience_delta = reply.patience_delta + prompt.patience_delta, ends_scene = prompt.ends_scene, recordedMood = reply.recordedMood, delivery = reply.delivery
+            patience_delta = reply.patience_delta + prompt.patience_delta, ends_scene = prompt.ends_scene, recordedMood = reply.recordedMood, delivery = reply.delivery,
+            beats = new List<PerformanceBeat>()
         };
+        Append(reply, 0);
+        Append(prompt, reply.text.Length + 1);
+        return joined;
+
+        void Append(GatekeeperScenario.Line part, int offset)
+        {
+            if (part.beats == null)
+                joined.beats.Add(new PerformanceBeat(offset, part.emotion, part.intensity, part.delivery));
+            else foreach (var beat in part.beats)
+                joined.beats.Add(new PerformanceBeat(offset + beat.start, beat.emotion, beat.intensity, beat.delivery));
+        }
     }
     public static void ValidateOutput(GatekeeperScenario.Line line)
     {

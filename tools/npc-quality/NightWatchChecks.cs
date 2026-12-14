@@ -18,7 +18,8 @@ static class NightWatchChecks
         public readonly NightWatchLineSource Source;
         public GatekeeperPresentation Prompt => Source.Presentation;
         public GatekeeperEncounter Encounter => State.Encounter;
-        public string LastLine { get; private set; }
+        public GatekeeperScenario.Line LastUtterance { get; private set; }
+        public string LastLine => LastUtterance?.text;
 
         public Play(GatekeeperScenario scenario, IEnumerable<string> route)
         {
@@ -36,7 +37,7 @@ static class NightWatchChecks
 
         public void Drain(GatekeeperPlayerInput input)
         {
-            LastLine = null;
+            LastUtterance = null;
             for (int i = 0; i < 32; i++)
             {
                 var line = Source.NextLineAsync(State, input, CancellationToken.None).GetAwaiter().GetResult();
@@ -44,8 +45,16 @@ static class NightWatchChecks
                 {
                     GatekeeperLineSources.ValidateOutput(line);
                     Check(line.text.Length <= 135, $"Subtitle is too long at {line.id}: {line.text}");
+                    bool invitation = Encounter.Outcome == GatekeeperOutcome.Liked && !State.GateOpen;
+                    Check((line.id == "like-invite") == invitation, "Trust gesture on the wrong line: " + line.text);
+                    if (invitation)
+                        Check(Prompt.NightNode == "threshold" && line.text.Contains("my fire")
+                            && line.beats?.Count == 2 && line.beats[0].delivery == "laugh"
+                            && line.beats[1].start == GatekeeperSubtitleTiming.Phrases(line.text)[1].start
+                            && line.beats[1].emotion == "fondness" && line.beats[1].delivery == "",
+                            "Invitation should change expression after the laugh");
                     Encounter.ChangePatience(line.patience_delta);
-                    LastLine = line.text;
+                    LastUtterance = line;
                     input = new GatekeeperPlayerInput(GatekeeperInputKind.Continue);
                 }
                 else if (Prompt.AwaitGate)
@@ -151,6 +160,15 @@ static class NightWatchChecks
 
         Play Follow(string path) => new Play(scenario, path.Split(' '));
         var counsel = Follow("trade");
+        foreach (var answer in new[] { "trade fancy", "trade wall" })
+        {
+            var reply = Follow(answer);
+            var line = reply.LastUtterance;
+            var node = tree.Find(reply.Prompt.NightNode);
+            var question = answer == "trade wall" ? node.reask : node.ask;
+            Check(line.id == node.id && line.beats?.Count == 2 && line.beats[1].emotion == "interest"
+                && line.text.Substring(line.beats[1].start) == question, "Question timing lost after " + answer);
+        }
         Check(counsel.Prompt.NightLesson && counsel.Prompt.NightAdvice == tree.vesper.teach, "Missing first business lesson");
         counsel.Choose("useful");
         Check(!counsel.Prompt.NightLesson && counsel.Prompt.NightAdvice == tree.vesper.read.good.warm, "Missed change to warm");

@@ -7,12 +7,19 @@ using UnityEngine.UI;
 // Speech generation is separate from playback: this accepts a WAV and Rhubarb cues.
 // The initial WAV was synthesized by Xybrid/Kokoro; no inference happens here.
 // Owns the idle base pose and the mouth (jaw, mouth, tongue shapes). Everything else the
-// character does is GatekeeperPerformer's, which runs after this and asks for snarls here.
+// character does is GatekeeperPerformer's, which runs after this and requests lip expressions here.
 public sealed class XybridAvatarPlayer : MonoBehaviour
 {
     [Serializable] public sealed class Cue { public float start, end; public string value; }
     [Serializable] public sealed class CueFile { public Cue[] mouthCues; }
-    private sealed class Binding { public SkinnedMeshRenderer mesh; public int index; public string name; }
+    private sealed class Binding
+    {
+        public SkinnedMeshRenderer mesh;
+        public int index;
+        public string name;
+        public float cueWeight;
+        public void Write(float weight) => mesh.SetBlendShapeWeight(index, Mathf.Clamp01(weight) * 100);
+    }
     public AudioSource speech;
     public TextAsset mouthCues;
     public AnimationClip idle;
@@ -24,19 +31,19 @@ public sealed class XybridAvatarPlayer : MonoBehaviour
     public float leadIn = 0.75f;
     public string Script = "Welcome to the tavern. I am your local guide, powered by Xybrid. My voice runs on device, and my face follows every word. Pick a character, give them a voice, and bring your world to life.";
     private readonly List<Binding> bindings = new List<Binding>();
+    private readonly List<Binding> expressionBindings = new List<Binding>();
     private Cue[] cues = Array.Empty<Cue>();
     [NonSerialized] private bool initialized;
     private bool paused, started;
     private float elapsed;
-    private float anger, amusement, snarlRequest;
+    private float lipConstraint;
     public int CueCount { get { Initialize(); return cues.Length; } }
     public bool IsPlaybackPaused => paused;
     public bool IsSpeaking => started && speech != null && (speech.isPlaying || paused);
     // Audio-clock time last evaluated; -1 when no line is playing.
     public float SpeechTime { get; private set; } = -1;
     public AudioClip CurrentClip => speech != null ? speech.clip : null;
-    // Snarl request (0-1) from the performance layer, applied as a capped additive mouthUpperUp.
-    public float SnarlRequest { get => snarlRequest; set => snarlRequest = Mathf.Clamp01(value); }
+    // Limits on the additive upper lip lift. The cue's own lift stays intact.
     [Range(0, 1)] public float snarlCapSpeaking = .12f, snarlCapSilent = .3f;
     [Tooltip("Lip-sync fallback: a line with audio but no cue track opens the jaw with its loudness, up to this weight.")]
     [Range(0, 1)] public float loudnessJawOpen = .5f;
@@ -49,13 +56,46 @@ public sealed class XybridAvatarPlayer : MonoBehaviour
     public const float CueBlendSeconds = .15f;
     public bool UsesLoudnessJaw => jawEnvelope != null && (cuesArrivedAt < 0 || Time.realtimeSinceStartup - cuesArrivedAt < CueBlendSeconds);
 
-    // Placeholder prosody presets; sample position still drives cues when pitch changes.
-    public void SetAffect(float pitch, float volume, float anger, float amusement)
+    // Voice presets affect audio only. Sample position still drives cues when pitch changes.
+    public void SetAffect(float pitch, float volume)
     {
-        this.anger = Mathf.Clamp01(anger);
-        this.amusement = Mathf.Clamp01(amusement);
         if (speech != null) { speech.pitch = Mathf.Clamp(pitch, .7f, 1.2f); speech.volume = Mathf.Clamp01(volume); }
     }
+
+    // Existing scene installers still pass the legacy voice profile's expression fields.
+    public void SetAffect(float pitch, float volume, float anger, float amusement) => SetAffect(pitch, volume);
+
+    // The performer calls after EvaluateAt, with normalized left/right weights (x/y). Compose
+    // against this frame's viseme, never a previously written expression or a second idle sample.
+    public void SetExpression(Vector2 corners, float snarl, float speakingBlend, float grin = 0)
+    {
+        // Opposing corner pulls cancel during mood crossfades. Rounded vowels ease the
+        // corners inward, and M, B and P fully suppress the snarl to preserve the seal.
+        corners *= Mathf.Lerp(1, .25f, lipConstraint);
+        // The tusks hide most of the corners. Carry the leading cheek into the visible
+        // upper lip, within the same lift limit. Leave the speaking jaw entirely to cues.
+        float limit = Mathf.Lerp(snarlCapSilent, snarlCapSpeaking, speakingBlend) * (1 - lipConstraint);
+        float smile = Mathf.Clamp01(grin);
+        float jawPart = SpeechTime < 0 ? .055f * smile * (1 - speakingBlend) : 0;
+        foreach (var binding in expressionBindings)
+        {
+            if (binding.mesh == null) continue;
+            float offset = binding.name switch
+            {
+                "mouthSmileLeft" => corners.x,
+                "mouthSmileRight" => corners.y,
+                "mouthFrownLeft" => -corners.x,
+                "mouthFrownRight" => -corners.y,
+                "mouthUpperUpLeft" => Mathf.Clamp01(snarl + .72f * smile) * limit,
+                "mouthUpperUpRight" => Mathf.Clamp01(snarl + .2f * smile) * limit,
+                "jawOpen" => jawPart,
+                _ => 0
+            };
+            binding.Write(binding.cueWeight + Mathf.Max(0, offset));
+        }
+    }
+
+    public void ClearExpression() => SetExpression(Vector2.zero, 0, 0);
 
     public static bool ValidateCues(TextAsset track, AudioClip audio, out string error)
     {
@@ -126,8 +166,11 @@ public sealed class XybridAvatarPlayer : MonoBehaviour
                 int dot = name.LastIndexOf('.');
                 if (dot >= 0) name = name.Substring(dot + 1);
                 // Mouth shapes only. Weights are absolute (neutral 0), so a weight saved into the scene cannot become a new rest pose.
-                if (name.StartsWith("mouth") || name.StartsWith("jaw") || name.StartsWith("tongue"))
-                    bindings.Add(new Binding { mesh = renderer, index = i, name = name });
+                if (!name.StartsWith("mouth") && !name.StartsWith("jaw") && !name.StartsWith("tongue")) continue;
+                var binding = new Binding { mesh = renderer, index = i, name = name };
+                bindings.Add(binding);
+                if (name.StartsWith("mouthSmile") || name.StartsWith("mouthFrown") || name.StartsWith("mouthUpperUp") || name == "jawOpen")
+                    expressionBindings.Add(binding);
             }
         }
     }
@@ -198,18 +241,15 @@ public sealed class XybridAvatarPlayer : MonoBehaviour
             blend = Mathf.SmoothStep(0, 1, Mathf.Clamp01((speechTime - cues[found].start) / .04f));
         }
         bool cueActive = speech != null && speech.clip != null && speechTime >= 0 && speechTime < speech.clip.length;
-        float snarl = snarlRequest * (cueActive ? snarlCapSpeaking : snarlCapSilent);
         float jaw = cueActive ? LoudnessJaw(speechTime) : 0;
+        float cueMix = jawEnvelope == null ? 1 : cuesArrivedAt < 0 ? 0
+            : Mathf.SmoothStep(0, 1, Mathf.Clamp01((Time.realtimeSinceStartup - cuesArrivedAt) / CueBlendSeconds));
+        lipConstraint = cueMix * Mathf.Lerp(LipConstraint(previous), LipConstraint(current), blend);
         foreach (var binding in bindings)
         {
             float cueValue = Mathf.Lerp(Pose(previous, binding.name), Pose(current, binding.name), blend);
-            float cueMix = jawEnvelope == null ? 1 : cuesArrivedAt < 0 ? 0
-                : Mathf.SmoothStep(0, 1, Mathf.Clamp01((Time.realtimeSinceStartup - cuesArrivedAt) / CueBlendSeconds));
-            float value = Mathf.Lerp(binding.name == "jawOpen" ? jaw : 0, cueValue, cueMix);
-            if (binding.name.StartsWith("mouthSmile")) value += amusement * .17f;
-            if (binding.name.StartsWith("mouthFrown")) value += anger * .14f;
-            if (binding.name.StartsWith("mouthUpperUp")) value += snarl;
-            binding.mesh.SetBlendShapeWeight(binding.index, Mathf.Clamp(value * 100, 0, 100));
+            binding.cueWeight = Mathf.Lerp(binding.name == "jawOpen" ? jaw : 0, cueValue, cueMix);
+            binding.Write(binding.cueWeight);
         }
         if (caption != null) caption.text = Caption(speechTime);
         if (!Application.isPlaying)
@@ -282,6 +322,8 @@ public sealed class XybridAvatarPlayer : MonoBehaviour
     }
     private static float Gate(float level) => Mathf.Clamp01((level - .30f) / .70f);
 
+    private static float LipConstraint(string cue) => cue switch { "A" => 1, "E" => .55f, "F" => .8f, _ => 0 };
+
     private static float Pose(string cue, string shape)
     {
         switch (shape)
@@ -292,7 +334,7 @@ public sealed class XybridAvatarPlayer : MonoBehaviour
             case "mouthPressLeft": case "mouthPressRight": return cue == "A" ? .35f : 0;
             case "mouthStretchLeft": case "mouthStretchRight": return cue == "B" ? .18f : cue == "C" ? .22f : 0;
             case "mouthFunnel": return cue == "E" ? .72f : cue == "F" ? .25f : 0;
-            case "mouthPucker": return cue == "F" ? .8f : cue == "E" ? .18f : 0;
+            case "mouthPucker": return cue == "F" ? .68f : cue == "E" ? .18f : 0;
             case "mouthRollLower": return cue == "G" ? .5f : 0;
             case "mouthUpperUpLeft": case "mouthUpperUpRight": return cue == "G" ? .22f : 0;
             case "tongueUp": return cue == "H" ? .42f : 0;

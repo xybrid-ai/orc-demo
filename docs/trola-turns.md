@@ -11,10 +11,33 @@ player said, then hands the turn back with the next question.
 `AuthoredGatekeeperLineSource` speaks a node's line. When that node leads straight
 into a checkpoint (the name or business prompt, the hub, or the reckoning), it
 appends the checkpoint's line with `GatekeeperLineSources.Join`, so the reply and
-the question are spoken together. The reply line sets the emotion, intensity and
-delivery for the whole joined line. Ending variants (with an `outcome`) are never
-joined; an ending can play a second line when its delivery changes, for example a
-roar followed by a quiet threat.
+the question are spoken together. The reply sets the voice. Each part keeps its
+own emotion, intensity and delivery for animation. Ending variants (with an
+`outcome`) stay separate so a roar can give way to a quiet threat.
+
+### Facial performance
+
+`Join` records the question's character offset after filling the name and business
+slots. `GatekeeperController.ReachedText` follows the playing clip's phrase onsets,
+or the current Kitten clause. A subtitle-only line uses its reading time. The face
+can shift on “So, what's your business” even with subtitles hidden. The opening
+laughs on the helmet, camp and stew replies release at the next phrase.
+
+The fair toll and the shared joke can both end with five patience. On the toll
+route Trola glances at the opening gate. On the friendship route he holds the
+traveller's gaze. He keeps his chin high through “Gate's open”, then leans in
+and smiles as he offers a seat. His right hand touches his chest and he nods
+once on “my fire”. He reins the smile in on “Just this once”. The invitation
+plays before the story records `Liked`, so `like-invite` cues the gesture and
+`Liked` keeps the softer expression after the gate opens.
+
+`Performance/TrollPerformance.asset` controls the poses. Interest opens both eyes
+and keeps a tilted head. Suspicion keeps the one-eyed appraisal. Mouth corners
+use signed left and right weights in each family. Positive lifts and negative
+lowers. `GatekeeperPerformer` blends these with the face and requests the result
+from `XybridAvatarPlayer`, which protects closed lips and rounded vowels. Voice
+profiles still set pitch and volume. Keep the defaults in
+`GatekeeperPerformanceSettings` in sync when changing the asset.
 
 `TrolaAuthoredConversation.json` adds two fields to the story graph:
 

@@ -12,8 +12,8 @@ using UnityEngine;
 
 // Reuses the project's Xybrid API, PCM converter, Rhubarb cues, and avatar clock.
 // One worker owns native synthesis; Rhubarb runs independently. Unity objects stay on main.
-// Synthesis and lip sync fail separately: a line whose Rhubarb run fails still returns
-// its audio (cues null, lipSyncError set), so the mouth can fall back to loudness.
+// A Mac unable to launch the Intel helper can use its pronunciation dictionary. If
+// analysis fails, the line still returns audio so the mouth can fall back to loudness.
 // Rhubarb 1.14.0 crashes (SIGSEGV in its PocketSphinx log callback) when its folder path is longer
 // than about 130 characters, which a built app's StreamingAssets path easily is. On macOS it therefore
 // runs from a short per-user folder holding a copy of the shipped binary and a link to its res/ folder.
@@ -98,7 +98,7 @@ public sealed class GatekeeperLiveSpeech : MonoBehaviour
         public byte[] pcm;
         public double synthesisSeconds, analysisSeconds;
         public Task<Analysis> analysis;
-        public bool cuesMaterialized;
+        public bool cuesMaterialized, estimatedCues;
         // GatekeeperLineTiming.Now stamps of each stage, for the timing overlay.
         public long requestedAt, synthesisStartedAt, synthesisEndedAt, analysisStartedAt, analysisEndedAt;
         public AudioClip clip;
@@ -112,6 +112,7 @@ public sealed class GatekeeperLiveSpeech : MonoBehaviour
     public sealed class Analysis
     {
         public string cues, error;
+        public bool estimated;
         public long startedAt, endedAt;
     }
     private sealed class Request
@@ -282,7 +283,7 @@ public sealed class GatekeeperLiveSpeech : MonoBehaviour
         data.cuesMaterialized = true;
         if (data.analysis.Status != TaskStatus.RanToCompletion) return false;
         var result = data.analysis.Result;
-        data.cues = result.cues; data.lipSyncError = result.error;
+        data.cues = result.cues; data.lipSyncError = result.error; data.estimatedCues = result.estimated;
         data.analysisStartedAt = result.startedAt; data.analysisEndedAt = result.endedAt;
         data.analysisSeconds = GatekeeperLineTiming.Ms(result.startedAt, result.endedAt) / 1000.0;
         if (data.cues != null)
@@ -407,7 +408,7 @@ public sealed class GatekeeperLiveSpeech : MonoBehaviour
                                     {
                                         await owner.analysisSlots.WaitAsync(analysisCancel.Token).ConfigureAwait(false); acquired = true;
                                         result.startedAt = GatekeeperLineTiming.Now;
-                                        result.cues = Analyze(pcm, clauseRequest, temporaryRoot, analysisCancel.Token);
+                                        result.cues = Analyze(pcm, sampleRate, clauseRequest, temporaryRoot, analysisCancel.Token, out result.estimated);
                                     }
                                     catch (OperationCanceledException) { throw; }
                                     catch (Exception error) { result.error = error.Message; }
@@ -505,7 +506,26 @@ public sealed class GatekeeperLiveSpeech : MonoBehaviour
     }
 
     private static string Quote(string text) => "\"" + text.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"";
-    private static string Analyze(byte[] pcm, Request request, string root, CancellationToken token)
+    private static string Analyze(byte[] pcm, int rate, Request request, string root, CancellationToken token, out bool estimated)
+    {
+        estimated = false;
+        bool mac = RuntimeInformation.IsOSPlatform(OSPlatform.OSX) && request.fault == Fault.None;
+        try { return RunRhubarb(pcm, request, root, token); }
+        catch (System.ComponentModel.Win32Exception e) when (mac && e.NativeErrorCode == 86) { } // EBADARCH
+        catch (RhubarbLaunchException) when (mac) { }
+        token.ThrowIfCancellationRequested();
+        var cues = GatekeeperPronunciation.Estimate(request.rhubarb, request.text, pcm, rate, token);
+        if (cues == null) throw new InvalidOperationException("Rhubarb could not launch and no pronunciation cues were found.");
+        estimated = true;
+        return cues;
+    }
+
+    private sealed class RhubarbLaunchException : Exception
+    {
+        public RhubarbLaunchException() : base("Rhubarb exited with code 255 without diagnostics.") { }
+    }
+
+    private static string RunRhubarb(byte[] pcm, Request request, string root, CancellationToken token)
     {
         // The simulated faults use the real lookup and the real binary: a path that does not exist, a rejected argument.
         string executable = request.fault == Fault.LipSyncMissing ? request.rhubarb + ".missing" : request.rhubarb;
@@ -537,7 +557,13 @@ public sealed class GatekeeperLiveSpeech : MonoBehaviour
                         token.ThrowIfCancellationRequested();
                         if (timeout.Elapsed.TotalSeconds > request.lipSyncTimeout) throw new TimeoutException("Rhubarb timed out after " + request.lipSyncTimeout + " s.");
                     }
-                    if (process.ExitCode != 0) throw new InvalidOperationException("Rhubarb exited with code " + process.ExitCode + ": " + stderr.GetAwaiter().GetResult().Trim());
+                    if (process.ExitCode != 0)
+                    {
+                        string detail = stderr.GetAwaiter().GetResult().Trim();
+                        // Mono can surface a failed exec as 255 with no stderr instead of EBADARCH.
+                        if (process.ExitCode == 255 && detail.Length == 0) throw new RhubarbLaunchException();
+                        throw new InvalidOperationException("Rhubarb exited with code " + process.ExitCode + ": " + detail);
+                    }
                 }
                 finally
                 {

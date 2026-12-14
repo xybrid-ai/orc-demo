@@ -108,9 +108,20 @@ public sealed class NightWatchLineSource : IGatekeeperLineSource
             var outcome = (GatekeeperOutcome)Enum.Parse(typeof(GatekeeperOutcome), verdict.outcome);
             Encounter.FinishStory(outcome);
             node = tree.threshold;
-            return outcome == GatekeeperOutcome.Liked
-                ? Speak(verdict.lines[0], "amusement", .8f, "laugh")
-                : Speak(verdict.lines[0], "reluctance", .5f);
+            if (outcome != GatekeeperOutcome.Liked) return Speak(verdict.lines[0], "reluctance", .5f);
+
+            // The performer times eye contact and the hand-to-heart nod to this invitation only.
+            // Keep the threshold checkpoint independent of the line that opens it.
+            var invitation = Speak(verdict.lines[0], "amusement", .8f, "laugh");
+            invitation.id = "like-invite";
+            var phrases = GatekeeperSubtitleTiming.Phrases(invitation.text);
+            if (phrases.Count > 1)
+                invitation.beats = new List<GatekeeperScenario.PerformanceBeat>
+                {
+                    new GatekeeperScenario.PerformanceBeat(0, invitation.emotion, invitation.intensity, "laugh"),
+                    new GatekeeperScenario.PerformanceBeat(phrases[1].start, "fondness", .85f, "")
+                };
+            return invitation;
         }
         var band = option.bands?.Length > 0 ? Array.Find(option.bands, b => b.Matches(Encounter.Patience)) : null;
         int delta = band?.delta ?? option.delta;
@@ -127,7 +138,7 @@ public sealed class NightWatchLineSource : IGatekeeperLineSource
         else if (node.vesper == "feeling") advice = v.feeling.At(after);
         else if (delta < 0) advice = v.read.bad.At(after);
         else if (Math.Sign(before - 3) != Math.Sign(after - 3)) advice = v.read.good.At(after);
-        return Speak(reply + " " + node.ask, delta < 0 ? "irritation" : "interest", delta < 0 ? .65f : .45f);
+        return ReplyAndAsk(reply, node.ask, delta < 0 ? "irritation" : "interest", delta < 0 ? .65f : .45f);
     }
 
     private GatekeeperScenario.Line Move(NightWatchTree.Move move)
@@ -145,7 +156,14 @@ public sealed class NightWatchLineSource : IGatekeeperLineSource
         var read = tree.vesper.read;
         advice = (!first ? read.repeat : move.id == "wall" ? read.wall : move.id == "camp" ? read.camp : read.coin)
             .At(Encounter.Patience);
-        return Speak(reaction.reply + " " + node.reask, reaction.delta < 0 ? "annoyance" : "interest", .5f);
+        return ReplyAndAsk(reaction.reply, node.reask, reaction.delta < 0 ? "annoyance" : "interest", .5f);
+    }
+
+    private GatekeeperScenario.Line ReplyAndAsk(string reply, string question, string emotion, float intensity)
+    {
+        var line = GatekeeperLineSources.Join(Speak(reply, emotion, intensity), Line(question, "interest", .45f));
+        line.id = node.id;
+        return line;
     }
 
     private GatekeeperScenario.Line AtGate(NightWatchTree.Option option)
