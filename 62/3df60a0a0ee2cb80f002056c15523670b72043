@@ -1,0 +1,219 @@
+docs/approach.md
+  s_61f3cac8329e6d::t_2e8601f833f35f 3-7
+  s_61f3cac8329e6d::t_634a865bd7b0d8 141-142,146-153,155
+  s_61f3cac8329e6d::t_dffd4f2161468c 168-170,174-179
+  s_61f3cac8329e6d::t_8fd6149ce2effe 12-27,31-36,41-42
+  s_61f3cac8329e6d::t_024ef581bd9466 85-86
+  s_61f3cac8329e6d::t_2a8653c8f0e65c 91-92
+  s_61f3cac8329e6d::t_9d983ae3538be5 28-30
+  s_61f3cac8329e6d::t_24a6cc26c5d8be 74-76
+  s_61f3cac8329e6d::t_7971c4a2d713e0 49-50
+  s_61f3cac8329e6d::t_74c867f35558e1 96-103,105-107
+  s_61f3cac8329e6d::t_68bca67c69cf8b 77-78
+  s_61f3cac8329e6d::t_4ddcc5cd1c3955 154
+  s_61f3cac8329e6d::t_396b9d831f8481 110-111
+tools/npc-quality/serve_decisions.py
+  s_61f3cac8329e6d::t_2200c1234fba92 77,84
+  s_61f3cac8329e6d::t_1e1de2563de863 83
+  s_61f3cac8329e6d::t_82b8778f913212 78-80
+  s_61f3cac8329e6d::t_7a0aa0b24b668e 241-243
+docs/voice-input.md
+  s_61f3cac8329e6d::t_e7954a6c09717c 35-36
+  s_61f3cac8329e6d::t_b40a2f71d7b844 17-19
+  s_61f3cac8329e6d::t_62827f42371245 94
+  s_61f3cac8329e6d::t_0788a13b9393b5 20,24-27,33-34,37
+Assets/XybridAvatarDemo/Runtime/TitleShot.cs.meta
+  s_61f3cac8329e6d::t_8142989055c7bb 1-2
+docs/night-watch.md
+  s_61f3cac8329e6d::t_3c87765cd9fcbf 3-9
+  s_61f3cac8329e6d::t_e04d2f152d490f 38
+  s_61f3cac8329e6d::t_107c2593836700 62-64
+  s_61f3cac8329e6d::t_5cf5b857fdced9 25
+  s_61f3cac8329e6d::t_e02e9ef13978ce 17-24,26-37,39-61,65,99-104
+tools/npc-quality/probe_night_choices.py
+  s_61f3cac8329e6d::t_abe59122d4859a 216-217
+  s_61f3cac8329e6d::t_16e4f2880757c1 92-102
+  s_61f3cac8329e6d::t_6938068ba27151 11-14
+  s_61f3cac8329e6d::t_1b7f166bd960dd 235
+  s_61f3cac8329e6d::t_a94c701bb8c300 276-284
+  s_61f3cac8329e6d::t_6cc34eaed230ea 226
+  s_61f3cac8329e6d::t_8c3ff7f666549c 1-10,15-91,145-215,218-225,227-228,231-234,236-275,285-300
+  s_61f3cac8329e6d::t_b684edc00a0181 103-144
+  s_61f3cac8329e6d::t_adcbf164f4eb32 229-230
+Assets/XybridAvatarDemo/Runtime/GatekeeperView.cs
+  s_61f3cac8329e6d::t_68df52bb683a30 232
+  s_61f3cac8329e6d::t_2f03df4f31ec36 130
+  s_3c7ab07111734d::t_a217cf9a7c24b0 119-121
+Assets/XybridAvatarDemo/Runtime/NightWatchLineSource.cs
+  s_61f3cac8329e6d::t_65cd8c920603f7 175-199
+  s_61f3cac8329e6d::t_ac0080871d1de0 64-65
+  s_61f3cac8329e6d::t_0ef8daabbf5dc6 73-75,79
+  s_61f3cac8329e6d::t_dcdd2a0fbe9981 264-265
+  s_61f3cac8329e6d::t_398540e0ac5e0a 10-12,18
+  s_61f3cac8329e6d::t_940093b5af19bd 98
+  s_61f3cac8329e6d::t_2967e01c4fc095 234,238
+Assets/XybridAvatarDemo/Runtime/PlayerVoiceInput.cs
+  s_61f3cac8329e6d::t_5cf5b857fdced9 245,370
+tools/npc-quality/NightWatchChecks.cs
+  s_61f3cac8329e6d::t_b68da14a5e633d 248-339,341
+  s_61f3cac8329e6d::t_1a8d33d5ee3a11 38-51
+  s_61f3cac8329e6d::t_800e81d20cd7a7 96,107
+Assets/XybridAvatarDemo/Runtime/IGatekeeperLineSource.cs
+  s_61f3cac8329e6d::t_2478207cb00ec9 55
+  s_61f3cac8329e6d::t_51aa8f2a653093 26-27,31-35
+  s_61f3cac8329e6d::t_95de7fa80b42b5 62-84
+Assets/XybridAvatarDemo/Runtime/TitleShot.cs
+  s_61f3cac8329e6d::t_789856e92307f2 1-105
+tools/npc-quality/README.md
+  s_61f3cac8329e6d::t_bbf322232609b2 187-194
+  s_61f3cac8329e6d::t_fad363a7aac081 169-171,173-179
+  s_61f3cac8329e6d::t_7f366bfa14ccd5 149-155,159-168,180-186
+  s_61f3cac8329e6d::t_0c040b270b870e 156-158
+  s_61f3cac8329e6d::t_485e67df117f66 172
+docs/trola-turns.md
+  s_61f3cac8329e6d::t_3538d65c730569 3
+Assets/XybridAvatarDemo/Scenarios/TrolaNightWatch.json
+  s_61f3cac8329e6d::t_9b8bdeb7eb6c57 1421
+  s_61f3cac8329e6d::t_65799331b50d42 1325
+  s_61f3cac8329e6d::t_ddcae853ee8dcb 198
+  s_61f3cac8329e6d::t_99eb6ce7d8ea16 811
+  s_61f3cac8329e6d::t_e60bae3430a955 417
+  s_61f3cac8329e6d::t_c03f8315211998 778
+  s_61f3cac8329e6d::t_7f84f5d47f7bbe 333
+  s_61f3cac8329e6d::t_27dd25aa717083 68,118
+  s_61f3cac8329e6d::t_13abce1af651b5 1293
+  s_61f3cac8329e6d::t_8948480025f54b 1057
+  s_61f3cac8329e6d::t_fd641a63978fa3 1302
+  s_61f3cac8329e6d::t_a86fa00b426e4d 271,280
+  s_61f3cac8329e6d::t_fcd5514404cb21 158,373
+  s_61f3cac8329e6d::t_ca80856908e466 505
+  s_61f3cac8329e6d::t_bc90d40ac26131 719
+  s_61f3cac8329e6d::t_abd484adeaef79 801
+  s_61f3cac8329e6d::t_6be31f02bdaa8f 93
+  s_61f3cac8329e6d::t_be93b3840c7473 841
+  s_61f3cac8329e6d::t_4fadc5756ae227 557
+  s_61f3cac8329e6d::t_f02bfce724a3a2 399
+  s_61f3cac8329e6d::t_e3f01ca2e80cac 709
+  s_61f3cac8329e6d::t_8be8b55c9cdd4d 902
+  s_61f3cac8329e6d::t_224bc70660ed5c 577
+  s_61f3cac8329e6d::t_24243f38e3fd32 928
+  s_61f3cac8329e6d::t_d26457f24d060a 1048
+  s_61f3cac8329e6d::t_50e0880cec8361 1122
+  s_61f3cac8329e6d::t_d8ab3d3911b8cc 1263
+  s_61f3cac8329e6d::t_d4eaf378098b3c 749,759
+  s_61f3cac8329e6d::t_78cf0f41e0df18 1273
+  s_61f3cac8329e6d::t_02677d88d2c64e 1395
+  s_61f3cac8329e6d::t_1abfacb4d101b9 342
+  s_61f3cac8329e6d::t_789708174886af 43,238,248,303,966,986,1089,1140,1166
+  s_61f3cac8329e6d::t_486a409ba425f5 455
+  s_61f3cac8329e6d::t_4413f35cece470 524
+  s_61f3cac8329e6d::t_b0f5839b2f96a8 547
+  s_61f3cac8329e6d::t_21eed12f823cab 586
+  s_61f3cac8329e6d::t_0bc152015b96e0 653
+  s_61f3cac8329e6d::t_39924a05674e8e 138
+  s_61f3cac8329e6d::t_5cd2061e220dea 218
+  s_61f3cac8329e6d::t_c430863150cdbc 609
+  s_61f3cac8329e6d::t_f00c8142b7bfed 1007
+  s_61f3cac8329e6d::t_6f59cd26e8374a 1243
+  s_61f3cac8329e6d::t_9712bbb7f148bd 1345
+  s_61f3cac8329e6d::t_79ce6dbf29a8a7 1354
+  s_61f3cac8329e6d::t_39dc5c25c1d0c5 1377
+  s_61f3cac8329e6d::t_50e1ff1b00e46c 323
+  s_61f3cac8329e6d::t_a68973ff5d0bd0 627,679
+  s_61f3cac8329e6d::t_2f6b30508664e4 729
+  s_61f3cac8329e6d::t_6671c3dafb3739 8-14,16-24
+  s_61f3cac8329e6d::t_b65a646d9c932b 1439
+  s_61f3cac8329e6d::t_0c946fc1097eb4 1487
+  s_61f3cac8329e6d::t_840b192e315714 495
+  s_61f3cac8329e6d::t_9ccdf12f7b6030 1018
+  s_61f3cac8329e6d::t_5cf5b857fdced9 15
+  s_61f3cac8329e6d::t_f6f1a44aee6ac7 1223
+Assets/XybridAvatarDemo/Runtime/OutcomeLettering.cs
+  s_61f3cac8329e6d::t_44e971fa790b06 1-52
+Assets/XybridAvatarDemo/Runtime/NightWatchTree.cs
+  s_61f3cac8329e6d::t_bb5341b7586d10 107-108,114-118
+  s_61f3cac8329e6d::t_e658d49fecb072 136
+  s_61f3cac8329e6d::t_3fd140df036c55 20-21,25-27,36-37
+Assets/XybridAvatarDemo/Runtime/OutcomeLettering.cs.meta
+  s_61f3cac8329e6d::t_8142989055c7bb 1-2
+Assets/XybridAvatarDemo/Runtime/ExperienceDirector.cs
+  s_61f3cac8329e6d::t_3ba3db0da20080 3,8-13,15-16,19,23,38-49,52-63,65,90,98-110,115-118,120,123-133,144-154,156-162,171,173-184,186,196,200,215,220,230-231,236-239,241-243,245,247,250-261,269-295,298-407,409-410,412-415,433-437,445-447,451-458,467-468,470,521-589,596,620-621,627-628,631,633,635,645,675-676,689,719,765-766,770,772-782,790-794,797,799-805,809-810,813-819,822-826,829-869,872,878-879,882,884-885,889,891,894,897-946,996-1003,1005,1061-1062,1066,1068-1070,1073,1076,1082,1089,1093
+  s_61f3cac8329e6d::t_7c08296c53a290 50-51,64,408,411
+  s_61f3cac8329e6d::t_5cf5b857fdced9 296-297
+tools/npc-quality/decision-choice-options.json
+  s_61f3cac8329e6d::t_7a0aa0b24b668e 3
+  s_61f3cac8329e6d::t_e5227c3622ad5c 4
+Assets/XybridAvatarDemo/Runtime/GatekeeperController.cs
+  s_61f3cac8329e6d::t_8c041aac7665f1 353,368,380,884
+  s_61f3cac8329e6d::t_6c8c98167deff8 401,403-404
+  s_61f3cac8329e6d::t_0cafb2564c3f1f 253
+  s_61f3cac8329e6d::t_62ed2ead5a08b1 206-207,210-211
+  s_61f3cac8329e6d::t_4f83333f9c4ab5 484,489,491
+  s_61f3cac8329e6d::t_5cf5b857fdced9 443-444
+  s_61f3cac8329e6d::t_6c40ab5c5fda0b 873-874,876
+  s_61f3cac8329e6d::t_45aa1f053d818a 490,630,875
+  s_61f3cac8329e6d::t_59429a4a094d73 439-442
+  s_61f3cac8329e6d::t_673ef1aa0227f8 236-238
+  s_61f3cac8329e6d::t_f081c63c136d77 468-478
+  s_61f3cac8329e6d::t_43570cbe699efd 628-629
+  s_61f3cac8329e6d::t_2e373d6f32dd11 190-191,193-205,208-209
+Assets/XybridAvatarDemo/Runtime/CampSoundscape.cs
+  s_61f3cac8329e6d::t_95ed0756269187 29-31
+  s_61f3cac8329e6d::t_2135dea220eafb 263-264
+  s_61f3cac8329e6d::t_14d0c593a5cbbf 443
+  s_61f3cac8329e6d::t_ed1231e13ceed3 481
+  s_61f3cac8329e6d::t_8859778a239c5d 505-506
+  s_61f3cac8329e6d::t_acee3876e4c868 356,364-368
+  s_61f3cac8329e6d::t_52cd5983ffdd5e 14
+  s_61f3cac8329e6d::t_a9042822e9df74 61-63
+  s_61f3cac8329e6d::t_9b80a8167fa01e 378,380
+AGENTS.md
+  s_61f3cac8329e6d::t_fad2eb9d275b53 25-28
+docs/entry.md
+  s_61f3cac8329e6d::t_3e46dd32a72466 31-50
+  s_61f3cac8329e6d::t_0d9aa6c833245f 154-157
+  s_61f3cac8329e6d::t_4ddcc5cd1c3955 133
+  s_61f3cac8329e6d::t_d89b94e7d0eb82 10-12
+  s_61f3cac8329e6d::t_811644408fb026 129-132,135-136
+  s_61f3cac8329e6d::t_dbe3cb6a99f36a 18
+  s_61f3cac8329e6d::t_8cd748345e47f5 104-106
+tools/npc-quality/night-paraphrases.json
+  s_61f3cac8329e6d::t_3c2c88f573884f 3949,3951,3972,3991,3993,4010,4012,4014,4032,4034,4051,4053,4055,4188,4190,4231,4269,4271,4308,4310,4312,4350,4352,4389,4391,4393,4622,4624,4661,4695,4697,4730,4732,4734,4768,4770,4803,4805,4807,5020,5022,5063,5101,5103,5140,5142,5144,5182,5184,5221,5223,5225,5458,5460,5498,5500,5539,5541
+  s_61f3cac8329e6d::t_becae47f29bed8 1-3948,3950,3952-3971,3973-3990,3992,3994-4009,4011,4013,4015-4031,4033,4035-4050,4052,4054,4056-4187,4189,4191-4230,4232-4268,4270,4272-4307,4309,4311,4313-4349,4351,4353-4388,4390,4392,4394-4621,4623,4625-4660,4662-4694,4696,4698-4729,4731,4733,4735-4767,4769,4771-4802,4804,4806,4808-5019,5021,5023-5062,5064-5100,5102,5104-5139,5141,5143,5145-5181,5183,5185-5220,5222,5224,5226-5457,5459,5461-5497,5499,5501-5538,5540,5542-10109
+Assets/XybridAvatarDemo/Runtime/RoadApproach.cs
+  s_61f3cac8329e6d::t_c40bea9ea5d37b 59-62,70
+  s_61f3cac8329e6d::t_db167dbf4483d3 93
+  s_61f3cac8329e6d::t_784d0d4f99b714 6
+docs/defeat.md
+  s_61f3cac8329e6d::t_800b64d805b721 22
+  s_61f3cac8329e6d::t_bed72c3711073c 39
+  s_61f3cac8329e6d::t_408ae58797b8e6 18
+  s_61f3cac8329e6d::t_9caa58c87c1b48 37
+  s_61f3cac8329e6d::t_90c9033c7f8bac 82
+  s_61f3cac8329e6d::t_f0b3317ef6d5a2 67
+  s_61f3cac8329e6d::t_e6f939c76e22f2 45
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.15",
+  "base_commit_sha": "623df60a0a0ee2cb80f002056c15523670b72043",
+  "prompts": {},
+  "sessions": {
+    "s_3c7ab07111734d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "agent-a2e6959d3ca9689b5",
+        "model": "unknown"
+      },
+      "human_author": "Glenn Sonna <3216616+theGlenn@users.noreply.github.com>"
+    },
+    "s_61f3cac8329e6d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "516198ae-7b81-46c0-b14e-b27d19c837df",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Glenn Sonna <3216616+theGlenn@users.noreply.github.com>"
+    }
+  }
+}
