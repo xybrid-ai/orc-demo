@@ -165,6 +165,7 @@ public sealed class GatekeeperView : MonoBehaviour
         if (ended && !directed && night && !string.IsNullOrEmpty(prompt.EndDetail)) PlayerLine().text = prompt.EndDetail;
         RefreshChoices();
         DressFixedButtons();
+        KeepTextSharp();
         DressSubtitle();
         if (accepting) input.ActivateInputField();
     }
@@ -239,6 +240,7 @@ public sealed class GatekeeperView : MonoBehaviour
     }
     private void Update()
     {
+        KeepTextSharp();
         ShowSubtitle();
         DressSubtitle();
         RefreshSubmissionStatus();
@@ -623,6 +625,24 @@ public sealed class GatekeeperView : MonoBehaviour
         if (text != null) { text.text = label == "Ask about the camp" ? "Talk about camp" : label; text.font = sentence.font; text.fontSize = 23; text.supportRichText = false; }
         button.interactable = true; button.gameObject.SetActive(true);
         return button;
+    }
+
+    // uGUI rebuilds a Text when its rect changes size, not when the canvas scale does. A label whose rect keeps its size
+    // (his name pinned to the corner, Hints, Enter camp) would keep glyphs rasterised for the old scale after a resized
+    // window or Game view and look blurry, so the dialogue canvas's text is rebuilt whenever its scale changes.
+    private Canvas dialogueCanvas;
+    private float textScale;
+    private void KeepTextSharp()
+    {
+        if (!Application.isPlaying) return;
+        if (dialogueCanvas == null) dialogueCanvas = GetComponentInParent<Canvas>();
+        if (dialogueCanvas == null) return;
+        float scale = dialogueCanvas.scaleFactor;
+        if (scale == textScale) return;
+        bool first = textScale == 0;
+        textScale = scale;
+        if (first) return;
+        foreach (var text in GetComponentsInChildren<Text>(true)) text.SetAllDirty();
     }
 
     // ---------------------------------------------------------------- Interface skin (docs/interface.md)

@@ -31,7 +31,9 @@ moves one line:
   the choices.
 - His name is a `Text` named `Speaker` on the dialogue canvas, anchored to its bottom-left corner below the standing
   moves, so it holds at any screen size and never meets the choices. It shows while he has a line, hides when the
-  line is empty and fades with the subtitle when Vesper dims it. It does not follow the night lift.
+  line is empty and fades with the subtitle when Vesper dims it. It does not follow the night lift. Its rect keeps its
+  size, so uGUI would not re-rasterise it when the canvas scale changes (a resized window or Game view) and it would
+  blur; `GatekeeperView` rebuilds the dialogue canvas's text whenever that scale changes.
 - The voice hint ("Hold Option to answer · Tab for hints") held that corner, so with the skin it is centred under the
   choices instead. Without the skin it stays at the bottom left.
 - The parchment bar behind the line is still available (`subtitleBar`), but off. With it on, the bar is a sibling of
@@ -93,7 +95,7 @@ Everything is on `GatekeeperSkin.asset`, in canvas units (1920 × 1080 reference
 | `subtitleBarColor`, `subtitlePadding`, `subtitleMinHeight` | dark teal 0.6, 64 × 12, 60 | The subtitle bar, when on. |
 | `parchmentMultiplier` | 4 | Scale of the parchment's torn edges. |
 | `speakerName`, `speakerColor`, `speakerFontSize` | Gatekeeper, ice blue, 28 | His name in the corner. |
-| `speakerMargin` | 40 × 20 | The name's distance from the screen's left and bottom edges. The standing moves start 56 above the bottom. |
+| `speakerMargin` | 40 × 16 | The name's distance from the screen's left and bottom edges. The standing moves start 56 above the bottom. |
 | `reasonBarColor`, `reasonPadding` | near-black 0.9, 70 × 12 | ACCESS DENIED's reason bar. |
 
 uGUI shrinks sliced borders that do not fit, per axis, which squashes the corners on short buttons. So the frame's

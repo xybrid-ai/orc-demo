@@ -53,7 +53,7 @@ public sealed class GatekeeperSkin : ScriptableObject
     public Color speakerColor = new Color(.56f, .77f, .86f);
     public int speakerFontSize = 28;
     [Tooltip("The name's distance from the screen's left and bottom edges, in canvas units. The standing moves start 56 above the bottom: keep the name below them.")]
-    public Vector2 speakerMargin = new Vector2(40, 20);
+    public Vector2 speakerMargin = new Vector2(40, 16);
 
     [Header("ACCESS DENIED's reason")]
     public Color reasonBarColor = new Color(8 / 255f, 11 / 255f, 13 / 255f, .9f);
