@@ -1,0 +1,55 @@
+docs/entry.md
+  s_ce66840c824fdd::t_835fe043857d75 55-68
+Assets/XybridAvatarDemo/Runtime/GatekeeperPerformer.cs
+  s_ce66840c824fdd::t_0e2472f21dc325 760,762-765
+  s_ce66840c824fdd::t_e38f7370075d43 74-76,142-147,306-307,309,315,698-731,758-759,761,766-767,1044,1052,1068
+  s_ce66840c824fdd::t_65979963215676 28,150-151,196-197,234,267-269,385-386,1067
+Assets/XybridAvatarDemo/Runtime/TrolaGateStep.cs
+  s_e24a589747f021::t_06a4ddf6e9820f 1-92
+Assets/XybridAvatarDemo/Runtime/TrolaGateStep.cs.meta
+  s_e24a589747f021::t_06a4ddf6e9820f 1-2
+docs/night-watch.md
+  s_ce66840c824fdd::t_835fe043857d75 38-45,48-49
+Assets/XybridAvatarDemo/Runtime/TrolaAtmosphere.cs
+  s_ce66840c824fdd::t_65979963215676 21-22,66,73,77-78,99-109,122-123
+Assets/XybridAvatarDemo/Runtime/NightWatchLineSource.cs
+  s_47a6ea6be1246b::t_0df0973fec7a0c 133
+Assets/XybridAvatarDemo/Runtime/NightWatchPerformance.cs
+  s_47a6ea6be1246b::t_bddba4b42caefb 6
+Assets/XybridAvatarDemo/Runtime/PlayerVoiceInput.cs
+  s_47a6ea6be1246b::t_285406c88b4fff 37-40,440,443,463,499
+tools/npc-quality/NightWatchChecks.cs
+  s_47a6ea6be1246b::t_35540078dc55de 310-312
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.15",
+  "base_commit_sha": "48e0628fcaf9b651c5203c4618130ae9215c3328",
+  "prompts": {},
+  "sessions": {
+    "s_47a6ea6be1246b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "01a279b2-1e19-7941-90c8-ffd0e09db00f",
+        "model": "unknown"
+      },
+      "human_author": "Glenn Sonna <3216616+theGlenn@users.noreply.github.com>"
+    },
+    "s_ce66840c824fdd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27958-75b2-7412-aa28-949574b0d790",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Glenn Sonna <3216616+theGlenn@users.noreply.github.com>"
+    },
+    "s_e24a589747f021": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "01a27958-75b2-7412-aa28-949574b0d790",
+        "model": "unknown"
+      },
+      "human_author": "Glenn Sonna <3216616+theGlenn@users.noreply.github.com>"
+    }
+  }
+}
