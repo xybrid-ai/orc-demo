@@ -1,0 +1,40 @@
+docs/night-watch.md
+  s_3602c336f4364d::t_eec336d9cb5d68 108-120
+tools/phonon-ab/README.md
+  s_3602c336f4364d::t_eec336d9cb5d68 88-106
+Assets/XybridAvatarDemo/Runtime/NightWatchLineSource.cs
+  s_3602c336f4364d::t_47a921aca55c76 171-172
+  s_3602c336f4364d::t_161f8b516d9e38 147-148,156-158,168-170,173-174
+tools/npc-quality/NightWatchChecks.cs
+  s_3602c336f4364d::t_d361b815d98b16 183,265-293
+tools/npc-quality/SpeechTrimChecks.cs
+  s_3602c336f4364d::t_fe427706d27516 50-60
+Assets/XybridAvatarDemo/Runtime/GatekeeperController.cs
+  s_3602c336f4364d::t_fb2c0dac9e1039 599
+Assets/XybridAvatarDemo/Runtime/GatekeeperLiveSpeech.cs
+  s_3602c336f4364d::t_28013ad1a702c1 124,240,248,392-393
+Assets/XybridAvatarDemo/Runtime/GatekeeperScenario.cs
+  s_3602c336f4364d::t_829ede186eabdf 25
+Assets/XybridAvatarDemo/Runtime/GatekeeperSpeechTrim.cs
+  s_3602c336f4364d::t_2763cdf0e5cf87 24-29,31-33,54-56,100
+Assets/XybridAvatarDemo/Runtime/NightWatchTree.cs
+  s_3602c336f4364d::t_4e6f29f5cd6a3f 25,47-48,54-64,68
+Assets/XybridAvatarDemo/Scenarios/TrolaNightWatch.json
+  s_3602c336f4364d::t_fcec7492f28bf9 6-7,102-107,789-790,1301-1302,1409
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.15",
+  "base_commit_sha": "77b02c71398e609614f75ab4a8e024382a36f470",
+  "prompts": {},
+  "sessions": {
+    "s_3602c336f4364d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "01a2780a-18a9-7591-b8cf-87a092f0d250",
+        "model": "unknown"
+      },
+      "human_author": "Glenn Sonna <3216616+theGlenn@users.noreply.github.com>"
+    }
+  }
+}
