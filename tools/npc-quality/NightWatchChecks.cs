@@ -315,7 +315,7 @@ static class NightWatchChecks
         Check(alone.delivery == "" && alone.emotion == "interest", "Honesty alone should not earn a nod");
         var work = Expect("shelter honest alone chores", "All right, you can stay. I'll wake you early for wood duty. You're out at dawn. No funny business. Do we have a deal?");
         Check(work.beats[0].delivery == NightWatchPerformance.Approval && work.beats[1].delivery == "", "Nod once on accepting work");
-        Expect("shelter honest alone chores plain", "Deal. Get some sleep. I'll wake you for wood duty before dawn. Then you're out.");
+        Expect("shelter honest alone chores plain", "Get some sleep, then. I'll wake you before dawn to chop wood, and after that you're out.");
         var joke = Expect("shelter honest alone chores cheek", "Hah. I've heard worse. Sleep by my fire. Wood duty early, then out at dawn.");
         Check(joke.delivery == NightWatchPerformance.Smirk, "Missed the snoring joke");
         float Smile(float t) => NightWatchPerformance.SmirkWeight(t);

@@ -26,7 +26,7 @@ Releasing hides the indicator with a quieter closing click. See
 ## Trola's expression
 
 Trola looks up from the fire, then lowers his chin as he steps into the road.
-He scowls on “Hold there”, tightens the snarl on “hands where I can see them”
+He scowls on “Hold there”, tightens the snarl on “let me see your hands”
 and narrows one eye for the question. These are animation beats on the same
 spoken line. Keep the opening command, warning and question as three phrases
 when editing the text.

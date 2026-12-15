@@ -131,7 +131,7 @@
       "arc": "gate",
       "beat": "business",
       "vesper": "intro",
-      "ask": "Hold there, hands where I can see them. What brings you to my gate after dark?",
+      "ask": "Hold there, let me see your hands. What brings you to my gate after dark?",
       "reask": "Your business at this hour?",
       "options": [
         {
@@ -939,7 +939,7 @@
               "min": 3,
               "outcome": "Passed",
               "lines": [
-                "Deal. Get some sleep. I'll wake you for wood duty before dawn. Then you're out."
+                "Get some sleep, then. I'll wake you before dawn to chop wood, and after that you're out."
               ],
               "max": 5
             },
