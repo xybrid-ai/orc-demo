@@ -1,0 +1,23 @@
+Assets/XybridAvatarDemo/Scenarios/TrolaNightWatch.json
+  s_483cab3bcb923a::t_19f615fc45566d 134,942
+docs/night-watch.md
+  s_483cab3bcb923a::t_14bc758e34e82a 29
+tools/npc-quality/NightWatchChecks.cs
+  s_483cab3bcb923a::t_32e21d98ec7b5b 318
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.15",
+  "base_commit_sha": "8daa4201386472665b7d5b167c99e25fc14a7568",
+  "prompts": {},
+  "sessions": {
+    "s_483cab3bcb923a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "01a27a12-663b-7711-a0ad-c2f7665bdbd1",
+        "model": "unknown"
+      },
+      "human_author": "Glenn Sonna <3216616+theGlenn@users.noreply.github.com>"
+    }
+  }
+}
