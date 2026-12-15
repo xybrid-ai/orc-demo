@@ -1,0 +1,37 @@
+Assets/NightWatchRetake/Editor.meta
+  s_7e1999ae352f91::t_6cb8f00b08f4c0 3-8
+  s_7e1999ae352f91::t_bd5d07c2ae50b6 1-2
+Assets/NightWatchRetake.meta
+  s_7e1999ae352f91::t_6cb8f00b08f4c0 3-8
+  s_7e1999ae352f91::t_9a408656059287 1-2
+Assets/NightWatchRetake/Editor/RetakePlayerVoice.cs
+  s_7e1999ae352f91::t_86b3a7c157d282 10,16,21-22
+  s_b17b1324a750bc::t_6b0ab1a3ee9a86 1-9,11-15,17-20,23-487
+Assets/NightWatchRetake/Editor/NightWatchRetake.cs
+  s_7e1999ae352f91::t_86b3a7c157d282 11-12
+  s_b17b1324a750bc::t_6b0ab1a3ee9a86 1-10,13-108
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.15",
+  "base_commit_sha": "a7320deed1692b158911a6b0b475b7f5de0a5524",
+  "prompts": {},
+  "sessions": {
+    "s_7e1999ae352f91": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a276d3-5fc6-72f0-b351-8fc77c793f94",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Glenn Sonna <3216616+theGlenn@users.noreply.github.com>"
+    },
+    "s_b17b1324a750bc": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "01a276d3-5fc6-72f0-b351-8fc77c793f94",
+        "model": "unknown"
+      },
+      "human_author": "Glenn Sonna <3216616+theGlenn@users.noreply.github.com>"
+    }
+  }
+}
