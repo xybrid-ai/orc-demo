@@ -21,7 +21,7 @@ public sealed class GatekeeperSkin : ScriptableObject
     public Sprite barLeft, barRight;
     [Tooltip("SPR_DarkFantasy_Bar_13: the outcome banner's bottom bar.")]
     public Sprite barBottom;
-    [Tooltip("SPR_HUD_DarkFantasy_Bar_Parchment_01: the subtitle bar, the speaker plate and ACCESS DENIED's reason bar.")]
+    [Tooltip("SPR_HUD_DarkFantasy_Bar_Parchment_01: the speaker plate, ACCESS DENIED's reason bar and the optional subtitle bar.")]
     public Sprite parchment;
 
     [Header("Buttons")]
@@ -40,6 +40,8 @@ public sealed class GatekeeperSkin : ScriptableObject
     public Color barTint = Color.white;
 
     [Header("Subtitle bar and speaker plate")]
+    [Tooltip("Draw the parchment bar behind Trola's subtitle. Off by default: the dialogue shade gives the line its contrast.")]
+    public bool subtitleBar;
     public Color subtitleBarColor = new Color(31 / 255f, 43 / 255f, 46 / 255f, .6f);
     [Tooltip("Space around Trola's subtitle inside its bar, and the bar's smallest height, in canvas units.")]
     public Vector2 subtitlePadding = new Vector2(64, 12);
@@ -49,8 +51,10 @@ public sealed class GatekeeperSkin : ScriptableObject
     public string speakerName = "Gatekeeper";
     public Color plateColor = new Color(31 / 255f, 43 / 255f, 46 / 255f, .6f), speakerColor = new Color(.56f, .77f, .86f);
     public Vector2 plateSize = new Vector2(220, 44);
+    [Tooltip("The plate's shift from the subtitle's left edge, in canvas units (positive moves it right).")]
+    public float plateInset;
     public int speakerFontSize = 28;
-    [Tooltip("Gap between the plate and the subtitle bar, and between the plate and the player's line above it.")]
+    [Tooltip("Gap between the plate and the subtitle's top (the bar's, when it is on), and between the plate and the player's line above it.")]
     public float plateGap = 4, playerLineGap = 6;
 
     [Header("ACCESS DENIED's reason")]

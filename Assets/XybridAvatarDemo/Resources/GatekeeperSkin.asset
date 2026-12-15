@@ -27,6 +27,7 @@ MonoBehaviour:
   bottomBarWidth: 850
   barHeight: 64
   barTint: {r: 1, g: 1, b: 1, a: 1}
+  subtitleBar: 0
   subtitleBarColor: {r: 0.12156863, g: 0.16862746, b: 0.18039216, a: 0.6}
   subtitlePadding: {x: 64, y: 12}
   subtitleMinHeight: 60
@@ -35,6 +36,7 @@ MonoBehaviour:
   plateColor: {r: 0.12156863, g: 0.16862746, b: 0.18039216, a: 0.6}
   speakerColor: {r: 0.56, g: 0.77, b: 0.86, a: 1}
   plateSize: {x: 220, y: 44}
+  plateInset: 0
   speakerFontSize: 28
   plateGap: 4
   playerLineGap: 6

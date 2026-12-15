@@ -11,7 +11,7 @@ other Synty packs, and it is optional. Without it the interface looks exactly as
 | Answer choices (night watch), Start, Try again | Dark fill inside the spiked frame (`Frame_Box_Medium_12`). |
 | Standing moves (Praise the wall, Ask about the camp, Offer coin), Hints, Enter camp, Send, Skip opening | The same fill, no frame. |
 | ACCESS GRANTED, ACCESS DENIED, THROWN OUT | One shared banner: a dark band fading at either end, the spiked bar above it in two halves meeting at the centre (`Bar_04_Left`, `Bar_04_Right`) and the bar below (`Bar_13`). Not on the plain "Inside the camp" card. |
-| Trola's subtitle | A parchment bar behind the line (`Bar_Parchment_01`), with a small plate on its top edge reading **Gatekeeper**. |
+| Trola's subtitle | A small parchment plate (`Bar_Parchment_01`) reading **Gatekeeper**, to the left above the line like a speaker tag. No bar behind the line: the dialogue shade gives it its contrast. |
 | ACCESS DENIED's reason | A parchment bar behind it. |
 
 Nothing may look like a recommended answer. Every answer gets the same frame and fill; there is no pre-lit or arrowed
@@ -28,10 +28,13 @@ choices and `GatekeeperSelfTest` behave exactly as before. The skin only adds sp
   flash still apply.
 - A frame is a child of its button named `Frame`, behind the label. The choice row's direct children are still only
   the choices.
-- The subtitle bar and the plate are siblings of the subtitle, behind it. They are sized from the plain line with a
-  private `TextGenerator`, so the subtitle itself is never touched (`ShownLine` stays the plain line). They are
-  anchored where the subtitle is, follow its night lift, hide when the line is empty, and fade with it when Vesper
-  dims it. The player's "You: …" line moves up to clear the plate.
+- The plate is a sibling of the subtitle, behind it. It is placed from the plain line, measured with a private
+  `TextGenerator`, so the subtitle itself is never touched (`ShownLine` stays the plain line). The line is centred,
+  so the plate's left edge sits on the text's left edge (the wider line's, for two lines) and its bottom just above
+  the first line. It is anchored where the subtitle is, follows its night lift, hides when the line is empty, and
+  fades with it when Vesper dims it. The player's "You: …" line stays centred and moves up to clear the plate.
+- The parchment bar behind the line is still available (`subtitleBar`), but off. With it on, the bar is fitted to the
+  whole line and the plate sits above the bar's top edge.
 
 ## Dialogue shade
 
@@ -84,10 +87,12 @@ Everything is on `GatekeeperSkin.asset`, in canvas units (1920 × 1080 reference
 | `fillMultiplier` | 4.4 | The fill's smallest pixels-per-unit multiplier; higher keeps its shaded rim narrower. |
 | `bandColor`, `bandSize`, `bandFade` | near-black 0.94, 1400 × 150, 0.13 | The banner's band and how much of each end fades. |
 | `topBarHalfWidth`, `bottomBarWidth`, `barHeight`, `barTint` | 450, 850, 64, white | The banner's bars. |
-| `subtitleBarColor`, `subtitlePadding`, `subtitleMinHeight` | dark teal 0.6, 64 × 12, 60 | The subtitle bar. |
+| `subtitleBar` | off | Draw the parchment bar behind the subtitle. |
+| `subtitleBarColor`, `subtitlePadding`, `subtitleMinHeight` | dark teal 0.6, 64 × 12, 60 | The subtitle bar, when on. |
 | `parchmentMultiplier` | 4 | Scale of the parchment's torn edges. |
 | `speakerName`, `plateColor`, `speakerColor`, `plateSize`, `speakerFontSize` | Gatekeeper, dark teal 0.6, ice blue, 220 × 44, 28 | The speaker plate. |
-| `plateGap`, `playerLineGap` | 4, 6 | Space between the bar and the plate, and between the plate and the player's line. |
+| `plateInset` | 0 | The plate's shift from the text's left edge (positive moves it right). |
+| `plateGap`, `playerLineGap` | 4, 6 | Space between the line's top (the bar's, when on) and the plate, and between the plate and the player's line. |
 | `reasonBarColor`, `reasonPadding` | near-black 0.9, 70 × 12 | ACCESS DENIED's reason bar. |
 
 uGUI shrinks sliced borders that do not fit, per axis, which squashes the corners on short buttons. So the frame's
