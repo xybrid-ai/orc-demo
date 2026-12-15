@@ -4,26 +4,22 @@
 # ///
 """Render five blind Vesper comparisons using a Phonon export or an offline blend."""
 import argparse
-import base64
 import hashlib
-import io
 import json
-import random
-import wave
 from pathlib import Path
 
 import numpy as np
 import ptts
-import pyloudnorm
 import pythonnet
 from safetensors import safe_open
 from safetensors.numpy import save_file
+
+from listening import RATE, package
 
 ROOT = Path(__file__).resolve().parents[2]
 MODEL = ROOT / "Assets/StreamingAssets/Phonon"
 SNOW = MODEL / "spirit-voices/snow_queen.safetensors"
 OUTPUT = ROOT / ".context/vesper"
-RATE = 24000
 DELTA = "-0.06"
 # Freeze the blind comparison so adopting the winners does not erase its baseline.
 LINES = [
@@ -87,14 +83,6 @@ def engine(delta=None):
     return tts
 
 
-def wav(samples):
-    data = io.BytesIO()
-    with wave.open(data, "wb") as out:
-        out.setparams((1, 2, RATE, 0, "NONE", ""))
-        out.writeframes(np.rint(samples * 32768).astype("<i2").tobytes())
-    return data.getvalue()
-
-
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     source = parser.add_mutually_exclusive_group(required=True)
@@ -115,44 +103,19 @@ def main():
     ptts.set_num_threads(6)
     normal, quicker = engine(), engine(DELTA)
     normal.add_voice("custom", str(voice_path.resolve()))
-    meter = pyloudnorm.Meter(RATE)
-    seed = args.shuffle if args.shuffle is not None else random.SystemRandom().getrandbits(32)
-    rng = random.Random(seed)
-    clips = {}
-    trials = []
-    for index, (key, title, original, rewrite) in enumerate(LINES, 1):
+    scenes = []
+    for key, title, original, rewrite in LINES:
         variants = [
             (normal, "snow", original, "Snow Queen · original"),
             (normal, "snow", rewrite, "Snow Queen · rewrite"),
             (quicker, "snow", rewrite, f"Snow Queen · rewrite · pace {DELTA}"),
             (normal, "custom", rewrite, f"{custom_name} · rewrite"),
         ]
-        rng.shuffle(variants)
-        takes = []
-        for number, (tts, voice, text, label) in enumerate(variants, 1):
-            name = f"{index}-{number}"
-            samples = tighten(tts.synth(text, voice=voice, seed=0))
-            level = meter.integrated_loudness(samples)
-            if not np.isfinite(level):
-                raise ValueError(f"Silent audio for {name}")
-            clips[name] = samples, level
-            takes.append(dict(id=name, label=label, text=text))
-        trials.append(dict(title=title, key=key, takes=takes))
-
-    # One constant gain per clip. Lower the common target if any peak needs more headroom.
-    target = min(-20, *(level + 20 * np.log10(0.95 / np.max(np.abs(x))) for x, level in clips.values()))
-    OUTPUT.mkdir(parents=True, exist_ok=True)
-    info = dict(shuffle=seed, voice_sha256=digest, duration_delta=DELTA, lufs=target, trials=trials)
-    (OUTPUT / "key.json").write_text(json.dumps(info, indent=2) + "\n")
-    audio = {}
-    for name, (samples, level) in clips.items():
-        data = wav(samples * 10 ** ((target - level) / 20))
-        (OUTPUT / f"{name}.wav").write_bytes(data)
-        audio[name] = base64.b64encode(data).decode("ascii")
-    template = Path(__file__).with_name("vesper.html").read_text()
-    payload = json.dumps(dict(trials=trials, audio=audio)).replace("<", r"\u003c")
-    (OUTPUT / "index.html").write_text(template.replace("/*DATA*/", payload))
-    print(f"{len(audio)} clips at {target:.1f} LUFS, shuffle {seed} · {OUTPUT / 'index.html'}")
+        takes = [(tighten(tts.synth(text, voice=voice, seed=0)), text, label)
+                 for tts, voice, text, label in variants]
+        scenes.append((key, title, takes))
+    package(OUTPUT, "Vesper", "Which take feels most like a private aside?", scenes,
+            args.shuffle, voice_sha256=digest, duration_delta=DELTA)
 
 
 if __name__ == "__main__":

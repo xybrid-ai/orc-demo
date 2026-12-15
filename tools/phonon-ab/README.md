@@ -63,3 +63,25 @@ All clips use local ptts 0.6.0 on CPU with six threads, Q8, temperature 0.3,
 seed 0 and the Editor assembly's `GatekeeperSpeechTrim`. The page plays
 complete 24 kHz mono clips with loudness matched by constant gain. It omits
 Unity's spirit effects and camp ambience. The test changes no game defaults.
+
+## Trola blind listening test
+
+Use the [staged zzz rc.9 plugin and bundle](../../docs/phonon-zzz.md), the
+compiled Unity Editor scripts, .NET and uv on Apple Silicon. From the repo root run
+
+```sh
+uv run --python 3.12 tools/phonon-ab/trola.py
+```
+
+Open `.context/trola/index.html`. The page shuffles four takes per scene and
+keeps picks until you close or refresh it. Reveal after all five scenes.
+The numbered WAVs and `key.json` sit alongside the page. Each run replaces
+these files. Pass `--shuffle` with the recorded seed to repeat the order.
+
+The original turn, conversational rewrite and version with interjections use
+the game's Phonon provider, Trola clone, six threads and whole-line trim.
+The fourth take uses the conversational recording, shortening quiet stretches
+inside it to at most 220 ms with short fades at the joins. The staged zzz
+bridge has no per-line pace setting. The test leaves speech speed and pitch
+alone, matches loudness with constant gain and omits the camp audio. It makes
+no changes to the game or its dialogue.
