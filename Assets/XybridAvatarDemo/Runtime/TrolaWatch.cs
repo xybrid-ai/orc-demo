@@ -17,6 +17,7 @@ internal sealed class TrolaWatch
     public float Hands { get; private set; }
     public float LookUp { get; private set; }
     public float Alert { get; private set; }
+    public float Guard { get; private set; }
     public float Eyes { get; private set; }
 
     public TrolaWatch(RoadApproach road, Transform actor, Transform stand, AnimationClip walk)
@@ -55,6 +56,7 @@ internal sealed class TrolaWatch
         Eyes = Ease(.374f, .39f);
         LookUp = Ease(.38f, .424f) * (1 - Ease(.63f, .70f));
         Alert = Ease(.38f, .415f) * (1 - Ease(.425f, .505f));
+        Guard = Ease(.425f, .56f);
         Hands = 1 - Ease(.415f, .49f);
 
         // Turn after the glance. Ease the travel over the same intervals as the stride blend.

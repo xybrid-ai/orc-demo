@@ -65,6 +65,7 @@ public sealed class GatekeeperPerformer : MonoBehaviour
     private readonly float[] snapshot = new float[PoseN], mood = new float[PoseN], target = new float[PoseN], work = new float[PoseN], lastLinePose = new float[PoseN];
     private float switchTime, switchSeconds = .3f, lastSpeechEnd;
     private bool hasLastLine, wasPresenting;
+    private GatekeeperPerformanceSettings.Family lastLineFamily;
     private int serial;
     private int repeatIndex = -1, nodIndex = -1;
     private float nodStart = -99;
@@ -362,7 +363,8 @@ public sealed class GatekeeperPerformer : MonoBehaviour
         currentDartRate = dartRate;
         bool inviting = ctx.presenting && !Previewing && gatekeeper.CurrentLineId == "like-invite"
             || openingGate && ctx.outcome == GatekeeperOutcome.Liked;
-        bool staring = clock < stareUntil || attentive || PreviewHoldStill || watch != null || inviting;
+        bool staring = clock < stareUntil || attentive || PreviewHoldStill || watch != null || inviting
+            || ActiveFamily == GatekeeperPerformanceSettings.Family.Menace;
         if (dartActive && (clock >= dartEnd || staring && clock < stareUntil)) EndDart();
         if (!dartActive && !staring && dartRate > .02f && clock >= nextDart) StartDart(Sign() * Range(s.dartYaw), Range(s.dartPitch), Range(s.dartSeconds), s.headFollow);
         float k = 1 - Mathf.Exp(-dt / Mathf.Max(.005f, s.saccadeSeconds));
@@ -570,6 +572,17 @@ public sealed class GatekeeperPerformer : MonoBehaviour
 
     private void UpdateMood(Context ctx)
     {
+        // Seed the first crossfade from the pose on the road. A cut straight to
+        // the gate must already look hostile, even while the voice is preparing.
+        if (!hasLastLine && !Previewing && gatekeeper != null && (gatekeeper.IsOpening
+            || gatekeeper.CurrentLine?.id == "challenge" || gatekeeper.CurrentLine?.id == "name-ask"))
+        {
+            float guard = watch?.Guard ?? 1;
+            EvaluateFamily(GatekeeperPerformanceSettings.Family.Menace, guard * GatekeeperLineSources.ChallengeIntensity, 0, mood);
+            ActiveFamily = guard > 0 ? GatekeeperPerformanceSettings.Family.Menace : GatekeeperPerformanceSettings.Family.Neutral;
+            if (!ctx.presenting) return;
+        }
+        if (GatekeeperPerformanceSettings.Is(ctx.delivery, settings.quietThreat.tag)) ctx.emotion = "menace";
         var next = new Source { outcome = ctx.outcome };
         if (Previewing && !(ctx.outcome != GatekeeperOutcome.Playing && !ctx.speaking)) { next.kind = SourceKind.Preview; next.emotion = ctx.emotion; next.intensity = ctx.intensity; next.serial = previewSerial; }
         else if (ctx.presenting) { next.kind = SourceKind.Line; next.emotion = ctx.emotion; next.intensity = ctx.intensity; next.serial = serial; next.beat = ctx.beat; }
@@ -578,19 +591,25 @@ public sealed class GatekeeperPerformer : MonoBehaviour
         if (next.kind == SourceKind.Line && !hasLastLine) hasLastLine = true;
         bool changed = next.kind != current.kind || next.serial != current.serial || next.outcome != current.outcome || next.beat != current.beat
             || next.kind == SourceKind.Preview && (next.emotion != current.emotion || !Mathf.Approximately(next.intensity, current.intensity));
+        ActiveFamily = next.kind == SourceKind.Line || next.kind == SourceKind.Preview
+            ? settings.FamilyOf(next.emotion) : GatekeeperPerformanceSettings.Family.Neutral;
         if (changed)
         {
-            if (next.kind == SourceKind.Line && next.beat != current.beat) HoldContact();
+            if (next.kind == SourceKind.Line && (next.beat != current.beat || ActiveFamily == GatekeeperPerformanceSettings.Family.Menace))
+                HoldContact();
             Array.Copy(mood, snapshot, PoseN);
             switchTime = clock;
             switchSeconds = next.outcome != current.outcome && !ctx.presenting ? settings.settleSeconds : settings.moodBlendSeconds;
             current = next;
         }
         Evaluate(current, ctx, target);
-        if (current.kind == SourceKind.Line) Array.Copy(target, lastLinePose, PoseN);
+        if (current.kind == SourceKind.Line)
+        {
+            Array.Copy(target, lastLinePose, PoseN);
+            lastLineFamily = ActiveFamily;
+        }
         float k = Smooth01((clock - switchTime) / Mathf.Max(.01f, switchSeconds));
         for (int i = 0; i < PoseN; i++) mood[i] = Mathf.Lerp(snapshot[i], target[i], k);
-        ActiveFamily = current.kind == SourceKind.Line || current.kind == SourceKind.Preview ? settings.FamilyOf(current.emotion) : GatekeeperPerformanceSettings.Family.Neutral;
     }
 
     private void Evaluate(Source source, Context ctx, float[] dst)
@@ -600,8 +619,22 @@ public sealed class GatekeeperPerformer : MonoBehaviour
             case SourceKind.Line: case SourceKind.Preview: EvaluateEmotion(source.emotion, source.intensity, dst); break;
             case SourceKind.Settle: EvaluateBaseline(source.outcome, dst); break;
             case SourceKind.Linger:
-                EvaluateBaseline(source.outcome, dst);
                 float since = clock - lastSpeechEnd;
+                if (source.outcome == GatekeeperOutcome.Playing && (lastLineFamily == GatekeeperPerformanceSettings.Family.Menace
+                    || lastLineFamily == GatekeeperPerformanceSettings.Family.Suspicion || lastLineFamily == GatekeeperPerformanceSettings.Family.Anger))
+                {
+                    // Keep sizing the player up. Vary the lids and the lip independently
+                    // beneath the normal blink and speech caps, without moving the jaw.
+                    EvaluateFamily(GatekeeperPerformanceSettings.Family.Suspicion, .62f, 0, dst);
+                    float narrow = Noise(37, since * .82f) * settings.facialScale;
+                    float curl = Noise(41, since * .57f);
+                    dst[Squint] += .16f * narrow;
+                    dst[Squint + 1] += .09f * narrow;
+                    dst[Sneer] += .14f * curl * settings.facialScale;
+                    dst[Sneer + 1] += .2f * curl * settings.facialScale;
+                    dst[SnarlCh] += .3f * curl;
+                }
+                else EvaluateBaseline(source.outcome, dst);
                 float w = since < settings.moodHoldSeconds ? 1 : Mathf.Lerp(1, settings.moodLinger, Smooth01((since - settings.moodHoldSeconds) / Mathf.Max(.01f, settings.moodReleaseSeconds)));
                 for (int i = 0; i < PoseN; i++) dst[i] = Mathf.Lerp(dst[i], lastLinePose[i], w);
                 break;
@@ -874,7 +907,7 @@ public sealed class GatekeeperPerformer : MonoBehaviour
 
     private void OnLineStarted(GatekeeperScenario.Line line)
     {
-        serial++; hasLastLine = true; accents.Clear(); lastSpeechTime = -1;
+        serial++; accents.Clear(); lastSpeechTime = -1;
         repeatAt = nodStart = -99;
         repeatIndex = nodIndex = -1;
         if (line == null || gatekeeper == null || string.IsNullOrEmpty(line.text)) return;
@@ -896,6 +929,7 @@ public sealed class GatekeeperPerformer : MonoBehaviour
     private void OnRestarted()
     {
         hasLastLine = wasPresenting = wasWaiting = wasOpeningGate = false;
+        lastLineFamily = GatekeeperPerformanceSettings.Family.Neutral;
         repeatIndex = nodIndex = -1;
         repeatAt = nodStart = exhaleStart = interruptStart = earFlickStart = stareUntil = -99;
         restless = restlessVelocity = laughEnv = roarEnv = quietEnv = speakBlend = lowPatience = highPatience = 0;

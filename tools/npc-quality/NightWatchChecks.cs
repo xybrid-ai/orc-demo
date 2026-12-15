@@ -153,6 +153,11 @@ static class NightWatchChecks
 
         var opening = new Play(scenario, Array.Empty<string>());
         Check(GatekeeperLineSources.OpeningText(scenario, opening.Encounter) == opening.LastLine, "Wrong approach preload");
+        var beats = opening.LastUtterance.beats;
+        var phrases = GatekeeperSubtitleTiming.Phrases(opening.LastLine);
+        Check(phrases.Count == 3 && beats?.Count == 3 && beats[0].start == 0 && beats[0].emotion == "menace"
+            && beats[1].start == phrases[1].start && beats[1].emotion == "menace" && beats[1].intensity > beats[0].intensity
+            && beats[2].start == phrases[2].start && beats[2].emotion == "suspicion", "Lost the warning or the guarded question");
         foreach (var topic in new[] { GatekeeperTopic.Wall, GatekeeperTopic.Player })
         {
             var question = new GatekeeperDecision(GatekeeperScope.InWorld, GatekeeperDialogueIntent.NpcQuestion, topic: topic);
@@ -182,8 +187,15 @@ static class NightWatchChecks
             var line = reply.LastUtterance;
             var node = tree.Find(reply.Prompt.NightNode);
             var question = answer == "trade wall" ? node.reask : node.ask;
-            Check(line.id == node.id && line.beats?.Count == 2 && line.beats[1].emotion == "interest"
+            bool setback = answer == "trade fancy";
+            Check(line.id == node.id && line.beats?.Count == 2 && line.beats[0].emotion == (setback ? "menace" : "interest")
+                && line.beats[1].emotion == (setback ? "suspicion" : "interest")
                 && line.text.Substring(line.beats[1].start) == question, "Question timing lost after " + answer);
+            foreach (var kind in new[] { GatekeeperInputKind.Idle, GatekeeperInputKind.Unclear })
+            {
+                reply.Drain(new GatekeeperPlayerInput(kind));
+                Check(reply.LastUtterance.beats[1].emotion == line.beats[1].emotion, $"{kind} changed the question's expression after {answer}");
+            }
         }
         Check(counsel.Prompt.NightLesson && counsel.Prompt.NightAdvice == tree.vesper.teach, "Missing first business lesson");
         counsel.Choose("useful");

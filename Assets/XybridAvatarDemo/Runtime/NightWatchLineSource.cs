@@ -17,7 +17,7 @@ public sealed class NightWatchLineSource : IGatekeeperLineSource
     private readonly HashSet<string> used = new HashSet<string>();
     private int remind, remindAgain, clarify, unclear, rebuke;
     private string advice, adviceAgain;
-    private bool lesson;
+    private bool lesson, guardedQuestion = true;
     public bool SenderIdentified { get; private set; }
     public GatekeeperPresentation Presentation { get; private set; }
     public IEnumerable<GatekeeperScenario.Line> AnticipatedLines => Array.Empty<GatekeeperScenario.Line>();
@@ -53,7 +53,7 @@ public sealed class NightWatchLineSource : IGatekeeperLineSource
             case GatekeeperInputKind.Start:
                 advice = tree.vesper.intro_first;
                 adviceAgain = tree.vesper.intro_again;
-                return Speak(node.ask, "contempt", .55f);
+                return GatekeeperLineSources.Challenge(Speak(node.ask, "menace", GatekeeperLineSources.ChallengeIntensity));
             case GatekeeperInputKind.GateOpened:
                 if (!Presentation.AwaitGate || !state.GateOpen || !Encounter.Admitted)
                     throw new InvalidOperationException("The watch has not opened the gate.");
@@ -144,7 +144,7 @@ public sealed class NightWatchLineSource : IGatekeeperLineSource
         else if (node.vesper == "feeling") advice = v.feeling.At(after);
         else if (delta < 0) advice = v.read.bad.At(after);
         else if (Math.Sign(before - 3) != Math.Sign(after - 3)) advice = v.read.good.At(after);
-        return ReplyAndAsk(reply, node.ask, delta < 0 ? "irritation" : "interest", delta < 0 ? .65f : .45f);
+        return ReplyAndAsk(reply, node.ask, delta < 0, .45f);
     }
 
     private GatekeeperScenario.Line Move(NightWatchTree.Move move)
@@ -162,15 +162,22 @@ public sealed class NightWatchLineSource : IGatekeeperLineSource
         var read = tree.vesper.read;
         advice = (!first ? read.repeat : move.id == "wall" ? read.wall : move.id == "camp" ? read.camp : read.coin)
             .At(Encounter.Patience);
-        return ReplyAndAsk(reaction.reply, node.reask, reaction.delta < 0 ? "annoyance" : "interest", .5f);
+        return ReplyAndAsk(reaction.reply, node.reask, reaction.delta < 0, .5f);
     }
 
-    private GatekeeperScenario.Line ReplyAndAsk(string reply, string question, string emotion, float intensity)
+    private GatekeeperScenario.Line ReplyAndAsk(string reply, string question, bool setback, float intensity)
     {
-        var line = GatekeeperLineSources.Join(Speak(reply, emotion, intensity), Line(question, "interest", .45f));
+        guardedQuestion = setback;
+        var line = GatekeeperLineSources.Join(
+            setback ? Speak(reply, "menace", .72f) : Speak(reply, "interest", intensity),
+            Question(question));
         line.id = node.id;
         return line;
     }
+
+    // Repeating a challenge or a question after a setback shouldn't turn it into a friendly enquiry.
+    private GatekeeperScenario.Line Question(string text, bool impatient = false) =>
+        guardedQuestion ? Line(text, "suspicion", .75f) : Line(text, impatient ? "impatience" : "interest", .45f);
 
     // An idle reminder: a lead, then this question again. The second is a little shorter-tempered, never a threat.
     // Line, not Speak: the presentation and its choices stay as they are.
@@ -179,7 +186,7 @@ public sealed class NightWatchLineSource : IGatekeeperLineSource
         var leads = again ? tree.lines.reminder_second : tree.lines.reminder_first;
         string lead = leads[(again ? remindAgain++ : remind++) % leads.Length];
         var line = GatekeeperLineSources.Join(Line(lead, "impatience", again ? .6f : .4f),
-            Line(node.Question, again ? "impatience" : "interest", .45f));
+            Question(node.Question, again));
         line.id = node.id;
         return line;
     }
@@ -192,7 +199,7 @@ public sealed class NightWatchLineSource : IGatekeeperLineSource
         if (string.IsNullOrWhiteSpace(question))
             return Speak(tree.lines.unclear[unclear++ % tree.lines.unclear.Length], "interest", .4f, reaction: true);
         var lead = Speak(tree.lines.clarify[clarify++ % tree.lines.clarify.Length], "interest", .4f, reaction: true);
-        var line = GatekeeperLineSources.Join(lead, Line(question, "interest", .45f));
+        var line = GatekeeperLineSources.Join(lead, Question(question));
         line.id = node.id;
         return line;
     }
@@ -216,7 +223,8 @@ public sealed class NightWatchLineSource : IGatekeeperLineSource
     {
         Encounter.ChangePatience(-1);
         if (Encounter.Patience == 0) return Refuse("I've heard enough.");
-        return Speak(text, "annoyance", .6f, reaction: true);
+        guardedQuestion = true;
+        return Speak(text, "menace", .65f, reaction: true);
     }
 
     private void CloseGate(GatekeeperEnding ending)

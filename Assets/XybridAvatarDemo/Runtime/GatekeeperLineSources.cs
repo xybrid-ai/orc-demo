@@ -81,6 +81,18 @@ public static class GatekeeperLineSources
     }
     private static IGatekeeperLineSource FreeForm(GatekeeperScenario scenario, GatekeeperNpcModel model) => scenario.debugUsePlaceholderReplies
         ? (IGatekeeperLineSource)new PlaceholderGatekeeperLineSource() : new FreeFormGatekeeperLineSource(scenario, model, false, GatekeeperDecisionService.Prepare());
+    // Both openings start with a command, tighten on the warning and end on a question.
+    // Keep the utterance intact so the prepared voice and phrase onsets still match.
+    internal const float ChallengeIntensity = .78f;
+    internal static GatekeeperScenario.Line Challenge(GatekeeperScenario.Line line)
+    {
+        var phrases = GatekeeperSubtitleTiming.Phrases(line.text);
+        if (phrases.Count < 2) return line;
+        line.beats = new List<PerformanceBeat> { new PerformanceBeat(0, line.emotion, line.intensity, "") };
+        if (phrases.Count > 2) line.beats.Add(new PerformanceBeat(phrases[1].start, "menace", 1, ""));
+        line.beats.Add(new PerformanceBeat(phrases[phrases.Count - 1].start, "suspicion", .82f, ""));
+        return line;
+    }
     public static GatekeeperScenario.Line Resolve(GatekeeperScenario.Line original, GatekeeperEncounter encounter, bool forceLive = false)
     {
         bool live = forceLive || GatekeeperNames.HasSlots(original.text);
@@ -91,6 +103,12 @@ public static class GatekeeperLineSources
             recordedMood = original.recordedMood, delivery = original.delivery,
             audio = live ? null : original.audio, mouthCues = live ? null : original.mouthCues
         };
+        if (line.id == "name-ask")
+        {
+            line.emotion = "menace";
+            line.intensity = ChallengeIntensity;
+            return Challenge(line);
+        }
         // The short "Ha!" gets its own opening gesture. Preserve the line's
         // original delivery for the voice and let the face relax as the next phrase starts.
         if (line.id == "like-laugh" || line.id == "flatter-reply-high" || line.id == "camp-reply-high")
