@@ -150,7 +150,11 @@ and subtle variations, and a warmer D-major resolve (`warm`) when the gate
 opens (with the existing F# resolve cue). Expulsion fades all music to
 silence, leaving wind and fire. Music and camp gently recede whenever anyone
 speaks, including the player holding push-to-talk (`docs/voice-input.md`),
-which also suppresses camp laughter and hammering. Secondary effects are a
+which also suppresses camp laughter and hammering. If a camp sound comes due
+during push-to-talk or Vesper's halo, one sound waits until the camp recovers.
+The next interval starts then, so a long exchange never queues a burst of sounds.
+The fire comes through in short crackles and pops over quieter crickets.
+Secondary effects are a
 faint leather and armour creak when Trola shifts his weight
 (`GatekeeperPerformer.WeightShifted`), a heavy iron latch just before the gate
 swings (`GatekeeperBarrier.latchLead`), and an occasional distant wolf during

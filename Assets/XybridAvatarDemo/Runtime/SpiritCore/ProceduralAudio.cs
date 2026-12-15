@@ -24,10 +24,10 @@ public sealed class XorShift32
 // Mix rules (music and mixing) shared by CampSoundscape and the headless previews in SpiritAudioChecks.
 public static class CampMix
 {
-    public const float Hearth = .35f, Torch = .22f, Campfire = .30f, Wind = .10f, Crickets = .04f, Shimmer = .10f, Resolve = .06f;
+    public const float Hearth = .35f, Torch = .25f, Campfire = .36f, Wind = .10f, Crickets = .015f, Shimmer = .10f, Resolve = .06f;
     // Drum: .35 re-levelled for the DrumHit "skin" so each hit's full-band level is unchanged. Laughter is low-passed and
     // at the tents: Laugh sits a few dB under camp life, the Liked BigLaugh (3 voices) about level with a hammer.
-    public const float Drum = .32f, Laugh = .18f, BigLaugh = .4f, Gate = .8f;
+    public const float Drum = .32f, Laugh = .24f, BigLaugh = .5f, Gate = .8f;
     // Night watch music (docs/spirit.md): a low bowed bed, sparse weathered-string phrases and a warmer D-major resolve.
     public const float Bowed = .105f, Phrases = .24f, Warm = .085f;
     // Secondary camp and input effects: Trola's weight shift, the gate's latch and distant wolves; push-to-talk clicks.
@@ -65,7 +65,7 @@ public static class CampMix
     }
     // Camp life every 3.5-9 s: hammer .3, clank .2, thud .2, clatter .15, laugh .15 (twice as likely at p>=4, never at p<=1).
     public static readonly (SpiritSound sound, float weight, float gain)[] Events =
-        { (SpiritSound.Hammer, .3f, .5f), (SpiritSound.Clank, .2f, .4f), (SpiritSound.Thud, .2f, .55f), (SpiritSound.Clatter, .15f, .4f) };
+        { (SpiritSound.Hammer, .3f, .8f), (SpiritSound.Clank, .2f, .64f), (SpiritSound.Thud, .2f, .88f), (SpiritSound.Clatter, .15f, .64f) };
     public static float LaughWeight(int patience) => patience >= 4 ? .3f : patience <= 1 ? 0 : .15f;
     private static float Curve(float moment) => (float)Math.Pow(Clamp01(moment), .6);
     private static float Clamp01(float x) => x < 0 ? 0 : x > 1 ? 1 : x;
@@ -211,9 +211,10 @@ public static class ProceduralAudio
 
     // ---- Fire: brown-noise bed + Poisson crackles (1-6 ms bursts of differenced noise, often in small clusters) + pops.
     private sealed class FireSpec { public float BedLowpass, BedGain, Breath, Flutter, Crackles, CrackleGain, CrackleLowpass, Pops, PopGain, Hiss; public bool Dark; }
-    private static readonly FireSpec Hearth = new FireSpec { BedLowpass = 600, BedGain = .30f, Breath = .25f, Crackles = 7, CrackleGain = .55f, CrackleLowpass = 9000, Pops = .3f, PopGain = .5f, Hiss = .012f };
-    private static readonly FireSpec Torch = new FireSpec { BedLowpass = 900, BedGain = .26f, Breath = .15f, Flutter = .45f, Crackles = 4, CrackleGain = .45f, CrackleLowpass = 7000, Pops = .12f, PopGain = .35f, Hiss = .008f };
-    private static readonly FireSpec Campfire = new FireSpec { BedLowpass = 400, BedGain = .28f, Breath = .3f, Crackles = 7, CrackleGain = .6f, CrackleLowpass = 2500, Pops = .3f, PopGain = .55f, Dark = true };
+    // Let short crackles and pops carry the fire under dialogue without building up low rumble under the score.
+    private static readonly FireSpec Hearth = new FireSpec { BedLowpass = 600, BedGain = .30f, Breath = .25f, Crackles = 7, CrackleGain = .95f, CrackleLowpass = 9000, Pops = .3f, PopGain = .75f, Hiss = .012f };
+    private static readonly FireSpec Torch = new FireSpec { BedLowpass = 900, BedGain = .26f, Breath = .15f, Flutter = .45f, Crackles = 4, CrackleGain = .7f, CrackleLowpass = 7000, Pops = .12f, PopGain = .45f, Hiss = .008f };
+    private static readonly FireSpec Campfire = new FireSpec { BedLowpass = 400, BedGain = .28f, Breath = .3f, Crackles = 7, CrackleGain = .9f, CrackleLowpass = 2500, Pops = .3f, PopGain = .7f, Dark = true };
 
     private static float[] Fire(FireSpec spec, int seed, string layer, int sr, int n, int extra, float fire)
     {

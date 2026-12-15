@@ -297,7 +297,8 @@ public sealed class CampSoundscape : MonoBehaviour
         tension = CampMix.SmoothTension(tension, patience, dt);   // about 2 s to settle
         fire = atmosphere != null ? atmosphere.PatienceFireScale : Mathf.MoveTowards(fire, CampMix.FireScale(patience), dt * 2);
         float crickets = campStopped || now < startledUntil ? 0 : CampMix.CricketLevel(patience, success);
-        cricketLevel = Mathf.MoveTowards(cricketLevel, crickets, dt * (crickets >= cricketLevel ? .013f : now < startledUntil ? .3f : .02f));
+        float cricketFade = crickets >= cricketLevel ? 3f : now < startledUntil ? .13f : 2f;
+        cricketLevel = Mathf.MoveTowards(cricketLevel, crickets, dt * CampMix.Crickets / cricketFade);
         resolveLevel = Mathf.MoveTowards(resolveLevel, success ? 1 : 0, dt / 1.5f);
         warmLevel = Mathf.MoveTowards(warmLevel, success ? 1 : 0, dt / 2.4f);
         if (musicFadeAt < 0) musicEnd = Mathf.MoveTowards(musicEnd, 1, dt / 2);
@@ -498,9 +499,10 @@ public sealed class CampSoundscape : MonoBehaviour
 
     private void CampLife(float now)
     {
-        if (now < nextEventAt) return;
+        // Keep just one event due through advice and push-to-talk. Let the camp recover before its attack.
+        if (now < nextEventAt || campStopped || now < campPausedUntil || moment > .05f
+            || PlayerVoiceInput.SpeakingToGatekeeper || lifeGate < 1) return;
         nextEventAt = now + dice.Range(3.5f, 9) * Mathf.Lerp(1, TitleCampLifePace, title);
-        if (campStopped || now < campPausedUntil || moment > .05f || PlayerVoiceInput.SpeakingToGatekeeper || lifeGate <= .02f) return;
         float laugh = laughs.Count > 0 && CanLaugh(now) ? CampMix.LaughWeight(patience) : 0, total = laugh;
         foreach (var e in CampMix.Events) total += e.weight;
         float pick = dice.NextFloat() * total;
