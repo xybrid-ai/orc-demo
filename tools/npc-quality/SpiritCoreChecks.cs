@@ -272,7 +272,7 @@ public static class SpiritCoreChecks
         log.Check(partial.timing.listen_seconds == 6 && partial.voice.threads == 6 && partial.visual.whisper_weight > .5f && partial.spirit_name == "Vesper" && partial.lines.Count == 0, "Partial JSON keeps defaults");
         bool threw = false; try { SpiritLines.Parse("  "); } catch (ArgumentException) { threw = true; }
         log.Check(threw, "Empty JSON throws");
-        log.Check(lines.timing.listen_seconds == 6 && lines.timing.max_replies == 2 && lines.voice.label == "Bryony" && lines.voice.threads == 6 && lines.rules.reckoning_preference == "passage", "Real JSON tuning");
+        log.Check(lines.timing.listen_seconds == 6 && lines.timing.max_replies == 2 && lines.voice.label == "The Snow Queen" && lines.voice.threads == 6 && lines.rules.reckoning_preference == "passage", "Real JSON tuning");
     }
 
     // ---------------------------------------------------------------- H3 policy

@@ -20,7 +20,7 @@ using System.Text.RegularExpressions;
     }
     [Serializable] public sealed class Voice
     {
-        public string engine = "XnPtts", checkpoint = "Phonon", voice_file = "Phonon/spirit.safetensors", label = "Bryony";
+        public string engine = "XnPtts", checkpoint = "Phonon", voice_file = "Phonon/spirit.safetensors", label = "The Snow Queen";
         public int threads = 6;   // used only without Trola's live speech; otherwise she opens at his thread count (SpiritVoice)
         public float gain = .6f;
         public float preparation_timeout = 4;

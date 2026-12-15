@@ -48,16 +48,26 @@ revision zzz rc.9's voice catalogue pins. Every file is 256,136 bytes.
 
 | `--voice` | Voice | File | SHA-256 |
 | --- | --- | --- | --- |
-| `bryony` (default) | Bryony, en-gb | `voices/gfP44RlHwr2kEwk7.safetensors` | `bcc207a7…` |
+| `bryony` | Bryony, en-gb | `voices/gfP44RlHwr2kEwk7.safetensors` | `bcc207a7…` |
 | `delia` | Delia, en-us | `voices/nGzMHMPAWGaJFHOo.safetensors` | `a0c3dcb9…` |
 | `fairy_godmother` | Fairy Godmother | `voices/QXNr0SvkukLB4wPq.safetensors` | `f390c09f…` |
 | `morwenna` | Morwenna of the Deep | `voices/nOykTmcH9ydsGGIc.safetensors` | `2ff2db91…` |
-| `snow_queen` | The Snow Queen | `voices/NIWoEurJHMJjyUTe.safetensors` | `bc8a8fcb…` |
+| `snow_queen` (default) | The Snow Queen | `voices/NIWoEurJHMJjyUTe.safetensors` | `bc8a8fcb…` |
 | `hadley` | Hadley, en-us | `voices/bXwrkHhURL1VFJdG.safetensors` | `a879938a…` |
 
-Full digests live in `tools/setup_spirit_voice.py`. Bryony is close-mic and
-brisk, which suits the short in-head advice lines. Pick the final
-voice by ear: stage several and swap them in Play Mode (below). The character
+Full digests live in `tools/setup_spirit_voice.py`. The Snow Queen won all four
+decided scenes in the [five-line listening test](../tools/phonon-ab/README.md#vesper-blind-listening-test).
+The rewrites for warm trust, excessive charm and the sour verdict use her
+normal pace. The ordinary admission (`through.Passed`) uses the rewrite with
+Phonon's `duration_delta=-0.06`. The warmer `Liked` greeting keeps its original
+delivery. The fall was a tie, so Vesper keeps her original warning there.
+
+The pace condition follows the cue through prefetch and direct synthesis.
+The next normal request resets it on Vesper's engine. Older xn-ptts plugins
+speak the new words at normal pace and log a warning. Re-stage the
+[native bridge](phonon-integration.md#local-setup) to enable per-line pacing.
+
+The character
 voices (Fairy Godmother, Morwenna, The Snow Queen) were made with Gradium's
 voice design; every voice has samples on the
 [voice catalogue](https://huggingface.co/gradium/phonon-voices).

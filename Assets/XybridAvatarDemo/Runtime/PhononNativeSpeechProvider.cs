@@ -28,6 +28,7 @@ public sealed class PhononNativeSpeechProvider : IGatekeeperSpeechProvider
     [DllImport(Library, CallingConvention = CallingConvention.Cdecl)] private static extern int orc_phonon_synthesize(IntPtr handle, IntPtr text, ulong call, AudioCallback callback, IntPtr user, out Result result, [Out] byte[] error, UIntPtr capacity);
     [DllImport(Library, CallingConvention = CallingConvention.Cdecl)] private static extern void orc_phonon_cancel(IntPtr handle, ulong call);
     [DllImport(Library, CallingConvention = CallingConvention.Cdecl)] private static extern void orc_phonon_close(IntPtr handle);
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)] private static extern int orc_phonon_set_duration_delta(IntPtr handle, float delta, [Out] byte[] error, UIntPtr capacity);
     private static class ZzzNative
     {
         [DllImport("orc_phonon_zzz", CallingConvention = CallingConvention.Cdecl, EntryPoint = "orc_phonon_zzz_abi_version")] internal static extern uint orc_phonon_abi_version();
@@ -44,6 +45,7 @@ public sealed class PhononNativeSpeechProvider : IGatekeeperSpeechProvider
     private ulong callId;
     private int synthesisThread;
     public double OpenSeconds { get; }
+    public float DurationDelta { get; private set; }
 
     public PhononNativeSpeechProvider(string checkpoint, string clonedVoice, uint threads = 6, PhononEngine engine = PhononEngine.XnPtts)
     {
@@ -113,6 +115,9 @@ public sealed class PhononNativeSpeechProvider : IGatekeeperSpeechProvider
     }
 
     public SpeechOutcome Synthesize(string text, CancellationToken cancellation, Action<SpeechPacket> onAudio = null)
+        => Synthesize(text, cancellation, 0, onAudio);
+
+    public SpeechOutcome Synthesize(string text, CancellationToken cancellation, float durationDelta, Action<SpeechPacket> onAudio = null)
     {
         lock (serial)
         {
@@ -132,6 +137,20 @@ public sealed class PhononNativeSpeechProvider : IGatekeeperSpeechProvider
                 using (var input = new Utf8(text))
                 {
                     var error = new byte[512];
+                    // ptts stores conditions on the engine. Reset on the next ordinary call, even after cancellation.
+                    if (!zzz && durationDelta != DurationDelta)
+                    {
+                        try
+                        {
+                            if (orc_phonon_set_duration_delta(handle, durationDelta, error, (UIntPtr)error.Length) != 0)
+                                throw new InvalidOperationException("Phonon timing: " + ErrorText(error));
+                            DurationDelta = durationDelta;
+                        }
+                        catch (EntryPointNotFoundException) when (DurationDelta == 0)
+                        {
+                            // Earlier ABI 1 plugins can still speak the line at the default pace.
+                        }
+                    }
                     Result result;
                     int status = zzz ? ZzzNative.orc_phonon_synthesize(handle, input.pointer, thisCall, Callback, GCHandle.ToIntPtr(root), out result, error, (UIntPtr)error.Length)
                         : orc_phonon_synthesize(handle, input.pointer, thisCall, Callback, GCHandle.ToIntPtr(root), out result, error, (UIntPtr)error.Length);

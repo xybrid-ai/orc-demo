@@ -1533,11 +1533,11 @@
       "good": {
         "sour": "Better. Keep it plain while he cools.",
         "level": "That landed. He likes a plain answer.",
-        "warm": "He's warming to you. Don't spoil it."
+        "warm": "Oh, I think he's warming to you, so don't spoil it now."
       },
       "bad": {
         "sour": "He's bristling. A plain answer might help; flattery won't.",
-        "level": "Too slick. He can smell it.",
+        "level": "You're laying it on a little thick, and I think he can tell.",
         "warm": "That cost you a little. Careful."
       },
       "flat": {
@@ -1567,12 +1567,12 @@
       }
     },
     "feeling": {
-      "sour": "He's holding himself very still. I don't like where this is going.",
+      "sour": "You know, I really don't like how still he's gone.",
       "level": "I feel him weighing it. Keep your answer plain.",
       "warm": "Something's eased in him, I think. Don't mistake it for permission yet."
     },
     "through": {
-      "Passed": "We're through. Breathe, and mind your tongue in there.",
+      "Passed": "Well, we're through, so you can breathe again. Just mind your tongue in there.",
       "Liked": "An orc's welcome. Earned carefully, and still under watch."
     },
     "refused": "Walk away slowly. There's always another gate.",

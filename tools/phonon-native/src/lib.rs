@@ -115,6 +115,40 @@ pub unsafe extern "C" fn orc_phonon_open(
     }
 }
 
+/// Change the timing condition on this voice only. Zero restores the checkpoint defaults.
+///
+/// # Safety
+/// The caller serializes this with synthesis and close. The error buffer holds `capacity` bytes.
+#[no_mangle]
+pub unsafe extern "C" fn orc_phonon_set_duration_delta(
+    handle: *const c_void,
+    delta: f32,
+    buffer: *mut u8,
+    capacity: usize,
+) -> i32 {
+    let result = catch_unwind(AssertUnwindSafe(|| -> Result<(), String> {
+        if handle.is_null() || !delta.is_finite() {
+            return Err("Invalid Phonon duration arguments".into());
+        }
+        let handle = unsafe { &*handle.cast::<Handle>() };
+        let mut synth = handle
+            .synth
+            .lock()
+            .map_err(|_| "Phonon session lock poisoned")?;
+        let mut conditions = std::collections::HashMap::new();
+        if delta != 0.0 {
+            conditions.insert("duration_delta".to_owned(), delta.to_string());
+        }
+        synth.set_conditions(conditions).map_err(|e| e.to_string())
+    }));
+    match result {
+        Ok(Ok(())) => return 0,
+        Ok(Err(message)) => unsafe { error(buffer, capacity, &message) },
+        Err(_) => unsafe { error(buffer, capacity, "Phonon panicked setting duration") },
+    }
+    -1
+}
+
 /// Generate fresh audio, returning 0 for complete, 1 for cancelled, -1 for failure.
 ///
 /// # Safety
