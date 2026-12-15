@@ -32,7 +32,8 @@ plays before the story records `Liked`, so `like-invite` cues the gesture and
 `Liked` keeps the softer expression after the gate opens.
 
 `Performance/TrollPerformance.asset` controls the poses. Interest opens both eyes
-and keeps a tilted head. Suspicion keeps the one-eyed appraisal. Mouth corners
+and keeps a tilted head. Menace lowers the chin and draws the lip back under
+the tusks. Suspicion keeps the right eye narrower than the left. Mouth corners
 use signed left and right weights in each family. Positive lifts and negative
 lowers. `GatekeeperPerformer` blends these with the face and requests the result
 from `XybridAvatarPlayer`, which protects closed lips and rounded vowels. Voice

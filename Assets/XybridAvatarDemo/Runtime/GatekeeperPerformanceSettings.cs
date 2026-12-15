@@ -8,7 +8,7 @@ using UnityEngine;
 [CreateAssetMenu(menuName = "Xybrid/Gatekeeper Performance Settings")]
 public sealed class GatekeeperPerformanceSettings : ScriptableObject
 {
-    public enum Family { Neutral, Contempt, Anger, Grumpy, Suspicion, Disgust, Warm, Interest }
+    public enum Family { Neutral, Contempt, Anger, Grumpy, Suspicion, Disgust, Warm, Interest, Menace }
 
     [Serializable] public struct LR
     {
@@ -267,7 +267,7 @@ public sealed class GatekeeperPerformanceSettings : ScriptableObject
     private static List<EmotionTag> DefaultTags() => new List<EmotionTag>
     {
         new EmotionTag("contempt", Family.Contempt), new EmotionTag("pride", Family.Contempt), new EmotionTag("mockery", Family.Contempt),
-        new EmotionTag("anger", Family.Anger), new EmotionTag("menace", Family.Anger), new EmotionTag("resentment", Family.Anger),
+        new EmotionTag("anger", Family.Anger), new EmotionTag("menace", Family.Menace), new EmotionTag("resentment", Family.Anger),
         new EmotionTag("irritation", Family.Grumpy), new EmotionTag("annoyance", Family.Grumpy), new EmotionTag("impatience", Family.Grumpy),
         new EmotionTag("weariness", Family.Grumpy, .6f), new EmotionTag("reluctance", Family.Grumpy, .25f),
         new EmotionTag("suspicion", Family.Suspicion), new EmotionTag("distrust", Family.Suspicion),
@@ -314,10 +314,10 @@ public sealed class GatekeeperPerformanceSettings : ScriptableObject
         },
         new FamilyPose
         {
-            family = Family.Suspicion, source = "A_FacePose_Suspicious; right eye squinted shut-ish, left eye open under a raised brow, side-eye tilt",
-            face = F(.4f, 0,   .3f, .6f,   .3f, 0,    0, 0,     0, .5f,    .7f, 0, .3f, .95f,  .35f, 0,    0, 0,   0, .3f,  0, 0,     .5f, .5f, .32f, .27f),
-            corners = new LR(-.05f, -.17f),
-            body = Body.Of(2, 10, -9, 3, 1, 0, .85f, .9f, .4f, .3f, .7f, 0, 0)
+            family = Family.Suspicion, source = "A_FacePose_Suspicious with a low brow, right eye narrowed and lip curled",
+            face = F(0, 0, .76f, .96f, .38f, .12f, 0, .18f, .46f, .72f, 0, 0, .4f, .72f, 0, 0, 0, 0, .06f, .14f, .08f, .09f, .24f, .48f, .16f, .3f),
+            corners = new LR(-.29f, -.48f),
+            body = Body.Of(7, 8, -3, 3, 1, 1, .85f, .9f, .65f, .3f, .7f, .7f, .3f)
         },
         new FamilyPose
         {
@@ -340,6 +340,15 @@ public sealed class GatekeeperPerformanceSettings : ScriptableObject
             face = F(.2f, .13f, 0, .15f, .9f, .21f, 0, 0, 0, .08f, .88f, .23f, .14f, .26f, .4f, .14f, 0, 0, 0, 0, 0, 0, 0, 0, .33f, .11f),
             corners = new LR(.46f, .13f),
             body = Body.Of(2, 8, -8, 4, .5f, 0, .85f, .9f, .75f, .45f, .8f, 0, 0, -.35f)
+        },
+        new FamilyPose
+        {
+            family = Family.Menace, source = "Chin down, eyes fixed under the mask, nose wrinkled and upper lip drawn back",
+            // Lift the outer ends against the lowered inner brow. Let the squint
+            // shape narrow the eyes so a quiet delivery can still lower the lids.
+            face = F(0, 0, 1, 1, 1, 1, 0, 0, 1, 1, 0, 0, .55f, .56f, .18f, .16f, 0, 0, 0, 0, 0, 0, .52f, .55f, .38f, .41f),
+            corners = new LR(-.68f, -.68f),
+            body = Body.Of(12, 0, 0, 6, 3, 2, 1.1f, 1.2f, .55f, .15f, .65f, 1, .72f)
         }
     };
 }

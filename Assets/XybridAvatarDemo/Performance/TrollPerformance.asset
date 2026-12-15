@@ -73,7 +73,7 @@ MonoBehaviour:
     family: 2
     earDroop: 0
   - tag: menace
-    family: 2
+    family: 8
     earDroop: 0
   - tag: resentment
     family: 2
@@ -427,48 +427,47 @@ MonoBehaviour:
       earsBack: 0.4
       earsDroop: 0
   - family: 4
-    source: A_FacePose_Suspicious; right eye squinted shut-ish, left eye open under
-      a raised brow, side-eye tilt
+    source: A_FacePose_Suspicious with a low brow, right eye narrowed and lip curled
     face:
       browInnerUp:
-        left: 0.4
+        left: 0
         right: 0
       browInnerDown:
-        left: 0.3
-        right: 0.6
+        left: 0.76
+        right: 0.96
       browOuterUp:
-        left: 0.3
-        right: 0
+        left: 0.38
+        right: 0.12
       browOuterDown:
         left: 0
-        right: 0
+        right: 0.18
       browFrown:
-        left: 0
-        right: 0.5
+        left: 0.46
+        right: 0.72
       browRaise:
-        left: 0.7
+        left: 0
         right: 0
       eyeSquint:
-        left: 0.3
-        right: 0.95
+        left: 0.4
+        right: 0.72
       eyeWideUpper:
-        left: 0.35
+        left: 0
         right: 0
       eyeWideLower:
         left: 0
         right: 0
       eyeBlinkUpper:
-        left: 0
-        right: 0.3
+        left: 0.06
+        right: 0.14
       eyeBlinkLower:
-        left: 0
-        right: 0
+        left: 0.08
+        right: 0.09
       noseSneer:
-        left: 0.5
-        right: 0.5
+        left: 0.24
+        right: 0.48
       cheekSquint:
-        left: 0.32
-        right: 0.27
+        left: 0.16
+        right: 0.3
     useStrongFace: 0
     strongFace:
       browInnerUp:
@@ -513,22 +512,22 @@ MonoBehaviour:
     faceFullAt: 0.5
     faceScale: 1
     corners:
-      left: -0.05
-      right: -0.17
+      left: -0.29
+      right: -0.48
     body:
-      headPitch: 2
-      headYaw: 10
-      headRoll: -9
+      headPitch: 7
+      headYaw: 8
+      headRoll: -3
       lean: 3
       shoulderRaise: 1
-      shoulderForward: 0
+      shoulderForward: 1
       breathRate: 0.85
       breathDepth: 0.9
-      blinkRate: 0.4
+      blinkRate: 0.65
       dartRate: 0.3
       accentGain: 0.7
-      snarl: 0
-      earsBack: 0
+      snarl: 0.7
+      earsBack: 0.3
       earsDroop: 0
   - family: 5
     source: A_FacePose_Disgusted; lids lowered, recoil and turn away
@@ -840,6 +839,109 @@ MonoBehaviour:
       snarl: 0
       earsBack: 0
       earsDroop: -0.35
+  - family: 8
+    source: Chin down, eyes fixed under the mask, nose wrinkled and upper lip drawn back
+    face:
+      browInnerUp:
+        left: 0
+        right: 0
+      browInnerDown:
+        left: 1
+        right: 1
+      browOuterUp:
+        left: 1
+        right: 1
+      browOuterDown:
+        left: 0
+        right: 0
+      browFrown:
+        left: 1
+        right: 1
+      browRaise:
+        left: 0
+        right: 0
+      eyeSquint:
+        left: 0.55
+        right: 0.56
+      eyeWideUpper:
+        left: 0.18
+        right: 0.16
+      eyeWideLower:
+        left: 0
+        right: 0
+      eyeBlinkUpper:
+        left: 0
+        right: 0
+      eyeBlinkLower:
+        left: 0
+        right: 0
+      noseSneer:
+        left: 0.52
+        right: 0.55
+      cheekSquint:
+        left: 0.38
+        right: 0.41
+    useStrongFace: 0
+    strongFace:
+      browInnerUp:
+        left: 0
+        right: 0
+      browInnerDown:
+        left: 0
+        right: 0
+      browOuterUp:
+        left: 0
+        right: 0
+      browOuterDown:
+        left: 0
+        right: 0
+      browFrown:
+        left: 0
+        right: 0
+      browRaise:
+        left: 0
+        right: 0
+      eyeSquint:
+        left: 0
+        right: 0
+      eyeWideUpper:
+        left: 0
+        right: 0
+      eyeWideLower:
+        left: 0
+        right: 0
+      eyeBlinkUpper:
+        left: 0
+        right: 0
+      eyeBlinkLower:
+        left: 0
+        right: 0
+      noseSneer:
+        left: 0
+        right: 0
+      cheekSquint:
+        left: 0
+        right: 0
+    faceFullAt: 0.5
+    faceScale: 1
+    corners:
+      left: -0.68
+      right: -0.68
+    body:
+      headPitch: 12
+      headYaw: 0
+      headRoll: 0
+      lean: 6
+      shoulderRaise: 3
+      shoulderForward: 2
+      breathRate: 1.1
+      breathDepth: 1.2
+      blinkRate: 0.55
+      dartRate: 0.15
+      accentGain: 0.65
+      snarl: 1
+      earsBack: 0.72
+      earsDroop: 0
   noseSneerCap: 0.55
   noseSneerSpeakingCap: 0.22
   cheekSquintSpeakingCap: 0.45

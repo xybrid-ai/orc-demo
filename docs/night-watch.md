@@ -14,6 +14,20 @@ is two or lower. Praise and questions about camp help once while Trola is
 receptive. A bribe or a repeated move costs one patience. Standing moves return
 to the same question.
 
+## Trola's expression
+
+Trola looks up from the fire, then lowers his chin as he steps into the road.
+He scowls on “Hold there”, tightens the snarl on “hands where I can see them”
+and narrows one eye for the question. These are animation beats on the same
+spoken line. Keep the opening command, warning and question as three phrases
+when editing the text.
+
+An answer that costs patience brings back the scowl. Trola keeps the suspicious
+look through the follow-up question, including reminders and clarifications.
+While he listens, his eyelids and upper lip shift independently. The next
+ordinary reply returns to interest. See [facial performance](trola-turns.md#facial-performance)
+for the pose settings and speech timing.
+
 ## Waiting
 
 Trola gives a silent player two reminders at each question, then waits.
