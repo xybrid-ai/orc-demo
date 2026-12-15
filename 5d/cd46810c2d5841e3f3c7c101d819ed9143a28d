@@ -1,0 +1,38 @@
+tools/phonon-ab/README.md
+  s_ba84effdfeb347::t_e9006af9908fe0 66-87
+tools/phonon-ab/trola.py
+  s_97d74b72535350::t_1c41486e9f32fc 1-34,36-112
+  s_97d74b72535350::t_acc6b346575780 35
+.gitignore
+  s_ba84effdfeb347::t_b2b4a4921682cb 503
+tools/phonon-ab/listening.html
+  s_ba84effdfeb347::t_5672568a99a377 7,42,45
+tools/phonon-ab/listening.py
+  s_ba84effdfeb347::t_3a85e44f0f7e5f 1-55
+tools/phonon-ab/vesper.py
+  s_ba84effdfeb347::t_896c011e444c7a 17-18,106-107,114-118
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.15",
+  "base_commit_sha": "5dcd46810c2d5841e3f3c7c101d819ed9143a28d",
+  "prompts": {},
+  "sessions": {
+    "s_97d74b72535350": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "01a277c8-4649-71c2-aace-316bf696c5c5",
+        "model": "unknown"
+      },
+      "human_author": "Glenn Sonna <3216616+theGlenn@users.noreply.github.com>"
+    },
+    "s_ba84effdfeb347": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a277c8-4649-71c2-aace-316bf696c5c5",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Glenn Sonna <3216616+theGlenn@users.noreply.github.com>"
+    }
+  }
+}
