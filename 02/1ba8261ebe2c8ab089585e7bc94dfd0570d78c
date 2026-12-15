@@ -1,0 +1,33 @@
+docs/subtitles.md
+  s_951e31ee6d2f73::t_c9ab5717765dc7 33-36
+Assets/XybridAvatarDemo/Runtime/GatekeeperView.cs
+  s_951e31ee6d2f73::t_36777777e9fd36 630-634
+  s_951e31ee6d2f73::t_5083a0c00977fe 654,656-657,659
+  s_951e31ee6d2f73::t_44558421ec652a 685-687,691-698
+  s_951e31ee6d2f73::t_bb4d48fb15beb8 28
+  s_951e31ee6d2f73::t_2ce52dcf844b66 714-715
+Assets/XybridAvatarDemo/Resources/GatekeeperSkin.asset
+  s_951e31ee6d2f73::t_c5d26b54cf680a 30,39
+docs/interface.md
+  s_951e31ee6d2f73::t_c9ab5717765dc7 14,31-37,90-91,94-95
+Assets/XybridAvatarDemo/Runtime/GatekeeperSkin.cs
+  s_951e31ee6d2f73::t_260fea7365701a 43-44
+  s_951e31ee6d2f73::t_b3f4394a7ecade 24
+  s_951e31ee6d2f73::t_3be15b02fc853d 54-55,57
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.15",
+  "base_commit_sha": "021ba8261ebe2c8ab089585e7bc94dfd0570d78c",
+  "prompts": {},
+  "sessions": {
+    "s_951e31ee6d2f73": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a0230e6f-854b-40d5-b413-cd10cc2654cd",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Glenn Sonna <3216616+theGlenn@users.noreply.github.com>"
+    }
+  }
+}
