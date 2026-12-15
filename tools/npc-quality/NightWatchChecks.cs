@@ -61,12 +61,14 @@ static class NightWatchChecks
                     Check(line.text.Length <= 135, $"Subtitle is too long at {line.id}: {line.text}");
                     bool invitation = Encounter.Outcome == GatekeeperOutcome.Liked && !State.GateOpen;
                     Check((line.id == "like-invite") == invitation, "Trust gesture on the wrong line: " + line.text);
+                    Check((line.delivery == NightWatchPerformance.Smirk) == invitation,
+                        "Only a successful invitation should get a smirk: " + line.text);
+                    Check(line.delivery != "laugh" && line.emotion != "fondness" && line.emotion != "amusement"
+                        && (line.beats == null || line.beats.All(b => b.delivery != "laugh" && b.delivery != NightWatchPerformance.Smirk
+                            && b.emotion != "fondness" && b.emotion != "amusement")), "Sustained smile or repeated gesture: " + line.text);
                     if (invitation)
                         Check(Prompt.NightNode == "threshold" && line.text.Contains("my fire")
-                            && line.beats?.Count == 2 && line.beats[0].delivery == "laugh"
-                            && line.beats[1].start == GatekeeperSubtitleTiming.Phrases(line.text)[1].start
-                            && line.beats[1].emotion == "fondness" && line.beats[1].delivery == "",
-                            "Invitation should change expression after the laugh");
+                            && line.emotion == "interest" && line.beats == null, "Invitation must settle back to watchfulness");
                     Encounter.ChangePatience(line.patience_delta);
                     LastUtterance = line;
                     input = new GatekeeperPlayerInput(GatekeeperInputKind.Continue);
@@ -181,6 +183,19 @@ static class NightWatchChecks
 
         Play Follow(string path) => new Play(scenario, path.Split(' '));
         CheckTakes(scenario);
+        var wolves = Follow("shelter honest");
+        Check(wolves.Prompt.NightAdvice == "He's still sizing you up. Give him a straight answer.", "Vesper encouraged the player too soon");
+        foreach (var kind in new[] { GatekeeperInputKind.Idle, GatekeeperInputKind.Unclear })
+        {
+            wolves.Drain(new GatekeeperPlayerInput(kind));
+            Check(wolves.LastUtterance.beats[1].emotion == "suspicion" && wolves.LastUtterance.delivery == "",
+                "Repeat the security question without replaying the raised brow");
+        }
+        var working = Follow("shelter honest alone chores");
+        Check(working.Encounter.Patience == 5 && working.LastUtterance.emotion == "interest", "Stay watchful even at full patience");
+        working.Choose("cheek");
+        Check(working.Encounter.Outcome == GatekeeperOutcome.Liked && working.State.GateOpen
+            && working.LastUtterance.emotion == "interest" && working.LastUtterance.delivery == "", "Smirk carried over into the gate greeting");
         var counsel = Follow("trade");
         foreach (var answer in new[] { "trade fancy", "trade wall" })
         {
@@ -265,7 +280,7 @@ static class NightWatchChecks
     static void CheckTakes(GatekeeperScenario scenario)
     {
         // Inspect the verdict before Drain advances to the separate gate-open greeting.
-        void Expect(string path, string text, int maxPauseMs = 0)
+        GatekeeperScenario.Line Expect(string path, string text, int maxPauseMs = 0)
         {
             var ids = path.Split(' ');
             var play = new Play(scenario, ids.Take(ids.Length - 1));
@@ -273,6 +288,7 @@ static class NightWatchChecks
             Check(index >= 0, "Missing choice on " + path);
             var line = play.Say(new GatekeeperPlayerInput(GatekeeperInputKind.Choice, choice: index));
             Check(line.text == text && line.maxPauseMs == maxPauseMs, $"Unexpected take on {path}: {line.text} ({line.maxPauseMs} ms)");
+            return line;
         }
 
         Expect("passing plain plain", "Travelling light, eh? Less to steal, less to hide. So what's up north that's worth my trouble?");
@@ -283,10 +299,19 @@ static class NightWatchChecks
 
         Expect("passing plain blisters", "Hah. Blisters, we have. And what's north that's worth my trouble?");
         Expect("shelter", "This is a war camp. What's wrong with sleeping out by the road?");
-        Expect("shelter honest", "Fair enough. Is there anyone else out there I need to worry about?");
-        Expect("shelter honest alone", "Good. You'll have to earn that bed. What work can you do?");
-        Expect("shelter honest alone chores", "All right. You can sleep by the wall, where my guards can see you. No wandering. Out by dawn. Agreed?");
-        Expect("shelter honest alone chores cheek", "Hah. I've heard worse. Go on, take the warm spot by my fire.");
+        var charity = Expect("shelter honest", "Oh, you think this is a charity? Anyone else out there I need to worry about?");
+        Check(charity.beats[0].delivery == NightWatchPerformance.Incredulous && charity.beats[1].emotion == "suspicion"
+            && charity.beats[1].delivery == "", "Raise one brow, then scrutinize the answer");
+        var alone = Expect("shelter honest alone", "Then you'll earn that bed. What work can you do?");
+        Check(alone.delivery == "" && alone.emotion == "interest", "Honesty alone should not earn a nod");
+        var work = Expect("shelter honest alone chores", "Fine. Start with the wood. You sleep by the wall, where I can see you. No wandering. Out by dawn. Agreed?");
+        Check(work.beats[0].delivery == NightWatchPerformance.Approval && work.beats[1].delivery == "", "Nod once on accepting work");
+        var joke = Expect("shelter honest alone chores cheek", "Hah. I've heard worse. Take the spot by my fire.");
+        Check(joke.delivery == NightWatchPerformance.Smirk, "Missed the snoring joke");
+        float Smile(float t) => NightWatchPerformance.SmirkWeight(t);
+        Check(Smile(0) == 0 && Smile(.1f) == 0 && Smile(.11f) > 0 && Smile(.17f) < Smile(.25f)
+            && Smile(.25f) == 1 && Smile(.35f) == 1 && Smile(.45f) < Smile(.35f) && Smile(.59f) > 0
+            && Smile(.6f) == 0 && Smile(4) == 0, "Smirk must rise and fall within half a second");
         Expect("coin shelter lost shadow", "Don't get clever with me, stray. Nothing's free in this camp. What do you do for your bed?");
         Expect("coin coin", "I said put it away. You don't listen. Your business at this hour?");
         Expect("wall coin", "Thought better of you. My watch isn't for sale. Your business at this hour?");

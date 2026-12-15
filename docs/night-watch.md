@@ -33,9 +33,16 @@ when editing the text.
 
 An answer that costs patience brings back the scowl. Trola keeps the suspicious
 look through the follow-up question, including reminders and clarifications.
-While he listens, his eyelids and upper lip shift independently. The next
-ordinary reply returns to interest. See [facial performance](trola-turns.md#facial-performance)
-for the pose settings and speech timing.
+While he listens, his eyelids and upper lip shift independently. Even at full
+patience, ordinary interest keeps the eyes narrowed and mouth corners down.
+On the shelter route, the charity remark raises one brow before the security
+question. Offering to chop wood earns a small nod.
+
+On every route a successful joke earns a one-sided smirk from 0.10 to 0.60
+seconds into the invitation. These gestures play once per line, so a pause
+or a new voice clause cannot restart them. Trola is watchful again by the
+time the gate opens. See [facial performance](trola-turns.md#facial-performance)
+for the underlying poses and speech timing.
 
 ## Waiting
 

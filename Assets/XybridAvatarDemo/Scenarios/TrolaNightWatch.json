@@ -713,7 +713,8 @@
           "next": "shelter.alone",
           "say": "I heard wolves out there. I'd rather sleep in here.",
           "read": "Unsafe outside: heard wolves out there or fears beasts, cold or darkness. Would rather sleep inside for safety, admits fear or is no fighter.",
-          "reply": "Fair enough."
+          "reply": "Oh, you think this is a charity?",
+          "question": "Anyone else out there I need to worry about?"
         },
         {
           "id": "lost",
@@ -806,7 +807,7 @@
           "next": "shelter.earn",
           "say": "No, it's just me.",
           "read": "I'm alone: says plainly, without a joke, that they travel alone and nobody is following.",
-          "reply": "Good. You'll have to earn that bed.",
+          "reply": "Then you'll earn that bed.",
           "question": "What work can you do?"
         },
         {
@@ -837,8 +838,8 @@
           "next": "shelter.beds",
           "say": "I'll chop wood, carry water, whatever you need.",
           "read": "Offer chores: offers honest chores such as chopping wood, carrying water or cleaning.",
-          "reply": "All right.",
-          "question": "You can sleep by the wall, where my guards can see you. No wandering. Out by dawn. Agreed?"
+          "reply": "Fine. Start with the wood.",
+          "question": "You sleep by the wall, where I can see you. No wandering. Out by dawn. Agreed?"
         },
         {
           "id": "guest",
@@ -914,7 +915,7 @@
               "min": 4,
               "outcome": "Liked",
               "lines": [
-                "Hah. I've heard worse. Go on, take the warm spot by my fire."
+                "Hah. I've heard worse. Take the spot by my fire."
               ],
               "max": 5
             },
@@ -1543,7 +1544,7 @@
       "good": {
         "sour": "Better. Keep it plain while he cools.",
         "level": "That landed. He likes a plain answer.",
-        "warm": "Oh, I think he's warming to you, so don't spoil it now."
+        "warm": "He's still sizing you up. Give him a straight answer."
       },
       "bad": {
         "sour": "He's bristling. A plain answer might help; flattery won't.",

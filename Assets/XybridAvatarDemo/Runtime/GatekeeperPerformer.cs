@@ -44,7 +44,7 @@ public sealed class GatekeeperPerformer : MonoBehaviour
     {
         // presenting: a line is being delivered, with audio (speaking) or as a subtitle only.
         public bool speaking, presenting; public float speechTime; public string emotion, delivery; public float intensity; public AudioClip clip; public int beat;
-        public bool waiting; public float waitFraction; public GatekeeperOutcome outcome; public float patience;
+        public bool waiting, nightWatch; public float waitFraction; public GatekeeperOutcome outcome; public float patience;
     }
     private struct Accent { public float start, amount, yaw, roll; }
 
@@ -69,6 +69,7 @@ public sealed class GatekeeperPerformer : MonoBehaviour
     private int serial;
     private int repeatIndex = -1, nodIndex = -1;
     private float nodStart = -99;
+    private double lineStart;
 
     private float lowPatience, highPatience, speakBlend, restless, restlessVelocity;
     private float laughEnv, roarEnv, quietEnv, loudSlow, loudFast;
@@ -260,9 +261,10 @@ public sealed class GatekeeperPerformer : MonoBehaviour
         s.lowPatienceFace.AddTo(work, lowPatience);
         s.lowPatienceBody.Write(work, FaceN, lowPatience);
         s.highPatienceBody.Write(work, FaceN, highPatience);
-        float relief = 1 - s.highPatienceRelief * highPatience;
+        float relief = 1 - s.highPatienceRelief * highPatience * (ctx.nightWatch ? .33f : 1);
         ScalePair(InnerDown, relief); ScalePair(Frown, relief); ScalePair(Squint, relief); ScalePair(Sneer, relief);
-        if (ctx.outcome == GatekeeperOutcome.Liked)
+        if (ctx.nightWatch) ApplyWatchGesture(ctx);
+        else if (ctx.outcome == GatekeeperOutcome.Liked)
         {
             // A friend can still wear out his welcome.
             work[Grin] *= 1 - lowPatience;
@@ -375,6 +377,7 @@ public sealed class GatekeeperPerformer : MonoBehaviour
         bool inviting = ctx.presenting && !Previewing && gatekeeper.CurrentLineId == "like-invite"
             || openingGate && ctx.outcome == GatekeeperOutcome.Liked;
         bool staring = clock < stareUntil || attentive || PreviewHoldStill || watch != null || inviting
+            || ctx.nightWatch && ctx.presenting && gatekeeper.CurrentLineId == "challenge"
             || ActiveFamily == GatekeeperPerformanceSettings.Family.Menace;
         if (dartActive && (clock >= dartEnd || staring && clock < stareUntil)) EndDart();
         if (!dartActive && !staring && dartRate > .02f && clock >= nextDart) StartDart(Sign() * Range(s.dartYaw), Range(s.dartPitch), Range(s.dartSeconds), s.headFollow);
@@ -569,6 +572,7 @@ public sealed class GatekeeperPerformer : MonoBehaviour
             return ctx;
         }
         if (gatekeeper == null) return ctx;
+        ctx.nightWatch = !string.IsNullOrEmpty(gatekeeper.Prompt.NightNode);
         var line = gatekeeper.CurrentLine;
         ctx.speaking = (gatekeeper.State == GatekeeperController.Phase.Speaking || gatekeeper.IsPreparedReaction) && character.IsSpeaking && character.SpeechTime >= 0 && line != null;
         ctx.presenting = ctx.speaking || gatekeeper.IsSilentLine && line != null;
@@ -627,8 +631,13 @@ public sealed class GatekeeperPerformer : MonoBehaviour
     {
         switch (source.kind)
         {
-            case SourceKind.Line: case SourceKind.Preview: EvaluateEmotion(source.emotion, source.intensity, dst); break;
-            case SourceKind.Settle: EvaluateBaseline(source.outcome, dst); break;
+            case SourceKind.Line: case SourceKind.Preview:
+                if (ctx.nightWatch && (ActiveFamily == GatekeeperPerformanceSettings.Family.Interest
+                    || ActiveFamily == GatekeeperPerformanceSettings.Family.Warm))
+                    EvaluateWatchful(dst);
+                else EvaluateEmotion(source.emotion, source.intensity, dst);
+                break;
+            case SourceKind.Settle: EvaluateBaseline(ctx, dst); break;
             case SourceKind.Linger:
                 float since = clock - lastSpeechEnd;
                 if (source.outcome == GatekeeperOutcome.Playing && (lastLineFamily == GatekeeperPerformanceSettings.Family.Menace
@@ -645,7 +654,7 @@ public sealed class GatekeeperPerformer : MonoBehaviour
                     dst[Sneer + 1] += .2f * curl * settings.facialScale;
                     dst[SnarlCh] += .3f * curl;
                 }
-                else EvaluateBaseline(source.outcome, dst);
+                else EvaluateBaseline(ctx, dst);
                 float w = since < settings.moodHoldSeconds ? 1 : Mathf.Lerp(1, settings.moodLinger, Smooth01((since - settings.moodHoldSeconds) / Mathf.Max(.01f, settings.moodReleaseSeconds)));
                 for (int i = 0; i < PoseN; i++) dst[i] = Mathf.Lerp(dst[i], lastLinePose[i], w);
                 break;
@@ -653,8 +662,59 @@ public sealed class GatekeeperPerformer : MonoBehaviour
         }
     }
 
-    private void EvaluateBaseline(GatekeeperOutcome outcome, float[] dst)
+    // Keep the low brow and narrowed eyes, but ease the curled lip and turn back toward the traveller.
+    private void EvaluateWatchful(float[] dst)
     {
+        EvaluateFamily(GatekeeperPerformanceSettings.Family.Suspicion, .48f, 0, dst);
+        dst[HeadYaw] *= .3f;
+        dst[HeadRoll] *= .4f;
+        dst[Sneer] *= .25f;
+        dst[Sneer + 1] *= .25f;
+        dst[SnarlCh] = 0;
+    }
+
+    // Apply to this frame only. Gestures cannot bleed into the listening pose or restart on a new clause.
+    private void ApplyWatchGesture(Context ctx)
+    {
+        work[Grin] = 0;
+        work[Corners] = Mathf.Min(0, work[Corners]);
+        work[Corners + 1] = Mathf.Min(0, work[Corners + 1]);
+        if (!ctx.presenting) return;
+        // A long frame preparing speech must not consume the start of the gesture.
+        float elapsed = (float)(Time.realtimeSinceStartupAsDouble - lineStart);
+        switch (ctx.delivery)
+        {
+            case NightWatchPerformance.Incredulous:
+                float lift = Envelope(elapsed, .16f, .23f, .34f);
+                work[InnerDown] *= 1 - lift;
+                work[Frown] *= 1 - lift;
+                work[OuterUp] += .85f * lift * settings.facialScale;
+                work[Raise] += .65f * lift * settings.facialScale;
+                work[HeadRoll] -= 3 * lift;
+                break;
+            case NightWatchPerformance.Approval:
+                float nod = Envelope(elapsed, .22f, .06f, .38f);
+                work[HeadPitch] += 5 * nod;
+                work[AccentGain] *= 1 - nod;
+                break;
+            case NightWatchPerformance.Smirk:
+                float smile = NightWatchPerformance.SmirkWeight(elapsed);
+                work[Corners] = Mathf.Lerp(work[Corners], .65f * settings.facialScale, smile);
+                work[Grin] = .5f * smile * settings.facialScale;
+                work[CheekSquint] += .45f * smile * settings.facialScale;
+                work[OuterUp] += .32f * smile * settings.facialScale;
+                break;
+        }
+    }
+
+    private void EvaluateBaseline(Context ctx, float[] dst)
+    {
+        var outcome = ctx.outcome;
+        if (ctx.nightWatch && outcome != GatekeeperOutcome.Refused)
+        {
+            EvaluateWatchful(dst);
+            return;
+        }
         var ending = settings.EndingFor(outcome);
         if (ending == null) { Neutral(dst); return; }
         if (!Previewing && outcome == GatekeeperOutcome.Refused && gatekeeper != null && gatekeeper.Ending == GatekeeperEnding.Refused)
@@ -919,12 +979,14 @@ public sealed class GatekeeperPerformer : MonoBehaviour
     private void OnLineStarted(GatekeeperScenario.Line line)
     {
         serial++; accents.Clear(); lastSpeechTime = -1;
+        lineStart = Time.realtimeSinceStartupAsDouble;
         repeatAt = nodStart = -99;
         repeatIndex = nodIndex = -1;
         if (line == null || gatekeeper == null || string.IsNullOrEmpty(line.text)) return;
         if (line.id == "like-invite")
         {
-            nodIndex = line.text.LastIndexOf("my fire", StringComparison.OrdinalIgnoreCase);
+            if (line.delivery != NightWatchPerformance.Smirk)
+                nodIndex = line.text.LastIndexOf("my fire", StringComparison.OrdinalIgnoreCase);
             if (ready) HoldContact();
             return; // Saying a friend's name is sincere. Skip the usual suspicious squint.
         }
