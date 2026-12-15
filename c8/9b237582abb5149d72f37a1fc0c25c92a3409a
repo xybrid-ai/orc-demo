@@ -1,0 +1,26 @@
+docs/interface.md
+  s_951e31ee6d2f73::t_54f1859646ca9f 34-36,98
+Assets/XybridAvatarDemo/Resources/GatekeeperSkin.asset
+  s_951e31ee6d2f73::t_54f1859646ca9f 38
+Assets/XybridAvatarDemo/Runtime/GatekeeperView.cs
+  s_951e31ee6d2f73::t_54f1859646ca9f 168,243,630-645
+  s_951e31ee6d2f73::t_67de8a068b6d34 646-647
+Assets/XybridAvatarDemo/Runtime/GatekeeperSkin.cs
+  s_951e31ee6d2f73::t_54f1859646ca9f 56
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.15",
+  "base_commit_sha": "c89b237582abb5149d72f37a1fc0c25c92a3409a",
+  "prompts": {},
+  "sessions": {
+    "s_951e31ee6d2f73": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a0230e6f-854b-40d5-b413-cd10cc2654cd",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Glenn Sonna <3216616+theGlenn@users.noreply.github.com>"
+    }
+  }
+}
