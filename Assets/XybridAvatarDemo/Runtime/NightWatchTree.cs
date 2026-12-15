@@ -22,6 +22,7 @@ public sealed class NightWatchTree
     [Serializable] public sealed class Lines
     {
         public string walk, expelled, interrupted, off_topic_last;
+        public int expelledMaxPauseMs;
         // Leads spoken before a question's Question: the first and the second idle reminder, and the follow-up to an
         // unclear answer. Each must fit any question. unclear is for the open gate, which has no question to repeat.
         public string[] reminder_first, reminder_second, clarify, off_topic, unclear;
@@ -43,17 +44,28 @@ public sealed class NightWatchTree
     }
     [Serializable] public sealed class Option : Choice
     {
-        public string next, reply;
+        // A question on an option or its selected band replaces the destination ask for this turn only.
+        public string next, reply, question;
         public int delta;
         public bool identifiesSender, once;
         public Band[] bands, verdict;
         public Welcome sendoff;
     }
-    [Serializable] public class Reaction { public string reply; public int delta; }
+    [Serializable] public class Reaction
+    {
+        public string reply;
+        public int delta;
+        public OpeningTurn opening;
+    }
+    [Serializable] public sealed class OpeningTurn
+    {
+        public string reply, question;
+        public int maxPauseMs;
+    }
     [Serializable] public sealed class Band : Reaction
     {
         public int min, max;
-        public string outcome;
+        public string outcome, question;
         public string[] lines;
         public bool Matches(int patience) => min <= patience && patience <= max;
     }

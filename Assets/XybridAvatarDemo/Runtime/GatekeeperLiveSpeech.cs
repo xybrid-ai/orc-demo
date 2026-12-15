@@ -121,6 +121,7 @@ public sealed class GatekeeperLiveSpeech : MonoBehaviour
         public Fault fault;
         public bool warmup, flow;
         public float hangSeconds, lipSyncTimeout, budget, durationDelta;
+        public int maxPauseMs;
         public long requestedAt;
         public CancellationToken session;
         public TaskCompletionSource<Generated> completion = new TaskCompletionSource<Generated>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -236,7 +237,7 @@ public sealed class GatekeeperLiveSpeech : MonoBehaviour
         created.Clear();
     }
 
-    public Task<Generated> Prepare(string resolvedText, bool urgent = false, float durationDelta = 0)
+    public Task<Generated> Prepare(string resolvedText, bool urgent = false, float durationDelta = 0, int maxPauseMs = 0)
     {
         if (string.IsNullOrWhiteSpace(resolvedText) || resolvedText.Contains("{") || resolvedText.Contains("}"))
             throw new ArgumentException("Resolve dialogue before synthesis.");
@@ -244,7 +245,7 @@ public sealed class GatekeeperLiveSpeech : MonoBehaviour
         EnsureWorker();
         var request = new Request
         {
-            text = resolvedText, session = session.Token, rhubarb = RhubarbPath, durationDelta = durationDelta,
+            text = resolvedText, session = session.Token, rhubarb = RhubarbPath, durationDelta = durationDelta, maxPauseMs = maxPauseMs,
             fault = simulatedFault, hangSeconds = simulatedHangSeconds, lipSyncTimeout = lipSyncTimeout, budget = preparationTimeout,
             requestedAt = GatekeeperLineTiming.Now, flow = Style == SpeechStyle.Flowing // read here, so a toggle never races the worker
         };
@@ -388,6 +389,8 @@ public sealed class GatekeeperLiveSpeech : MonoBehaviour
                                 if (wholeLines && !request.warmup)
                                 {
                                     pcm = GatekeeperSpeechTrim.Tighten(pcm, sampleRate);
+                                    if (request.maxPauseMs > 0)
+                                        pcm = GatekeeperSpeechTrim.ShortenPauses(pcm, sampleRate, request.maxPauseMs);
                                     // Under a millisecond; it never throws, and a failure here would only show the line whole.
                                     try { onsets = GatekeeperSubtitleTiming.PhraseOnsets(request.text, speechText, pcm, sampleRate); }
                                     catch (Exception) { onsets = null; }

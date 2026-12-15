@@ -105,6 +105,19 @@ node ID and option ID identifies the choice for both clicks and d1. Change
 the option's `read` text when changing what the answer means. Restart
 `serve_decisions.py` after editing.
 
+The [five listening picks](../tools/phonon-ab/README.md#night-watch-listening-picks)
+use the same routes. An option or patience band can supply a `question` for
+that reply alone. Reminders, clarifications and other answers keep the shared
+questions. The first neutral coin offer has an `opening` variant at the
+challenge. Later checkpoints, other moods and repeated offers keep their
+usual replies.
+
+Phonon normally caps internal silence at 400 ms. Only that opening offer
+(`maxPauseMs`) and expulsion (`lines.expelledMaxPauseMs`) shorten pauses
+to 220 ms. As in the listening test, the second pass measures quiet intervals
+in the trimmed clip and cuts their centres. Subtitles, lip sync and performance
+beats follow the resulting single clip.
+
 The [decision checks](decision-layer.md#verification) run the scene's C# line
 source. They enumerate legal choices, caching the longest remaining route from
 each state. They count business choices, replies, standing moves and actions

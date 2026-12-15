@@ -144,7 +144,8 @@ public sealed class NightWatchLineSource : IGatekeeperLineSource
         else if (node.vesper == "feeling") advice = v.feeling.At(after);
         else if (delta < 0) advice = v.read.bad.At(after);
         else if (Math.Sign(before - 3) != Math.Sign(after - 3)) advice = v.read.good.At(after);
-        return ReplyAndAsk(reply, node.ask, delta < 0, .45f);
+        string question = string.IsNullOrWhiteSpace(band?.question) ? option.question : band.question;
+        return ReplyAndAsk(reply, string.IsNullOrWhiteSpace(question) ? node.ask : question, delta < 0, .45f);
     }
 
     private GatekeeperScenario.Line Move(NightWatchTree.Move move)
@@ -152,7 +153,9 @@ public sealed class NightWatchLineSource : IGatekeeperLineSource
         if (move.end == "Expelled")
         {
             CloseGate(GatekeeperEnding.Expelled);
-            return Speak(tree.lines.expelled, "anger", 1f, "roar");
+            var line = Speak(tree.lines.expelled, "anger", 1f, "roar");
+            line.maxPauseMs = tree.lines.expelledMaxPauseMs;
+            return line;
         }
         bool first = used.Add(move.id);
         state.RecordApproach(move.id);
@@ -162,7 +165,13 @@ public sealed class NightWatchLineSource : IGatekeeperLineSource
         var read = tree.vesper.read;
         advice = (!first ? read.repeat : move.id == "wall" ? read.wall : move.id == "camp" ? read.camp : read.coin)
             .At(Encounter.Patience);
-        return ReplyAndAsk(reaction.reply, node.reask, reaction.delta < 0, .5f);
+        var opening = node == tree.Opening ? reaction.opening : null;
+        if (string.IsNullOrWhiteSpace(opening?.reply))
+            return ReplyAndAsk(reaction.reply, node.reask, reaction.delta < 0, .5f);
+        string question = string.IsNullOrWhiteSpace(opening.question) ? node.reask : opening.question;
+        var turn = ReplyAndAsk(opening.reply, question, reaction.delta < 0, .5f);
+        turn.maxPauseMs = opening.maxPauseMs;
+        return turn;
     }
 
     private GatekeeperScenario.Line ReplyAndAsk(string reply, string question, bool setback, float intensity)

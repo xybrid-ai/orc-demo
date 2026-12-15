@@ -180,6 +180,7 @@ static class NightWatchChecks
         Check(longest.Length == 15 && new Play(scenario, longest).Prompt.Ended, "Unexpected longest route: " + string.Join(" ", longest));
 
         Play Follow(string path) => new Play(scenario, path.Split(' '));
+        CheckTakes(scenario);
         var counsel = Follow("trade");
         foreach (var answer in new[] { "trade fancy", "trade wall" })
         {
@@ -259,6 +260,35 @@ static class NightWatchChecks
 
         var (reminders, clarifications) = Conversation(scenario, tree, samples);
         return new { checkpoints = reached.Count, states = memo.Count, threats, admittedThreats, maxTurns = longest.Length, longest, reminders, clarifications };
+    }
+
+    static void CheckTakes(GatekeeperScenario scenario)
+    {
+        // Inspect the verdict before Drain advances to the separate gate-open greeting.
+        void Expect(string path, string text, int maxPauseMs = 0)
+        {
+            var ids = path.Split(' ');
+            var play = new Play(scenario, ids.Take(ids.Length - 1));
+            int index = play.Prompt.Choices.Select(c => c.target).ToList().IndexOf(ids.Last());
+            Check(index >= 0, "Missing choice on " + path);
+            var line = play.Say(new GatekeeperPlayerInput(GatekeeperInputKind.Choice, choice: index));
+            Check(line.text == text && line.maxPauseMs == maxPauseMs, $"Unexpected take on {path}: {line.text} ({line.maxPauseMs} ms)");
+        }
+
+        Expect("passing plain plain", "Travelling light, eh? Less to steal, less to hide. So what's up north that's worth my trouble?");
+        Expect("shelter honest shadow", "Hah, sensible shadow. Well, nothing's free in this camp, so what'll you do for your bed?");
+        Expect("coin", "Put that away, you can't buy your way past me. What brings you here at this hour?", 220);
+        Expect("passing plain plain plain plain", "Hmph, all right then. Follow the watchman and keep to the path till you're out the north gate.");
+        Expect("threaten", "You come to my gate and threaten my camp? You're done here!", 220);
+
+        Expect("passing plain blisters", "Hah. Blisters, we have. And what's north that's worth my trouble?");
+        Expect("shelter honest alone", "The lookout will check the road. Stay where you are. Nothing's free in this camp. What do you do for your bed?");
+        Expect("coin shelter lost shadow", "Don't get clever with me, stray. Nothing's free in this camp. What do you do for your bed?");
+        Expect("coin coin", "I said put it away. You don't listen. Your business at this hour?");
+        Expect("wall coin", "Thought better of you. My watch isn't for sale. Your business at this hour?");
+        Expect("wall wall wall coin", "Put it away. Buying past the watch makes you look worse. Your business at this hour?");
+        Expect("trade coin", "You don't buy past a night watch. Put it away. The pack, what's in it?");
+        Expect("passing plain plain plain cheek", "Hah. Warm your feet by my fire first, if you like. The watchman stays with you, then takes you through.");
     }
 
     // Waiting, unsure answers and the player's wording at every question (docs/night-watch.md#waiting). The controller's

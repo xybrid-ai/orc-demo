@@ -47,6 +47,17 @@ public static class SpeechTrimChecks
         Check(kept.pausesShortened == 0 && naturalRegions.Count == 2 && Math.Abs(naturalRegions[1].start - naturalRegions[0].end - 250) <= 20, "a 250 ms pause is untouched");
         Check(Math.Abs(Ms(kept.pcm) - (25 + 560 + 250 + 460 + 100)) <= 20, "short-pause line keeps 25 ms + speech + pause + 100 ms: " + Ms(kept.pcm));
 
+        // The blind test starts from the normal clip. Only the interior of a long pause should change.
+        var quick = GatekeeperSpeechTrim.ShortenPauses(kept.pcm, Rate, 220);
+        var quickRegions = Regions(quick);
+        Check(quickRegions.Count == 2 && Math.Abs(quickRegions[1].start - quickRegions[0].end - 220) <= 10,
+            "the selected take caps the 250 ms pause at 220 ms");
+        Check(quick.AsSpan(0, Rate).SequenceEqual(kept.pcm.AsSpan(0, Rate))
+            && quick.AsSpan(quick.Length - Rate).SequenceEqual(kept.pcm.AsSpan(kept.pcm.Length - Rate)),
+            "the extra cut leaves both words and the edge fades unchanged");
+        Check(ReferenceEquals(GatekeeperSpeechTrim.ShortenPauses(kept.pcm, Rate, 0), kept.pcm), "no pause override keeps the normal clip");
+        Check(ReferenceEquals(GatekeeperSpeechTrim.ShortenPauses(quick, Rate, 220), quick), "short pauses stay intact");
+
         // "Hmph." at the frame cap: 300 ms of sound, then 3 s of near-silence.
         var capped = new Synth(3).Silence(120).Word(300, 40).Silence(3000).Bytes();
         double cappedMs = Ms(GatekeeperSpeechTrim.Tighten(capped, Rate));

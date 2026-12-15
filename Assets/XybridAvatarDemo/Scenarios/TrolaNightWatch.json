@@ -3,7 +3,8 @@
   "start": "challenge",
   "lines": {
     "walk": "Walk away, while it's still your choice.",
-    "expelled": "Threaten my camp? You're done here!",
+    "expelled": "You come to my gate and threaten my camp? You're done here!",
+    "expelledMaxPauseMs": 220,
     "interrupted": "Oi. I was speaking.",
     "reminder_first": [
       "Well?",
@@ -98,7 +99,12 @@
         },
         "level": {
           "delta": -1,
-          "reply": "You don't buy past a night watch. Put it away."
+          "reply": "You don't buy past a night watch. Put it away.",
+          "opening": {
+            "reply": "Put that away, you can't buy your way past me.",
+            "question": "What brings you here at this hour?",
+            "maxPauseMs": 220
+          }
         },
         "warm": {
           "delta": -1,
@@ -780,7 +786,8 @@
             {
               "min": 3,
               "delta": 1,
-              "reply": "Hah. Sensible shadow.",
+              "reply": "Hah, sensible shadow.",
+              "question": "Well, nothing's free in this camp, so what'll you do for your bed?",
               "max": 5
             },
             {
@@ -1291,7 +1298,8 @@
           "next": "passing.north",
           "say": "A bedroll, a waterskin and my own two feet.",
           "read": "List your gear: lists ordinary travelling gear, or says they carry very little.",
-          "reply": "Travelling light. Less to steal, less to hide."
+          "reply": "Travelling light, eh? Less to steal, less to hide.",
+          "question": "So what's up north that's worth my trouble?"
         },
         {
           "id": "blisters",
@@ -1398,7 +1406,7 @@
               "min": 3,
               "outcome": "Passed",
               "lines": [
-                "Follow the watchman through. Stay on the path until you're out the north gate."
+                "Hmph, all right then. Follow the watchman and keep to the path till you're out the north gate."
               ],
               "max": 5
             },
