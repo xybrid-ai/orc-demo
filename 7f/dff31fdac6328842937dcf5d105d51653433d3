@@ -1,0 +1,60 @@
+tools/setup_phonon.py
+  s_ba84effdfeb347::t_cdc8bda29ffbe4 50
+docs/spirit.md
+  s_97d74b72535350::t_2ba5c5f915c565 51,55,58-70
+Assets/XybridAvatarDemo/Runtime/SpiritDirector.cs
+  s_ba84effdfeb347::t_ea0adf62260c77 158-160
+tools/phonon-native/src/lib.rs
+  s_ba84effdfeb347::t_cdc8bda29ffbe4 118-151
+tools/setup_spirit_voice.py
+  s_ba84effdfeb347::t_55a9aab584a705 26,90-91
+tools/phonon-ab/vesper.py
+  s_ba84effdfeb347::t_4de5cb8f3ed352 3,5,19-20,48-59,100-102,108-110,117,128
+  s_ba84effdfeb347::t_55a9aab584a705 28,30-44,123
+  s_ba84effdfeb347::t_f83ce29a6d2b8e 1-2,4,6-18,21-27,29,45-47,60-99,103-107,111-116,118-122,124-127,129-159
+Assets/XybridAvatarDemo/Runtime/SpiritCore/SpiritLines.cs
+  s_ba84effdfeb347::t_55a9aab584a705 23
+Assets/XybridAvatarDemo/Runtime/PhononNativeSpeechProvider.cs
+  s_ba84effdfeb347::t_cdc8bda29ffbe4 31,48,118-120,140-153
+Assets/XybridAvatarDemo/Scenarios/TrolaNightWatch.json
+  s_ba84effdfeb347::t_55a9aab584a705 1536,1540,1570,1575
+tools/npc-quality/SpiritCoreChecks.cs
+  s_ba84effdfeb347::t_55a9aab584a705 275
+tools/phonon-ab/README.md
+  s_ba84effdfeb347::t_55a9aab584a705 33-34
+  s_97d74b72535350::t_c229f40c1aaff4 30-32,35-65
+Assets/XybridAvatarDemo/Resources/Spirit/SpiritLines.json
+  s_ba84effdfeb347::t_55a9aab584a705 6
+tools/phonon-ab/vesper.html
+  s_97d74b72535350::t_6c93074ac4b5b1 1-195
+Assets/XybridAvatarDemo/Runtime/SpiritCore/SpiritContracts.cs
+  s_ba84effdfeb347::t_ea0adf62260c77 56
+Assets/XybridAvatarDemo/Runtime/SpiritVoice.cs
+  s_ba84effdfeb347::t_ea0adf62260c77 72,249,255-257,279,288,383,385-386
+Assets/XybridAvatarDemo/Runtime/GatekeeperLiveSpeech.cs
+  s_ba84effdfeb347::t_ea0adf62260c77 123,239,247,377-381
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.15",
+  "base_commit_sha": "7fdff31fdac6328842937dcf5d105d51653433d3",
+  "prompts": {},
+  "sessions": {
+    "s_97d74b72535350": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "01a277c8-4649-71c2-aace-316bf696c5c5",
+        "model": "unknown"
+      },
+      "human_author": "Glenn Sonna <3216616+theGlenn@users.noreply.github.com>"
+    },
+    "s_ba84effdfeb347": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a277c8-4649-71c2-aace-316bf696c5c5",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Glenn Sonna <3216616+theGlenn@users.noreply.github.com>"
+    }
+  }
+}
