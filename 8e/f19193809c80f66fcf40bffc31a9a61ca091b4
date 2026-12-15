@@ -1,0 +1,23 @@
+Assets/XybridAvatarDemo/Runtime/SpiritCore/ProceduralAudio.cs
+  s_ce66840c824fdd::t_43f6c31854d1aa 27,30,68,214-217
+Assets/XybridAvatarDemo/Runtime/CampSoundscape.cs
+  s_ce66840c824fdd::t_72afc8c386fc0e 300-301,502-504
+docs/spirit.md
+  s_ce66840c824fdd::t_3610183ae9b5ad 153-157
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.15",
+  "base_commit_sha": "8ef19193809c80f66fcf40bffc31a9a61ca091b4",
+  "prompts": {},
+  "sessions": {
+    "s_ce66840c824fdd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27958-75b2-7412-aa28-949574b0d790",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Glenn Sonna <3216616+theGlenn@users.noreply.github.com>"
+    }
+  }
+}
