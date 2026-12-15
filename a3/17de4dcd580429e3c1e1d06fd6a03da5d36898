@@ -1,0 +1,81 @@
+docs/approach.md
+  s_756a2b4b845693::t_5b633eb616b86f 140-154
+Assets/XybridAvatarDemo/Shaders/TrolaDuskSky.shader
+  s_756a2b4b845693::t_5c638d56afecbd 5-6,16,20-21,25-30,32-36,38-68
+  s_756a2b4b845693::t_7105a823339e1a 7,31,37
+Assets/XybridAvatarDemo/Shaders/MarshSoil.shader
+  s_756a2b4b845693::t_4d6636b704db69 1-39,41-42,44-45,47-51,53-60,66-74
+  s_756a2b4b845693::t_16c2d750cb6cdd 40,43,46,52,61-65,75-80
+Assets/XybridAvatarDemo/Editor/XybridVillageGateScene.cs
+  s_756a2b4b845693::t_a7d78c49dc4f8a 226
+  s_756a2b4b845693::t_146ac2fb78985b 383-388,392
+Assets/XybridAvatarDemo/Runtime/MarshAir.cs
+  s_0e8970d0919aaf::t_49c2addb1dbe2f 74-75
+  s_756a2b4b845693::t_2e5b52506abe31 1-73,76-126
+Assets/XybridAvatarDemo/Shaders/MarshNoise.hlsl
+  s_756a2b4b845693::t_5c638d56afecbd 1-31
+Assets/XybridAvatarDemo/Editor/XybridDuskScene.cs
+  s_756a2b4b845693::t_a7d78c49dc4f8a 51,105-110
+  s_756a2b4b845693::t_1cbf1a6a0da882 111-112
+"Assets/XybridAvatarDemo/Materials/VillageGate/Marsh mist.mat.meta"
+  s_0e8970d0919aaf::t_4a81f8c4406395 6-8
+  s_756a2b4b845693::t_03b9e3b1373fef 1-5
+"Assets/XybridAvatarDemo/Materials/VillageGate/Marsh mist.mat"
+  s_0e8970d0919aaf::t_4a81f8c4406395 22
+  s_756a2b4b845693::t_f06747e2fd202b 1-21,23-30
+Assets/XybridAvatarDemo/Editor/XybridVillageGateScene.Marsh.cs
+  s_756a2b4b845693::t_a7d78c49dc4f8a 1-32,34-36,39-50,54,56-58,60-67,69,74-90,92,95-105,107-118,120,123-134,137-141,143-165,167-170,173-193,195,197-203
+  s_756a2b4b845693::t_d96b2df6667b06 33,37-38,51-53,55,59,68,70-73,91,93-94,106,119,121-122,135-136,142,166,171-172,194,196,204-230
+Assets/XybridAvatarDemo/Editor/XybridVillageGateScene.Marsh.cs.meta
+  s_756a2b4b845693::t_3e14359b6e3be4 1-2
+Assets/XybridAvatarDemo/GoblinSpeakingDemo.unity
+  s_756a2b4b845693::t_288b81c64d3e03 22972,30659,30670,30674,30682,30686,31063,60691,64347-78344
+"Assets/XybridAvatarDemo/Materials/Dusk/Dusk sky.mat"
+  s_756a2b4b845693::t_67beb202cc94c7 29-31
+"Assets/XybridAvatarDemo/Materials/VillageGate/Marsh soil.mat"
+  s_756a2b4b845693::t_d47700d94189f1 1-40
+"Assets/XybridAvatarDemo/Materials/VillageGate/Marsh soil.mat.meta"
+  s_756a2b4b845693::t_5532e4484986be 1-8
+"Assets/XybridAvatarDemo/Materials/VillageGate/Marsh woodland.mat"
+  s_756a2b4b845693::t_0a0ee94371d512 1-30
+"Assets/XybridAvatarDemo/Materials/VillageGate/Marsh woodland.mat.meta"
+  s_756a2b4b845693::t_db0a9a420ccca1 1-8
+Assets/XybridAvatarDemo/Runtime/MarshAir.cs.meta
+  s_756a2b4b845693::t_10d6f2b70ad2d7 1-2
+Assets/XybridAvatarDemo/Shaders/MarshMist.shader
+  s_756a2b4b845693::t_78109a941700c7 1-37
+Assets/XybridAvatarDemo/Shaders/MarshMist.shader.meta
+  s_756a2b4b845693::t_b27ded0dfbd480 1-9
+Assets/XybridAvatarDemo/Shaders/MarshNoise.hlsl.meta
+  s_756a2b4b845693::t_91780b39775019 1-7
+Assets/XybridAvatarDemo/Shaders/MarshSoil.shader.meta
+  s_756a2b4b845693::t_1e55cbc212ac11 1-9
+Assets/XybridAvatarDemo/Shaders/MarshWoodland.shader
+  s_0e8970d0919aaf::t_68adc7f08653cf 1-34
+Assets/XybridAvatarDemo/Shaders/MarshWoodland.shader.meta
+  s_756a2b4b845693::t_c9128904a114ab 1-9
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.15",
+  "base_commit_sha": "a317de4dcd580429e3c1e1d06fd6a03da5d36898",
+  "prompts": {},
+  "sessions": {
+    "s_0e8970d0919aaf": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "01a27992-23f0-77d1-9c92-c4314dbb5bed",
+        "model": "unknown"
+      },
+      "human_author": "Glenn Sonna <3216616+theGlenn@users.noreply.github.com>"
+    },
+    "s_756a2b4b845693": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27992-23f0-77d1-9c92-c4314dbb5bed",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Glenn Sonna <3216616+theGlenn@users.noreply.github.com>"
+    }
+  }
+}
