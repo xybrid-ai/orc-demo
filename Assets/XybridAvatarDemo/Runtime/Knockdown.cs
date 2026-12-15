@@ -4,33 +4,31 @@ using UnityEngine;
 // The viewpoint's fall when Trola strikes (docs/defeat.md), for ExperienceDirector. Pure, like CampEntry. Stages:
 //   Waiting  the camera is still the close-up while he winds up; ends when the blow lands (or, should the performer be
 //            missing, after impactSeconds);
-//   Recoil   a sharp jolt back, up and over from where the camera was;
-//   Fall     down to the ground, rolling onto its side and looking up at him (gravity: the drop accelerates);
-//   Ground   a small bounce on landing, then a dazed hold while Vesper reacts; at least groundSeconds, at most maxGround;
-//   Black    the fade to black has finished; Card once cardDelay has passed.
+//   Recoil   a short step back;
+//   Fall     the viewpoint drops faster as it tips to one side;
+//   Ground   a small bounce and a brief hold before the fade;
+//   Black    the fade has finished; Card once cardDelay has passed.
 // Each cue is raised at most once.
 public sealed class Knockdown
 {
     public enum Stage { Waiting, Recoil, Fall, Ground, Black, Card }
-    [Flags] public enum Cue { None = 0, Impact = 1, Landed = 2, React = 4, FadeOut = 8, Card = 16 }
+    [Flags] public enum Cue { None = 0, Impact = 1, Landed = 2, FadeOut = 4, Card = 8 }
 
     [Serializable]
     public sealed class Settings
     {
         [Tooltip("Without word from the performer, the blow lands this long after the strike starts.")]
-        public float impactSeconds = .78f;
+        public float impactSeconds = .58f;
         [Tooltip("The recoil and the fall, in seconds.")]
-        public float recoilSeconds = .14f, fallSeconds = .72f;
-        [Tooltip("Vesper reacts this long after landing; the ground holds at least groundSeconds and at most maxGround, waiting for her.")]
-        public float reactAfter = .5f, groundSeconds = 2.2f, maxGround = 8;
-        [Tooltip("The fade to black once she has finished, and the black before the card.")]
-        public float fadeSeconds = 1.3f, cardDelay = .4f;
+        public float recoilSeconds = .17f, fallSeconds = .76f;
+        [Tooltip("The landing beat, fade to black and pause before the card, in seconds.")]
+        public float groundSeconds = .55f, fadeSeconds = .75f, cardDelay = .12f;
         [Tooltip("Recoil: metres back and up, degrees pitched up and rolled.")]
-        public float recoilBack = .22f, recoilRise = .05f, recoilPitch = 9, recoilRoll = 8;
+        public float recoilBack = .18f, recoilRise = .012f, recoilPitch = 2.5f, recoilRoll = 2;
         [Tooltip("On the ground: eye height above his feet, metres back and to the side, and the roll onto the side, in degrees.")]
-        public float groundHeight = .3f, groundBack = .55f, groundSide = .25f, groundRoll = 70;
+        public float groundHeight = .3f, groundBack = .55f, groundSide = .25f, groundRoll = 34;
         [Tooltip("Impact shake (metres and degrees, decaying over shakeSeconds), and the landing bounce in metres.")]
-        public float shakeMeters = .035f, shakeDegrees = 2.5f, shakeSeconds = .4f, bounceMeters = .035f;
+        public float shakeMeters = .014f, shakeDegrees = 1.1f, shakeSeconds = .32f, bounceMeters = .025f;
     }
 
     // Where the camera stood when the blow landed, and the face it looks up at from the ground.
@@ -43,7 +41,7 @@ public sealed class Knockdown
     public float StageSeconds { get; private set; }
     public bool HasRoute { get; private set; }
     private Cue raised;
-    private float reactedAt = -1, fadeStartedAt = -1, clock;
+    private float clock;
 
     // impactFallback: when the blow lands without the performer's word (its event lost, or no performer); default
     // impactSeconds.
@@ -58,9 +56,8 @@ public sealed class Knockdown
     // The camera's pose replaces the close-up from the blow on.
     public float CinematicWeight => Current == Stage.Waiting || !HasRoute ? 0 : 1;
 
-    // landed: the performer raised its impact this frame. quiet: Vesper is not speaking (or is absent). The route is
-    // taken when the blow lands (the camera's pose at that moment).
-    public Cue Advance(float seconds, bool landed, bool quiet, Func<Route> route)
+    // Sample the route at contact. The timeline never waits on dialogue or voice availability.
+    public Cue Advance(float seconds, bool landed, Func<Route> route)
     {
         Cue cues = Cue.None;
         float step = Mathf.Max(0, seconds);
@@ -78,18 +75,15 @@ public sealed class Knockdown
             cues |= Raise(Cue.Landed);
             Enter(Stage.Ground, StageSeconds - Fall);
         }
-        if (Current == Stage.Ground)
+        if (Current == Stage.Ground && StageSeconds >= Timing.groundSeconds)
         {
-            if (StageSeconds >= Timing.reactAfter && !Raised(Cue.React)) { cues |= Raise(Cue.React); reactedAt = clock; }
-            // She has had a moment to start (her voice waits for synthesis), then the hold ends when she is quiet.
-            bool done = Raised(Cue.React) && clock - reactedAt >= .6f && quiet && StageSeconds >= Timing.groundSeconds;
-            if (done || StageSeconds >= Timing.maxGround) cues |= Raise(Cue.FadeOut);
-            if (Raised(Cue.FadeOut) && StageSeconds >= FadeEnd) Enter(Stage.Black, 0);
+            cues |= Raise(Cue.FadeOut);
+            float fadeEnd = Timing.groundSeconds + Mathf.Max(.05f, Timing.fadeSeconds);
+            if (StageSeconds >= fadeEnd) Enter(Stage.Black, StageSeconds - fadeEnd);
         }
         if (Current == Stage.Black && StageSeconds >= Timing.cardDelay) { cues |= Raise(Cue.Card); Enter(Stage.Card, 0); }
         return cues;
     }
-    private float FadeEnd => fadeStartedAt + Mathf.Max(.05f, Timing.fadeSeconds);
 
     public Pose Evaluate()
     {
@@ -110,7 +104,7 @@ public sealed class Knockdown
             // Across with a quick start, down with gravity.
             Vector3 across = Vector3.Lerp(recoilAt, Grounded, EaseOut(t));
             position = new Vector3(across.x, Mathf.Lerp(recoilAt.y, Grounded.y, t * t), across.z);
-            rotation = Quaternion.Slerp(recoiled, grounded, Smooth(t));
+            rotation = Quaternion.Slerp(recoiled, grounded, Smooth(t * t));
         }
         else
         {
@@ -142,7 +136,6 @@ public sealed class Knockdown
     {
         if ((raised & cue) != 0) return Cue.None;
         raised |= cue;
-        if (cue == Cue.FadeOut) fadeStartedAt = StageSeconds;
         return cue;
     }
     private void Enter(Stage stage, float carry) { Current = stage; StageSeconds = Mathf.Max(0, carry); }

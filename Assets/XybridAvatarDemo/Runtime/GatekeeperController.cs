@@ -596,7 +596,7 @@ public sealed class GatekeeperController : MonoBehaviour
         reactionFirstAt = 0; reactionId = "";
         if (CurrentWasLive)
         {
-            try { current = TakeOpeningVoice(line.text) ?? liveSpeech.Prepare(line.text, true); }
+            try { current = TakeOpeningVoice(line.text) ?? liveSpeech.Prepare(line.text, true, maxPauseMs: line.maxPauseMs); }
             catch (Exception error) { failure = "synthesis failed: " + Clause(error.Message); }
         }
         if (current != null || IsPreparedReaction)

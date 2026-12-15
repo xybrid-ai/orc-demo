@@ -61,12 +61,14 @@ static class NightWatchChecks
                     Check(line.text.Length <= 135, $"Subtitle is too long at {line.id}: {line.text}");
                     bool invitation = Encounter.Outcome == GatekeeperOutcome.Liked && !State.GateOpen;
                     Check((line.id == "like-invite") == invitation, "Trust gesture on the wrong line: " + line.text);
+                    Check((line.delivery == NightWatchPerformance.Smirk) == invitation,
+                        "Only a successful invitation should get a smirk: " + line.text);
+                    Check(line.delivery != "laugh" && line.emotion != "fondness" && line.emotion != "amusement"
+                        && (line.beats == null || line.beats.All(b => b.delivery != "laugh" && b.delivery != NightWatchPerformance.Smirk
+                            && b.emotion != "fondness" && b.emotion != "amusement")), "Sustained smile or repeated gesture: " + line.text);
                     if (invitation)
                         Check(Prompt.NightNode == "threshold" && line.text.Contains("my fire")
-                            && line.beats?.Count == 2 && line.beats[0].delivery == "laugh"
-                            && line.beats[1].start == GatekeeperSubtitleTiming.Phrases(line.text)[1].start
-                            && line.beats[1].emotion == "fondness" && line.beats[1].delivery == "",
-                            "Invitation should change expression after the laugh");
+                            && line.emotion == "interest" && line.beats == null, "Invitation must settle back to watchfulness");
                     Encounter.ChangePatience(line.patience_delta);
                     LastUtterance = line;
                     input = new GatekeeperPlayerInput(GatekeeperInputKind.Continue);
@@ -153,6 +155,7 @@ static class NightWatchChecks
 
         var opening = new Play(scenario, Array.Empty<string>());
         Check(GatekeeperLineSources.OpeningText(scenario, opening.Encounter) == opening.LastLine, "Wrong approach preload");
+        Check(opening.Prompt.NightAdvice == "Easy. Tell him why you're here.", "Wrong advice after the challenge");
         var beats = opening.LastUtterance.beats;
         var phrases = GatekeeperSubtitleTiming.Phrases(opening.LastLine);
         Check(phrases.Count == 3 && beats?.Count == 3 && beats[0].start == 0 && beats[0].emotion == "menace"
@@ -180,6 +183,28 @@ static class NightWatchChecks
         Check(longest.Length == 15 && new Play(scenario, longest).Prompt.Ended, "Unexpected longest route: " + string.Join(" ", longest));
 
         Play Follow(string path) => new Play(scenario, path.Split(' '));
+        CheckTakes(scenario);
+        var wolves = Follow("shelter honest");
+        Check(wolves.Prompt.NightAdvice == null, "Leave the security question to the player");
+        foreach (var kind in new[] { GatekeeperInputKind.Idle, GatekeeperInputKind.Unclear })
+        {
+            wolves.Drain(new GatekeeperPlayerInput(kind));
+            Check(wolves.LastUtterance.beats[1].emotion == "suspicion" && wolves.LastUtterance.delivery == "",
+                "Repeat the security question without replaying the raised brow");
+        }
+        var working = Follow("shelter honest alone chores");
+        Check(working.Encounter.Patience == 5 && working.LastUtterance.emotion == "interest", "Stay watchful even at full patience");
+        Check(!working.Encounter.Admitted && !working.State.GateOpenRequested && !working.State.GateOpen, "Opened before the deal");
+        working.Drain(new GatekeeperPlayerInput(GatekeeperInputKind.Idle));
+        Check(working.LastLine.EndsWith("Early wood duty, out at dawn, no funny business. Deal?"), "Changed the shelter deal");
+        working.Choose("cheek");
+        Check(working.Encounter.Outcome == GatekeeperOutcome.Liked && working.State.GateOpen
+            && working.LastUtterance.emotion == "interest" && working.LastUtterance.delivery == "", "Smirk carried over into the gate greeting");
+        working.Choose("enter");
+        var bed = Follow("shelter honest alone chores plain enter");
+        foreach (var stay in new[] { working, bed })
+            Check(stay.Prompt.EndDetail?.Contains("No trouble, early wood duty, then out at dawn.") == true,
+                "The shelter terms changed on entry");
         var counsel = Follow("trade");
         foreach (var answer in new[] { "trade fancy", "trade wall" })
         {
@@ -259,6 +284,50 @@ static class NightWatchChecks
 
         var (reminders, clarifications) = Conversation(scenario, tree, samples);
         return new { checkpoints = reached.Count, states = memo.Count, threats, admittedThreats, maxTurns = longest.Length, longest, reminders, clarifications };
+    }
+
+    static void CheckTakes(GatekeeperScenario scenario)
+    {
+        // Inspect the verdict before Drain advances to the separate gate-open greeting.
+        GatekeeperScenario.Line Expect(string path, string text, int maxPauseMs = 0)
+        {
+            var ids = path.Split(' ');
+            var play = new Play(scenario, ids.Take(ids.Length - 1));
+            int index = play.Prompt.Choices.Select(c => c.target).ToList().IndexOf(ids.Last());
+            Check(index >= 0, "Missing choice on " + path);
+            var line = play.Say(new GatekeeperPlayerInput(GatekeeperInputKind.Choice, choice: index));
+            Check(line.text == text && line.maxPauseMs == maxPauseMs, $"Unexpected take on {path}: {line.text} ({line.maxPauseMs} ms)");
+            return line;
+        }
+
+        Expect("passing plain plain", "Travelling light, eh? Less to steal, less to hide. So what's up north that's worth my trouble?");
+        Expect("shelter honest shadow", "Hah, sensible shadow. Well, nothing's free in this camp, so what'll you do for your bed?");
+        Expect("coin", "Put that away, you can't buy your way past me. What brings you here at this hour?", 220);
+        Expect("passing plain plain plain plain", "Hmph, all right then. Follow the watchman and keep to the path till you're out the north gate.");
+        Expect("threaten", "You come to my gate and threaten my camp? You're done here!", 220);
+
+        Expect("passing plain blisters", "Hah. Blisters, we have. And what's north that's worth my trouble?");
+        Expect("shelter", "This is a war camp. What's wrong with sleeping out by the road?");
+        var charity = Expect("shelter honest", "Oh, you think this is a charity? Is anyone with you?");
+        Check(charity.beats[0].delivery == NightWatchPerformance.Incredulous && charity.beats[1].emotion == "suspicion"
+            && charity.beats[1].delivery == "", "Raise one brow, then scrutinize the answer");
+        var alone = Expect("shelter honest alone", "Then you'll earn that bed. What work can you do?");
+        Check(alone.delivery == "" && alone.emotion == "interest", "Honesty alone should not earn a nod");
+        var work = Expect("shelter honest alone chores", "All right, you can stay. I'll wake you early for wood duty. You're out at dawn. No funny business. Do we have a deal?");
+        Check(work.beats[0].delivery == NightWatchPerformance.Approval && work.beats[1].delivery == "", "Nod once on accepting work");
+        Expect("shelter honest alone chores plain", "Get some sleep, then. I'll wake you before dawn to chop wood, and after that you're out.");
+        var joke = Expect("shelter honest alone chores cheek", "Hah. I've heard worse. Sleep by my fire. Wood duty early, then out at dawn.");
+        Check(joke.delivery == NightWatchPerformance.Smirk, "Missed the snoring joke");
+        float Smile(float t) => NightWatchPerformance.SmirkWeight(t);
+        Check(Smile(0) == 0 && Smile(.1f) == 0 && Smile(.11f) > 0 && Smile(.17f) < Smile(.25f)
+            && Smile(.25f) == 1 && Smile(.35f) == 1 && Smile(.45f) < Smile(.35f) && Smile(.59f) > 0
+            && Smile(.6f) == 0 && Smile(4) == 0, "Smirk must rise and fall within half a second");
+        Expect("coin shelter lost shadow", "Don't get clever with me, stray. Nothing's free in this camp. What do you do for your bed?");
+        Expect("coin coin", "I said put it away. You don't listen. Your business at this hour?");
+        Expect("wall coin", "Thought better of you. My watch isn't for sale. Your business at this hour?");
+        Expect("wall wall wall coin", "Put it away. Buying past the watch makes you look worse. Your business at this hour?");
+        Expect("trade coin", "You don't buy past a night watch. Put it away. The pack, what's in it?");
+        Expect("passing plain plain plain cheek", "Hah. Warm your feet by my fire first, if you like. The watchman stays with you, then takes you through.");
     }
 
     // Waiting, unsure answers and the player's wording at every question (docs/night-watch.md#waiting). The controller's

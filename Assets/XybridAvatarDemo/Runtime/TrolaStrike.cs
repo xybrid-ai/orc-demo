@@ -3,7 +3,7 @@ using UnityEngine;
 
 // Trola's strike on a provoked expulsion (docs/defeat.md): the clock and blend amounts GatekeeperPerformer turns into
 // bone offsets on his right arm and torso. Pure, like RoadApproach and CampEntry. Stages:
-//   Windup   anticipation: the arm rises and cocks back, the torso turns the striking shoulder away and leans back;
+//   Windup   anticipation: the elbow draws back and the torso turns the striking shoulder away;
 //   Swing    the blow, accelerating into the viewer; Impact is raised as it lands;
 //   Follow   follow-through: the arm carries on down and the body stays committed for a moment;
 //   Recover  back to the idle pose;
@@ -17,11 +17,11 @@ public sealed class TrolaStrike
     public sealed class Settings
     {
         [Tooltip("Anticipation, the swing into the viewer, the follow-through and the recovery, in seconds.")]
-        public float windupSeconds = .62f, swingSeconds = .16f, followSeconds = .3f, recoverSeconds = .95f;
+        public float windupSeconds = .36f, swingSeconds = .22f, followSeconds = .25f, recoverSeconds = .85f;
         [Tooltip("Torso turn about his up axis (positive takes the striking shoulder back) at the end of the wind-up and at impact, in degrees.")]
-        public float windupTwist = 24, impactTwist = -20;
+        public float windupTwist = 18, impactTwist = -21;
         [Tooltip("Torso lean towards the viewer at the end of the wind-up and at impact, in degrees.")]
-        public float windupLean = -8, impactLean = 16;
+        public float windupLean = -4, impactLean = 14;
         [Tooltip("How far the arm carries on down after impact, in degrees.")]
         public float followDrop = 22;
         [Tooltip("Fury on his face at full strike: brows down, eyes wide, snarl (0-1).")]
@@ -47,10 +47,19 @@ public sealed class TrolaStrike
     public float Swing => Current == Stage.Windup ? 0 : Current == Stage.Swing ? EaseIn(StageSeconds / Length(Stage.Swing)) : 1;
     // After impact: 0 landed, 1 carried through.
     public float Follow => Current == Stage.Follow ? EaseOut(StageSeconds / Length(Stage.Follow)) : Current == Stage.Recover || Current == Stage.Done ? 1 : 0;
-    // Torso turn and lean, in degrees: towards the wind-up's, then through to the impact's, faded by ArmWeight. His face's
-    // fury follows ArmWeight too.
-    public float Twist => Mathf.Lerp(Timing.windupTwist, Timing.impactTwist, Swing) * ArmWeight;
-    public float Lean => Mathf.Lerp(Timing.windupLean, Timing.impactLean, Swing) * ArmWeight;
+    // The chest starts turning before the arm extends. Carry the turn a little past contact
+    // while the hand drops, then let the idle take over during recovery.
+    private float Drive
+    {
+        get
+        {
+            float start = .82f * Length(Stage.Windup);
+            float duration = ImpactSeconds - start + .3f * Length(Stage.Follow);
+            return Smooth((Elapsed - start) / duration) / Smooth((ImpactSeconds - start) / duration);
+        }
+    }
+    public float Twist => Mathf.LerpUnclamped(Timing.windupTwist, Timing.impactTwist, Drive) * ArmWeight;
+    public float Lean => Mathf.LerpUnclamped(Timing.windupLean, Timing.impactLean, Drive) * ArmWeight;
 
     public Cue Advance(float seconds)
     {

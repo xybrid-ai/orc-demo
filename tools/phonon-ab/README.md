@@ -85,3 +85,22 @@ inside it to at most 220 ms with short fades at the joins. The staged zzz
 bridge has no per-line pace setting. The test leaves speech speed and pitch
 alone, matches loudness with constant gain and omits the camp audio. It makes
 no changes to the game or its dialogue.
+
+### Night Watch listening picks
+
+Three scenes favoured interjections. The bribe and expulsion favoured the
+conversational take with shorter pauses. The IDs below refer to shuffle
+`2376697389`. The five original scripts stay in [trola.py](trola.py) as
+the blind comparison baselines.
+
+| Scene | Take | Selected line |
+| --- | --- | --- |
+| Suspicion | 1-2 | Travelling light, eh? Less to steal, less to hide. So what's up north that's worth my trouble? |
+| Amusement | 2-1 | Hah, sensible shadow. Well, nothing's free in this camp, so what'll you do for your bed? |
+| Irritation | 3-2 | Put that away, you can't buy your way past me. What brings you here at this hour? |
+| Reluctant admission | 4-1 | Hmph, all right then. Follow the watchman and keep to the path till you're out the north gate. |
+| Anger | 5-2 | You come to my gate and threaten my camp? You're done here! |
+
+[The scene](../../docs/night-watch.md#editing-and-checking-the-tree) uses these
+lines with the existing performance cues. The listening page's loudness
+matching applies only to the comparison.

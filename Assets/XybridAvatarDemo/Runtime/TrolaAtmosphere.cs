@@ -2,6 +2,8 @@ using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 
+// Apply the cinematic pose after GatekeeperPerformer (100) has signalled contact in LateUpdate.
+[DefaultExecutionOrder(150)]
 public sealed class TrolaAtmosphere : MonoBehaviour
 {
     public GatekeeperController gatekeeper;

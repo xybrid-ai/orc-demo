@@ -185,7 +185,7 @@ public sealed class ExperienceDirector : MonoBehaviour
     private Image reasonBar;
     private Texture2D dimTexture;
     private Button cardButton;
-    private bool endingRan, landed, admitted, preparing;
+    private bool endingRan, reactionCued, admitted, preparing;
     private float endingWait;
     private GatekeeperPerformer performer;
     private AudioClip thud;
@@ -460,7 +460,7 @@ public sealed class ExperienceDirector : MonoBehaviour
                 }
             }
             if (Entry != null) TickEntry();
-            if (Defeat != null) TickDefeat();
+            if (Defeat != null) TickDefeat(Mathf.Min(Time.unscaledDeltaTime, MaxStep), false);
         }
         catch (Exception error) { Fallback(error); }
         RefreshSkip();
@@ -642,10 +642,10 @@ public sealed class ExperienceDirector : MonoBehaviour
 
     // ---------------------------------------------------------------- Provoked defeat (docs/defeat.md)
     // His last line said, Trola strikes (GatekeeperPerformer); the camera holds the close-up through the wind-up and
-    // takes over the frame the blow lands: recoil, fall, Vesper's reaction from the ground, then black and the card.
+    // takes over the frame the blow lands: recoil, fall, black and the card. Vesper reacts once the lettering is readable.
     private void BeginDefeat()
     {
-        endingRan = true; landed = false;
+        endingRan = true;
         EndAdmission();
         Deselect();
         if (performer == null) performer = FindAnyObjectByType<GatekeeperPerformer>();
@@ -658,14 +658,18 @@ public sealed class ExperienceDirector : MonoBehaviour
         Defeat = new Knockdown(defeatTiming, fallback);
         SpiritDirector.Instance?.PrepareReaction();
     }
-    private void OnStrikeImpact() { landed = true; }
-
-    private void TickDefeat()
+    // The performer finishes in LateUpdate. Start recoil and sound here, before the camera writes
+    // this frame, without advancing the clock a second time.
+    private void OnStrikeImpact()
     {
-        var spirit = SpiritDirector.Instance;
-        bool quiet = spirit == null || !spirit.IsReacting;
-        var cues = Defeat.Advance(Mathf.Min(Time.unscaledDeltaTime, MaxStep), landed, quiet, BuildDefeatRoute);
-        landed = false;
+        if (Defeat == null || Defeat.HasRoute) return;
+        try { TickDefeat(0, true); }
+        catch (Exception error) { Fallback(error); }
+    }
+
+    private void TickDefeat(float step, bool landed)
+    {
+        var cues = Defeat.Advance(step, landed, BuildDefeatRoute);
         if ((cues & Knockdown.Cue.Impact) != 0)
         {
             CampSoundscape.Instance?.Strike();
@@ -674,10 +678,13 @@ public sealed class ExperienceDirector : MonoBehaviour
             dialogueTarget = 0;
         }
         if ((cues & Knockdown.Cue.Landed) != 0) Thud(impactVolume * .5f, 1.3f);
-        if ((cues & Knockdown.Cue.React) != 0) spirit?.SayReaction();
         if ((cues & Knockdown.Cue.FadeOut) != 0) FadeToBlack(defeatTiming.fadeSeconds);
-        // After the fall, Vesper and the black: THROWN OUT, the reason and Try again.
         if ((cues & Knockdown.Cue.Card) != 0) ShowCard(cardDefeatTitle, cardDefeat, OutcomeLettering.Kind.ThrownOut);
+        if (!reactionCued && OutcomeShowing == OutcomeLettering.Kind.ThrownOut && OutcomeAlpha >= .95f)
+        {
+            reactionCued = true;
+            SpiritDirector.Instance?.SayReaction(card.transform);
+        }
         if (Defeat.HasRoute)
         {
             var pose = Defeat.Evaluate();
@@ -688,7 +695,8 @@ public sealed class ExperienceDirector : MonoBehaviour
     private void EndDefeat()
     {
         if (Defeat != null && Defeat.HasRoute && atmosphere != null) atmosphere.ClearCinematicPose();
-        Defeat = null; landed = false;
+        if (Defeat != null) SpiritDirector.Instance?.EndReaction(true);
+        Defeat = null; reactionCued = false;
         if (performer != null) performer.StrikeImpact -= OnStrikeImpact;
         HideCard();
         RestoreDialogue();

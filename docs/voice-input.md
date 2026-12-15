@@ -14,6 +14,27 @@ Every answer addresses Trola. The bottom-left hint reads "Hold Option to answer 
 him, and an answer that arrives after he has moved on flashes "He moved on". With the
 [interface skin](interface.md) the hint is centred under the choices, because his name holds that corner.
 
+## Push-to-talk feedback
+
+While Left Option can answer, pressing it plays a short, soft mechanical click with a faint iron-and-wood colour and
+shows a small amber microphone with **Speaking to Gatekeeper** at the top of the dialogue canvas. The indicator
+stays up while the key is held. Music and camp ambience recede gently (the same `CampMix` speaking levels Trola
+and Vesper use), and camp laughter and hammering stop for the answer. Releasing plays a quieter, lower closing
+click, hides the indicator immediately and lets the ambience return smoothly while Whisper transcribes. A restart,
+suspension or teardown hides the indicator and clears the recede without a closing click. F8 still mutes ambience
+and music; the interface clicks are not ambience.
+
+The same feedback is shared with scripted video takes. `PlayerVoiceInput.BeginScriptedInput(click)` and
+`EndScriptedInput(click)` set the listening state, indicator, clicks and camp duck for a recording's exact input
+window (`inputStart`..`inputEnd`). `RetakePlayerVoice` and `DemoPlayerVoice` call them around each line so audience
+asides stay unmarked. If a recording already carries a simulated press click in the quiet just before its input
+window, `RetakePlayerVoice.HasBakedClick` (or a `bakedClick` flag in `take.json`) detects it and suppresses the
+game's press click, avoiding a duplicate; the closing click still plays at the input window's end.
+
+The Editor confirmation covered a live Left Option hold (real microphone path), a scripted audience aside and
+its exact input window, a recording with a baked press click (suppressed), cancellation, and both ACCESS GRANTED
+and THROWN OUT. The amber indicator stayed legible in a 512-pixel-wide still.
+
 The [night watch](night-watch.md) uses `POST /choose` from the first five business choices
 to the open gate. The service gets the current question ID, available targets and recent
 history. The history holds what the player actually said: their own words for a spoken

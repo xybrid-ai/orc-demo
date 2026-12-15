@@ -3,7 +3,8 @@
   "start": "challenge",
   "lines": {
     "walk": "Walk away, while it's still your choice.",
-    "expelled": "Threaten my camp? You're done here!",
+    "expelled": "You come to my gate and threaten my camp? You're done here!",
+    "expelledMaxPauseMs": 220,
     "interrupted": "Oi. I was speaking.",
     "reminder_first": [
       "Well?",
@@ -98,7 +99,12 @@
         },
         "level": {
           "delta": -1,
-          "reply": "You don't buy past a night watch. Put it away."
+          "reply": "You don't buy past a night watch. Put it away.",
+          "opening": {
+            "reply": "Put that away, you can't buy your way past me.",
+            "question": "What brings you here at this hour?",
+            "maxPauseMs": 220
+          }
         },
         "warm": {
           "delta": -1,
@@ -125,7 +131,7 @@
       "arc": "gate",
       "beat": "business",
       "vesper": "intro",
-      "ask": "Hold there, hands where I can see them. What brings you to my gate after dark?",
+      "ask": "Hold there, let me see your hands. What brings you to my gate after dark?",
       "reask": "Your business at this hour?",
       "options": [
         {
@@ -154,9 +160,9 @@
           "tone": "open",
           "delta": 0,
           "next": "shelter.why",
-          "say": "A fire and a bed for the night, nothing more.",
+          "say": "Hey, uh... any chance I could get a bed for the night?",
           "read": "Shelter: wants rest, food, warmth, a fire, a roof, a bed or safety for the night, or is lost, tired, cold, freezing or hungry.",
-          "reply": "A war camp, after dark. Think about what you ask."
+          "reply": "This is a war camp."
         },
         {
           "id": "message",
@@ -696,18 +702,18 @@
       "arc": "shelter",
       "beat": "claim",
       "vesper": "read",
-      "ask": "Why not sleep in the trees, like everything else?",
-      "reask": "So why my camp, and not the trees?",
+      "ask": "What's wrong with sleeping out by the road?",
+      "reask": "Why can't you sleep by the road?",
       "options": [
         {
           "id": "honest",
-          "label": "Admit you're afraid",
+          "label": "Unsafe outside",
           "tone": "plain",
           "delta": 1,
           "next": "shelter.alone",
-          "say": "Because the trees have wolves, and I'm no fighter.",
-          "read": "Admit you're afraid: admits fear, weakness or danger outside, such as wolves, beasts, cold, the dark or being no fighter.",
-          "reply": "Afraid, and saying so. At least you know what you are."
+          "say": "I heard wolves out there. I'd rather sleep in here.",
+          "read": "Unsafe outside: heard wolves out there or fears beasts, cold or darkness. Would rather sleep inside for safety, admits fear or is no fighter.",
+          "reply": "Oh, you think this is a charity?"
         },
         {
           "id": "lost",
@@ -765,9 +771,9 @@
       "id": "shelter.alone",
       "arc": "shelter",
       "beat": "worth",
-      "vesper": "read",
-      "ask": "Who's on the road behind you? I don't open for a pack.",
-      "reask": "So who's behind you on that road?",
+      "vesper": "quiet",
+      "ask": "Is anyone with you?",
+      "reask": "Is anyone with you or following you?",
       "options": [
         {
           "id": "shadow",
@@ -780,7 +786,8 @@
             {
               "min": 3,
               "delta": 1,
-              "reply": "Hah. Sensible shadow.",
+              "reply": "Hah, sensible shadow.",
+              "question": "Well, nothing's free in this camp, so what'll you do for your bed?",
               "max": 5
             },
             {
@@ -797,9 +804,10 @@
           "tone": "plain",
           "delta": 1,
           "next": "shelter.earn",
-          "say": "No one. I walk alone.",
+          "say": "No, it's just me.",
           "read": "I'm alone: says plainly, without a joke, that they travel alone and nobody is following.",
-          "reply": "The lookout will check the road. Stay where you are."
+          "reply": "Then you'll earn that bed.",
+          "question": "What work can you do?"
         },
         {
           "id": "vague",
@@ -819,7 +827,7 @@
       "beat": "measure",
       "vesper": "read",
       "ask": "Nothing's free in this camp. What do you do for your bed?",
-      "reask": "So what do you do for your bed?",
+      "reask": "How will you earn your bed?",
       "options": [
         {
           "id": "chores",
@@ -827,9 +835,9 @@
           "tone": "plain",
           "delta": 1,
           "next": "shelter.beds",
-          "say": "Chop wood, carry water, whatever you point at.",
+          "say": "I'll chop wood, carry water, whatever you need.",
           "read": "Offer chores: offers honest chores such as chopping wood, carrying water or cleaning.",
-          "reply": "Honest chores. Good, the cook never fetches his own wood."
+          "reply": "All right, you can stay."
         },
         {
           "id": "guest",
@@ -873,8 +881,8 @@
       "moves_off": [
         "coin"
       ],
-      "ask": "Bed by the wall, in sight of the watch. No wandering, gone at dawn. Agreed?",
-      "reask": "Stay by the wall, leave at dawn. Agreed?",
+      "ask": "I'll wake you early for wood duty. You're out at dawn. No funny business. Do we have a deal?",
+      "reask": "Early wood duty, out at dawn, no funny business. Deal?",
       "options": [
         {
           "id": "picky",
@@ -896,16 +904,16 @@
         },
         {
           "id": "cheek",
-          "label": "Let the watch snore",
+          "label": "Joke about snoring",
           "tone": "cheek",
-          "say": "Agreed. Your watch can snore louder than I do, I hope.",
-          "read": "Let the watch snore: accepts the restrictions and adds a joke, such as about sleeping, snoring or the watch.",
+          "say": "Yeah, sure. Hope you don't mind if I snore.",
+          "read": "Joke about snoring: accepts the deal with a joke, such as about snoring, sleeping or waking early.",
           "verdict": [
             {
               "min": 4,
               "outcome": "Liked",
               "lines": [
-                "Hah. They'd better not. In you go, take the warm spot by my fire. The same rules apply."
+                "Hah. I've heard worse. Sleep by my fire. Wood duty early, then out at dawn."
               ],
               "max": 5
             },
@@ -922,16 +930,16 @@
         },
         {
           "id": "plain",
-          "label": "Accept the limits",
+          "label": "Accept the deal",
           "tone": "plain",
-          "say": "By the wall, no wandering, and gone at dawn. Agreed.",
-          "read": "Accept the limits: plainly accepts a watched bed and departure at dawn, without a joke.",
+          "say": "Deal. Early wood duty, no trouble, and I'm out at dawn.",
+          "read": "Accept the deal: agrees to the terms without a joke, such as early wood duty, keeping out of trouble or leaving at dawn.",
           "verdict": [
             {
               "min": 3,
               "outcome": "Passed",
               "lines": [
-                "All right. Bed by the wall, where the watch can see you. Be gone at dawn."
+                "Get some sleep, then. I'll wake you before dawn to chop wood, and after that you're out."
               ],
               "max": 5
             },
@@ -1291,7 +1299,8 @@
           "next": "passing.north",
           "say": "A bedroll, a waterskin and my own two feet.",
           "read": "List your gear: lists ordinary travelling gear, or says they carry very little.",
-          "reply": "Travelling light. Less to steal, less to hide."
+          "reply": "Travelling light, eh? Less to steal, less to hide.",
+          "question": "So what's up north that's worth my trouble?"
         },
         {
           "id": "blisters",
@@ -1398,7 +1407,7 @@
               "min": 3,
               "outcome": "Passed",
               "lines": [
-                "Follow the watchman through. Stay on the path until you're out the north gate."
+                "Hmph, all right then. Follow the watchman and keep to the path till you're out the north gate."
               ],
               "max": 5
             },
@@ -1508,8 +1517,8 @@
       "farewell": "Report to the cook first. My fire will still be warm when the work is done."
     },
     "shelter": {
-      "Passed": "A bed by the wall, under watch until dawn.",
-      "Liked": "A warm place by Trola's fire, under watch until dawn."
+      "Passed": "A bed for the night. No trouble, early wood duty, then out at dawn.",
+      "Liked": "A place by Trola's fire. No trouble, early wood duty, then out at dawn."
     },
     "message": {
       "Passed": "Your message goes to the captain. You wait under guard until called.",
@@ -1526,14 +1535,14 @@
   "vesper": {
     "approach_first": "That orc is on night watch. Keep your hands visible and let him speak first.",
     "approach_again": "Same watch, same danger. Let him speak first.",
-    "intro_first": "He's guarding sleeping people. Trade, work, shelter, a message, or passing through. Pick one or say it your way, but don't threaten him.",
+    "intro_first": "Easy. Tell him why you're here.",
     "intro_again": "Give him a reason. A threat will end this, however friendly he sounds.",
     "teach": "Answer his question. You can earn his trust, but you can't buy past the watch.",
     "read": {
       "good": {
         "sour": "Better. Keep it plain while he cools.",
         "level": "That landed. He likes a plain answer.",
-        "warm": "Oh, I think he's warming to you, so don't spoil it now."
+        "warm": "He's still sizing you up. Give him a straight answer."
       },
       "bad": {
         "sour": "He's bristling. A plain answer might help; flattery won't.",

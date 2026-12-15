@@ -14,19 +14,44 @@ is two or lower. Praise and questions about camp help once while Trola is
 receptive. A bribe or a repeated move costs one patience. Standing moves return
 to the same question.
 
+The gate has its own quiet score: a low bowed-string bed and three sparse
+descending F–E–D phrases across a 45-second loop, a warmer resolve as the gate
+opens and silence on expulsion. Holding **Left Option** shows an amber
+microphone with **Speaking to Gatekeeper** and plays a soft switch click; music
+and camp recede while the player speaks, and camp laughter and hammering stop.
+Releasing hides the indicator with a quieter closing click. See
+[camp soundscape](spirit.md#camp-soundscape) and
+[push-to-talk feedback](voice-input.md#push-to-talk-feedback).
+
 ## Trola's expression
 
 Trola looks up from the fire, then lowers his chin as he steps into the road.
-He scowls on “Hold there”, tightens the snarl on “hands where I can see them”
+He scowls on “Hold there”, tightens the snarl on “let me see your hands”
 and narrows one eye for the question. These are animation beats on the same
 spoken line. Keep the opening command, warning and question as three phrases
 when editing the text.
 
 An answer that costs patience brings back the scowl. Trola keeps the suspicious
 look through the follow-up question, including reminders and clarifications.
-While he listens, his eyelids and upper lip shift independently. The next
-ordinary reply returns to interest. See [facial performance](trola-turns.md#facial-performance)
-for the pose settings and speech timing.
+While he listens, his eyelids and upper lip shift independently. Even at full
+patience, ordinary interest keeps the eyes narrowed and mouth corners down.
+On the shelter route, the charity remark raises one brow before the security
+question. Offering to chop wood earns a small nod.
+
+On every route a successful joke earns a one-sided smirk from 0.10 to 0.60
+seconds into the invitation. These gestures play once per line, so a pause
+or a new voice clause cannot restart them. Trola is watchful again by the
+time the gate opens. See [facial performance](trola-turns.md#facial-performance)
+for the underlying poses and speech timing.
+
+## Shelter
+
+Trola follows his charity remark with “Is anyone with you?” Vesper leaves
+that question open for the player's answer. Offering chores earns a deal
+for the night. Trola wakes the player early for wood duty, expects them to
+stay out of trouble and sends them on their way at dawn. The gate stays
+closed until the player accepts and Trola delivers a successful verdict.
+Both the plain acceptance and the snoring joke keep those terms.
 
 ## Waiting
 
@@ -104,6 +129,19 @@ The order of each question's options is its display order. The combination of
 node ID and option ID identifies the choice for both clicks and d1. Change
 the option's `read` text when changing what the answer means. Restart
 `serve_decisions.py` after editing.
+
+The [five listening picks](../tools/phonon-ab/README.md#night-watch-listening-picks)
+use the same routes. An option or patience band can supply a `question` for
+that reply alone. Reminders, clarifications and other answers keep the shared
+questions. The first neutral coin offer has an `opening` variant at the
+challenge. Later checkpoints, other moods and repeated offers keep their
+usual replies.
+
+Phonon normally caps internal silence at 400 ms. Only that opening offer
+(`maxPauseMs`) and expulsion (`lines.expelledMaxPauseMs`) shorten pauses
+to 220 ms. As in the listening test, the second pass measures quiet intervals
+in the trimmed clip and cuts their centres. Subtitles, lip sync and performance
+beats follow the resulting single clip.
 
 The [decision checks](decision-layer.md#verification) run the scene's C# line
 source. They enumerate legal choices, caching the longest remaining route from

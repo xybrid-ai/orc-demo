@@ -171,6 +171,59 @@ public static class SpiritAudioChecks
             }
         });
 
+        Section("night watch music", () =>
+        {
+            var bowed = loops["bowed"]; var phrases = loops["phrases"]; var warm = loops["warm"];
+            Check(Math.Abs(bowed.Length / (double)16000 - 45) < .01 && Math.Abs(phrases.Length / (double)24000 - 45) < .01, "the night watch music loop must be 45 s");
+            Check(ProceduralAudio.CampLoops.Any(l => l.Name == "warm" && l.Layer == "warm"), "missing the warm gate resolution loop");
+            // Three descending phrases F3-E3-D3 across the 45 s loop: the strongest of the three pitches in each note's
+            // opening half-second is the authored one.
+            double[] pitches = { 174.614, 164.814, 146.832 };
+            double[] starts = { 2.15, 16.9, 30.9 }, gaps = { 1.52, 1.68, 1.45 };
+            for (int p = 0; p < starts.Length; p++)
+                for (int k = 0; k < pitches.Length; k++)
+                {
+                    int best = StrongestPitch(phrases, 24000, starts[p] + k * gaps[p] + .08, .45, pitches);
+                    Check(best == k, "phrase " + (p + 1) + " note " + (k + 1) + ": strongest pitch is " + pitches[best].ToString("0.0") + " Hz, expected " + pitches[k].ToString("0.0") + " Hz");
+                }
+            // A long breath of near-silence between phrases (the 5-9 s window is well below the phrase levels).
+            double phraseRms = Rms(phrases, (int)(2.2 * 24000), 48000), quietRms = Rms(phrases, (int)(9 * 24000), 48000);
+            Check(quietRms < phraseRms / 8, "phrases do not have long spaces between them: " + phraseRms.ToString("0.0000") + " vs " + quietRms.ToString("0.0000"));
+            // Laptop speakers: the 45 s bed + phrases at their CampMix gains remain audible through a 150 Hz high-pass.
+            int rate = 24000, length = rate * 12;
+            var music = new float[length];
+            foreach (var (name, gain) in new[] { ("bowed", CampMix.Bowed), ("phrases", CampMix.Phrases) })
+            {
+                var spec = ProceduralAudio.CampLoops.First(l => l.Name == name); var loop = loops[name];
+                for (int i = 0; i < length; i++)
+                {
+                    double at = i * (double)spec.Rate / rate; int j = (int)at; float f = (float)(at - j);
+                    music[i] += gain * (loop[j % loop.Length] + (loop[(j + 1) % loop.Length] - loop[j % loop.Length]) * f);
+                }
+            }
+            HighPass(music, 150, rate);
+            double audible = 20 * Math.Log10(Math.Max(Rms(music, 0, length), 1e-9));
+            stats.Add(new { name = "night watch music above 150 Hz", rms_dbfs = Math.Round(audible, 1) });
+            Check(audible > -40, "night watch music above 150 Hz is " + audible.ToString("0.0") + " dBFS (want > -40)");
+            // Warm resolution is richer/higher than the low bowed bed and peaks well under clipping.
+            Check(Centroid(warm, 16000) > Centroid(bowed, 16000), "warm resolve should sit above the low bowed bed");
+            Check(CampMix.Warm > 0 && CampMix.Bowed > 0 && CampMix.Phrases > 0, "music layer gains must be positive");
+        });
+
+        Section("night watch effects", () =>
+        {
+            int rate = ProceduralAudio.CampOneShotRate;
+            double press = Centroid(sounds[SpiritSound.PttPress], rate), release = Centroid(sounds[SpiritSound.PttRelease], rate);
+            stats.Add(new { name = "push-to-talk click centroids", press_hz = Math.Round(press), release_hz = Math.Round(release) });
+            Check(release < press, "release click should be lower than the press click (" + release.ToString("0") + " vs " + press.ToString("0") + " Hz)");
+            Check(CampMix.PttRelease < CampMix.PttPress, "release click should be quieter than the press click");
+            Check(sounds[SpiritSound.PttPress].Length / (double)rate < .1 && sounds[SpiritSound.PttRelease].Length / (double)rate < .1, "push-to-talk clicks must stay short");
+            double creak = sounds[SpiritSound.LeatherCreak].Length / (double)rate, latch = sounds[SpiritSound.GateLatch].Length / (double)rate, wolf = sounds[SpiritSound.Wolf].Length / (double)rate;
+            Check(creak > .3 && creak < .9, "LeatherCreak length " + creak.ToString("0.00"));
+            Check(latch > .3 && latch < .7, "GateLatch length " + latch.ToString("0.00"));
+            Check(wolf > 1.8 && wolf < 3, "Wolf length " + wolf.ToString("0.00"));
+        });
+
         Section("drum on small speakers", () =>
         {
             // Laptop and projector speakers roll off below about 150 Hz. Through a 4th-order 150 Hz high-pass, the 100 ms
@@ -212,9 +265,9 @@ public static class SpiritAudioChecks
                 foreach (var spec in ProceduralAudio.CampLoops) Save("loop-" + spec.Name.Replace(' ', '-'), Tile(loops[spec.Name], 2), spec.Rate);
                 foreach (var pair in sounds) Save("sound-" + pair.Key, pair.Value, ProceduralAudio.CampOneShotRate);
                 foreach (float fire in FireScales) Save("fire-hearth-x" + fire.ToString("0.00"), ProceduralAudio.RenderLoop("hearth", 11, 24000, 8, fire), 24000);
-                foreach (var (name, patience, moment) in new[] { ("mix-p3-start", 3, false), ("mix-p1-after-threaten", 1, false), ("mix-p3-mind-moment", 3, true) })
+                foreach (var (name, patience, moment, warm) in new[] { ("mix-p3-start", 3, false, false), ("mix-p1-after-threaten", 1, false, false), ("mix-p3-mind-moment", 3, true, false), ("mix-p5-warm-resolve", 5, false, true) })
                 {
-                    var mix = Mix(loops, sounds, patience, moment, 24000, 24);
+                    var mix = Mix(loops, sounds, patience, moment, 24000, 24, warm);
                     Save(name, mix, 24000); stats.Add(Stats(name, mix, 24000));
                 }
             });
@@ -263,6 +316,25 @@ public static class SpiritAudioChecks
         for (int i = 0; i < output.Length; i++) output[i] = loop[i % loop.Length];
         return output;
     }
+    // Among a small set of candidate pitches, which has the strongest Hann-windowed DFT bin in [start, start+length)?
+    private static int StrongestPitch(float[] s, int rate, double start, double length, double[] pitches)
+    {
+        int from = (int)(start * rate), count = Math.Min(s.Length, (int)(length * rate));
+        if (from + count > s.Length) count = s.Length - from;
+        int best = 0; double bestPower = -1;
+        for (int p = 0; p < pitches.Length; p++)
+        {
+            double w = 2 * Math.PI * pitches[p] / rate, re = 0, im = 0;
+            for (int i = 0; i < count; i++)
+            {
+                double win = .5 - .5 * Math.Cos(2 * Math.PI * i / Math.Max(1, count - 1)), x = s[from + i] * win;
+                re += x * Math.Cos(w * i); im += x * Math.Sin(w * i);
+            }
+            double power = re * re + im * im;
+            if (power > bestPower) { bestPower = power; best = p; }
+        }
+        return best;
+    }
 
     private static object Stats(string name, float[] s, int rate)
     {
@@ -278,7 +350,7 @@ public static class SpiritAudioChecks
     // Magnitude-weighted mean frequency over Hann-windowed 2048-sample frames (at most 256 frames, spread over the signal).
     private static double Centroid(float[] s, int rate)
     {
-        const int size = 2048;
+        int size = s.Length >= 2048 ? 2048 : 1024; // short one-shots (push-to-talk clicks) use a 1024-point frame
         if (s.Length < size) return 0;
         int frames = Math.Min(256, (s.Length - size) / (size / 2) + 1);
         double stride = frames > 1 ? (s.Length - size) / (double)(frames - 1) : 0, weighted = 0, total = 0;
@@ -325,14 +397,14 @@ public static class SpiritAudioChecks
 
     // A rough mono stand-in for CampSoundscape at a fixed patience: same clips and CampMix gains, Unity's logarithmic
     // rolloff from the portrait camera, one-pole low-passes for the moment muffle and drone filter; no panning or reverb.
-    private static float[] Mix(Dictionary<string, float[]> loops, Dictionary<SpiritSound, float[]> sounds, int patience, bool moment, int rate, double seconds)
-        => Mix(loops, sounds, patience, moment, rate, seconds, out _, out _);
+    private static float[] Mix(Dictionary<string, float[]> loops, Dictionary<SpiritSound, float[]> sounds, int patience, bool moment, int rate, double seconds, bool warm = false)
+        => Mix(loops, sounds, patience, moment, rate, seconds, out _, out _, warm);
     // drums: the war drum alone; bed: everything else. The mix is their sum, clipped to [-1, 1].
     private static float[] Mix(Dictionary<string, float[]> loops, Dictionary<SpiritSound, float[]> sounds, int patience, bool moment, int rate, double seconds,
-        out float[] drums, out float[] bed)
+        out float[] drums, out float[] bed, bool warm = false)
     {
         int length = (int)(rate * seconds);
-        var world = new float[length]; var music = new float[length]; var shimmer = new float[length];
+        var world = new float[length]; var music = new float[length]; var shimmer = new float[length]; var score = new float[length];
         float fire = CampMix.FireScale(patience), tension = CampMix.Tension(patience), roar = CampMix.RoarMix(fire), w = moment ? 1 : 0;
         var listener = (x: .3, y: 1.29, z: 2.75);
         float Rolloff((double x, double y, double z) p, double min)
@@ -380,6 +452,10 @@ public static class SpiritAudioChecks
         var drone = new float[length];
         Add(drone, "drone", CampMix.DroneGain(tension));
         Lowpass(drone, CampMix.DroneCutoff(tension, w), rate);
+        Add(score, "bowed", CampMix.Bowed);
+        Add(score, "phrases", CampMix.Phrases);
+        if (warm) Add(score, "warm", CampMix.Warm);
+        Lowpass(score, CampMix.MusicCutoff(w), rate);
         Lowpass(world, CampMix.WorldCutoff(w), rate);
         Lowpass(music, CampMix.MusicCutoff(w), rate);
         Add(shimmer, "shimmer", CampMix.Shimmer * w);
@@ -388,7 +464,7 @@ public static class SpiritAudioChecks
         for (int i = 0; i < length; i++)
         {
             drums[i] = music[i] * CampMix.MusicGain(w);
-            bed[i] = world[i] * CampMix.WorldGain(w) + drone[i] * CampMix.MusicGain(w) + shimmer[i];
+            bed[i] = world[i] * CampMix.WorldGain(w) + (drone[i] + score[i]) * CampMix.MusicGain(w) + shimmer[i];
             output[i] = Math.Max(-1, Math.Min(1, drums[i] + bed[i]));
         }
         return output;

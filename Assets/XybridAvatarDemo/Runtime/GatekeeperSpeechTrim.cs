@@ -21,8 +21,16 @@ public static class GatekeeperSpeechTrim
 
     public static byte[] Tighten(byte[] pcm, int sampleRate) => Measure(pcm, sampleRate).pcm;
 
+    // Match tools/phonon-ab/trola.py: measure 10 ms windows from the trimmed clip's new start.
+    // Keep both edges and their existing fades. Only the joins get fresh ramps.
+    public static byte[] ShortenPauses(byte[] trimmed, int sampleRate, int maxPauseMs) =>
+        maxPauseMs > 0 && maxPauseMs < MaxPauseMs
+            ? Measure(trimmed, sampleRate, maxPauseMs, trimEdges: false).pcm : trimmed;
+
     // Returns the input untouched when it is not mono PCM16, is too short, or has nothing to anchor a threshold on.
-    public static Result Measure(byte[] pcm, int sampleRate)
+    public static Result Measure(byte[] pcm, int sampleRate) => Measure(pcm, sampleRate, MaxPauseMs, trimEdges: true);
+
+    private static Result Measure(byte[] pcm, int sampleRate, float maxPauseMs, bool trimEdges)
     {
         var result = new Result { pcm = pcm };
         int win = sampleRate / 100;
@@ -43,9 +51,9 @@ public static class GatekeeperSpeechTrim
         for (int w = 0; w < windows; w++) if (rms[w] > threshold) { if (first < 0) first = w; last = w; }
         if (first < 0) return result;
 
-        int start = Math.Max(0, first * win - Samples(LeadMs, sampleRate));
-        int stop = Math.Min(count, (last + 1) * win + Samples(TailMs, sampleRate));
-        int maxPause = Math.Max(2, Samples(MaxPauseMs, sampleRate) / win);
+        int start = trimEdges ? Math.Max(0, first * win - Samples(LeadMs, sampleRate)) : 0;
+        int stop = trimEdges ? Math.Min(count, (last + 1) * win + Samples(TailMs, sampleRate)) : count;
+        int maxPause = Math.Max(2, Samples(maxPauseMs, sampleRate) / win);
         var keep = new List<(int from, int to)>();
         int cursor = start;
         for (int w = first; w <= last;)
@@ -89,7 +97,7 @@ public static class GatekeeperSpeechTrim
             }
             at += span;
         }
-        Ramp(output, Samples(FadeInMs, sampleRate), Samples(FadeOutMs, sampleRate));
+        if (trimEdges) Ramp(output, Samples(FadeInMs, sampleRate), Samples(FadeOutMs, sampleRate));
         var bytes = new byte[length * 2];
         for (int i = 0; i < length; i++)
         {

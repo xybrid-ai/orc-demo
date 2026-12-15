@@ -15,7 +15,7 @@ expulsion from a calm refusal. Each outcome is lettered on screen: see [Outcome 
 
 | When | What happens |
 | --- | --- |
-| Admission (passage or friendship) | Trola's ending lines, then the gate opens. Friendship used to end here; now both admissions continue. As the doors start to swing, **ACCESS GRANTED** fades in above the subtitle, holds and fades away, without covering or blocking the choices. |
+| Admission (passage or friendship) | Trola's ending lines, then the gate opens: a heavy iron latch releases just before the doors swing. The existing F# resolve and a warmer D-major string layer accompany the opening. Friendship used to end here; now both admissions continue. As the doors start to swing, **ACCESS GRANTED** fades in above the subtitle, holds and fades away, without covering or blocking the choices. |
 | Gate fully open | Trola's greeting says how to finish. Passage: "Gate's open. Go in when you're ready, or talk, if you must." Friendship: "Go in when you like. Or stay and talk, I've had worse company." The reply field and the **Enter camp** button (bottom right) appear. |
 | Free talk | Typed or spoken (hold Left Option) remarks work as before, through d1's `/decide` and the authored replies. The voice hint reads "say "go in" to enter the camp". |
 | Entry requested | The reply field and the button go at once, and nothing more is answered (no typing, no queued reply, no idle taunts, no interruption). If Trola is mid-line, he finishes it first. |
@@ -38,7 +38,7 @@ and it never takes clicks itself.
 | --- | --- | --- | --- |
 | Admission (`Passed` or `Liked`) | **ACCESS GRANTED**, ice blue (#9FD8F2), in the upper middle of the screen | The frame admission opens the gate (`GateOpenRequested`), as the doors start to swing | Holds 1.5 s and fades away over 1 s. The conversation goes on underneath: Thank him, Ask for advice and Enter camp stay visible and clickable. |
 | Calm refusal (`Refused`) | **ACCESS DENIED**, crimson (#B0141E) | 0.3 s after Trola finishes speaking (the encounter `Ended`) | Stays, with the reason (`Prompt.EndDetail`, such as "Trola wasn't convinced.") and **Try again** under it, over a soft dark band. No strike and no black: his last subtitle and Vesper's words stay. |
-| Expulsion (`Expelled`) | **THROWN OUT**, crimson | After the strike, the fall, Vesper's reaction and the fade to black ([docs/defeat.md](defeat.md)) | Stays on the defeat card, with the reason and **Try again**. |
+| Expulsion (`Expelled`) | **THROWN OUT**, crimson | After the fall and fade to black. Vesper reacts over the card ([docs/defeat.md](defeat.md)) | Stays on the defeat card, with the reason and **Try again**. |
 
 With the [interface skin](interface.md), all three share one banner behind the lettering: a dark band with the
 pack's spiked bar above and its bar below. ACCESS DENIED's reason sits on a parchment bar, and Try again is framed.

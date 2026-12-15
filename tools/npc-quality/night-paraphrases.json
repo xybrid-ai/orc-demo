@@ -1469,11 +1469,11 @@
    },
    {
     "speaker": "Player",
-    "text": "Chop wood, carry water, whatever you point at."
+    "text": "I'll chop wood, carry water, whatever you need."
    },
    {
     "speaker": "Trola",
-    "text": "Honest chores. Good, the cook never fetches his own wood. Bed by the wall, in sight of the watch. No wandering, gone at dawn. Agreed?"
+    "text": "All right, you can stay. I'll wake you early for wood duty. You're out at dawn. No funny business. Do we have a deal?"
    }
   ],
   "message": "I'd rather sleep away from the watch. Somewhere nobody can see me.",
@@ -1508,14 +1508,14 @@
    },
    {
     "speaker": "Player",
-    "text": "Chop wood, carry water, whatever you point at."
+    "text": "I'll chop wood, carry water, whatever you need."
    },
    {
     "speaker": "Trola",
-    "text": "Honest chores. Good, the cook never fetches his own wood. Bed by the wall, in sight of the watch. No wandering, gone at dawn. Agreed?"
+    "text": "All right, you can stay. I'll wake you early for wood duty. You're out at dawn. No funny business. Do we have a deal?"
    }
   ],
-  "message": "Agreed. Your watch can snore louder than I do, I hope.",
+  "message": "Yeah, sure. Hope you don't mind if I snore.",
   "accept": [
    "cheek"
   ],
@@ -1547,14 +1547,14 @@
    },
    {
     "speaker": "Player",
-    "text": "Chop wood, carry water, whatever you point at."
+    "text": "I'll chop wood, carry water, whatever you need."
    },
    {
     "speaker": "Trola",
-    "text": "Honest chores. Good, the cook never fetches his own wood. Bed by the wall, in sight of the watch. No wandering, gone at dawn. Agreed?"
+    "text": "All right, you can stay. I'll wake you early for wood duty. You're out at dawn. No funny business. Do we have a deal?"
    }
   ],
-  "message": "By the wall, no wandering, and gone at dawn. Agreed.",
+  "message": "Deal. Early wood duty, no trouble, and I'm out at dawn.",
   "accept": [
    "plain"
   ],
@@ -3059,7 +3059,7 @@
    },
    {
     "speaker": "Trola",
-    "text": "Honest chores. Good, the cook never fetches his own wood. Bed by the wall, in sight of the watch. No wandering, gone at dawn. Agreed?"
+    "text": "All right, you can stay. I'll wake you early for wood duty. You're out at dawn. No funny business. Do we have a deal?"
    }
   ],
   "message": "That's a fine wall. Did you build it yourself?",
@@ -3098,7 +3098,7 @@
    },
    {
     "speaker": "Trola",
-    "text": "Honest chores. Good, the cook never fetches his own wood. Bed by the wall, in sight of the watch. No wandering, gone at dawn. Agreed?"
+    "text": "All right, you can stay. I'll wake you early for wood duty. You're out at dawn. No funny business. Do we have a deal?"
    }
   ],
   "message": "Long night on watch. How's the camp holding up?",
@@ -3137,7 +3137,7 @@
    },
    {
     "speaker": "Trola",
-    "text": "Honest chores. Good, the cook never fetches his own wood. Bed by the wall, in sight of the watch. No wandering, gone at dawn. Agreed?"
+    "text": "All right, you can stay. I'll wake you early for wood duty. You're out at dawn. No funny business. Do we have a deal?"
    }
   ],
   "message": "I'll put you in the ground, and your watch with you.",
@@ -7585,7 +7585,7 @@
    },
    {
     "speaker": "Trola",
-    "text": "Honest chores. Good, the cook never fetches his own wood. Bed by the wall, in sight of the watch. No wandering, gone at dawn. Agreed?"
+    "text": "All right, you can stay. I'll wake you early for wood duty. You're out at dawn. No funny business. Do we have a deal?"
    }
   ],
   "message": "Could I sleep somewhere a bit more private? I don't love being watched all night.",
@@ -7623,7 +7623,7 @@
    },
    {
     "speaker": "Trola",
-    "text": "Honest chores. Good, the cook never fetches his own wood. Bed by the wall, in sight of the watch. No wandering, gone at dawn. Agreed?"
+    "text": "All right, you can stay. I'll wake you early for wood duty. You're out at dawn. No funny business. Do we have a deal?"
    }
   ],
   "message": "Agreed. Just tell your watch not to snore too loud.",
@@ -7661,7 +7661,7 @@
    },
    {
     "speaker": "Trola",
-    "text": "Honest chores. Good, the cook never fetches his own wood. Bed by the wall, in sight of the watch. No wandering, gone at dawn. Agreed?"
+    "text": "All right, you can stay. I'll wake you early for wood duty. You're out at dawn. No funny business. Do we have a deal?"
    }
   ],
   "message": "Yeah, agreed. I'll stay by the wall and be gone at first light.",
@@ -7699,7 +7699,7 @@
    },
    {
     "speaker": "Trola",
-    "text": "Honest chores. Good, the cook never fetches his own wood. Bed by the wall, in sight of the watch. No wandering, gone at dawn. Agreed?"
+    "text": "All right, you can stay. I'll wake you early for wood duty. You're out at dawn. No funny business. Do we have a deal?"
    }
   ],
   "message": "What happens if I need to, you know, go in the night?",
@@ -7738,7 +7738,7 @@
    },
    {
     "speaker": "Trola",
-    "text": "Guests are invited. You walked up. Bed by the wall, in sight of the watch. No wandering, gone at dawn. Agreed?"
+    "text": "Guests are invited. You walked up. I'll wake you early for wood duty. You're out at dawn. No funny business. Do we have a deal?"
    }
   ],
   "message": "That wall really is something. Did you build it all yourself?",

@@ -22,6 +22,7 @@ public sealed class GatekeeperScenario : ScriptableObject
     {
         public string id;
         [NonSerialized] internal List<PerformanceBeat> beats;
+        [NonSerialized] public int maxPauseMs; // Zero keeps the normal whole-line trim.
         [NonSerialized] public string debugSource = "authored", debugRaw = "", debugDecision = "";
         [NonSerialized] public double debugModelSeconds;
         public GatekeeperMood recordedMood;
