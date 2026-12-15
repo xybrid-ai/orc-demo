@@ -3,6 +3,7 @@ using System;
 // One-shot delivery cues, independent of the duration of a voice clip or subtitle phrase.
 internal static class NightWatchPerformance
 {
+    internal const string Shelter = "shelter";
     internal const string Incredulous = "incredulous";
     internal const string Approval = "approval";
     internal const string Smirk = "smirk";

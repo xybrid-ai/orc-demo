@@ -34,6 +34,10 @@ public sealed class PlayerVoiceInput : MonoBehaviour
     public static bool SpeakingToGatekeeper { get; private set; }
     public const string SpeakingLabel = "Speaking to Gatekeeper";
     public bool FeedbackActive => feedbackActive;
+    // Trola keeps listening through transcription and the short choice highlight. Only the
+    // resolved button can cue a specific reaction, never a guess from the raw transcript.
+    internal bool AnswerInProgress => feedbackActive || captureActive || answering;
+    internal string MarkedTarget { get; private set; }
     public int PressClicks { get; private set; }
     public int ReleaseClicks { get; private set; }
 
@@ -433,8 +437,10 @@ public sealed class PlayerVoiceInput : MonoBehaviour
                 string label = controller.CurrentChoices[result.Index].label;
                 LastChoice = Said(text, label, result);
                 Flash("\"" + text + "\" → " + label);
+                MarkedTarget = targets[result.Index];
                 if (view != null) view.MarkSpokenChoice(label);
                 yield return new WaitForSecondsRealtime(choiceMarkSeconds);
+                MarkedTarget = null;
                 if (view != null) view.ClearSpokenChoice();
                 if (Signature() == at && controller.AcceptsChoice && !controller.IsSuspended)
                 {
@@ -454,7 +460,7 @@ public sealed class PlayerVoiceInput : MonoBehaviour
         }
         finally
         {
-            answering = false; answer = null;
+            MarkedTarget = null; answering = false; answer = null;
             answerCancel?.Dispose(); answerCancel = null; controller.ReleaseIdle(choiceHold);
             view?.ClearSpokenChoice(); view?.SetChoiceInputBusy(false);
         }
@@ -490,7 +496,7 @@ public sealed class PlayerVoiceInput : MonoBehaviour
         answerCancel?.Cancel();
         if (answer != null) { StopCoroutine(answer); answer = null; }
         answerCancel?.Dispose(); answerCancel = null;
-        answering = false;
+        MarkedTarget = null; answering = false;
         if (controller != null) { controller.ReleaseIdle(choiceHold); controller.ReleaseIdle(this); }
         if (view != null) { view.ClearSpokenChoice(); view.SetChoiceInputBusy(false); }
     }

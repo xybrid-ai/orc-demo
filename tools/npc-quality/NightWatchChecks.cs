@@ -307,7 +307,9 @@ static class NightWatchChecks
         Expect("threaten", "You come to my gate and threaten my camp? You're done here!", 220);
 
         Expect("passing plain blisters", "Hah. Blisters, we have. And what's north that's worth my trouble?");
-        Expect("shelter", "This is a war camp. What's wrong with sleeping out by the road?");
+        var shelter = Expect("shelter", "This is a war camp. What's wrong with sleeping out by the road?");
+        Check(shelter.beats[0].delivery == NightWatchPerformance.Shelter && shelter.beats[1].delivery == "",
+            "Only the reply to the request for shelter gets the head tilt");
         var charity = Expect("shelter honest", "Oh, you think this is a charity? Is anyone with you?");
         Check(charity.beats[0].delivery == NightWatchPerformance.Incredulous && charity.beats[1].emotion == "suspicion"
             && charity.beats[1].delivery == "", "Raise one brow, then scrutinize the answer");

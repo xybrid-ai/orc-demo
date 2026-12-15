@@ -52,6 +52,20 @@ The calm refusal used to end with the view's own Try again and a caption with it
 that ending over like the other two (`OwnsEnding` covers `Refused`), and `GatekeeperView` hides its own Try again
 and caption. Without a working director they return. The director's Try again replays the road (`TryAgain()`).
 
+## The view through the gate
+
+On the night watch, both kinds of admission start a sidestep on the latch cue.
+Trola steps back to his left, keeping an eye on the traveller. This opens a
+path on screen left toward the [residents by the fire](camp-activity.md).
+He stays to one side until the player enters or he closes the gate again.
+A threat after admission brings him back to his mark for the expulsion.
+
+`GatekeeperPerformer` samples `TrolaGateStep` over the idle. The lead foot
+lands before the trailing foot lifts. The direction follows the director's
+`passSide`. `TrolaAtmosphere` eases the camera up and back and increases depth
+of field as he steps. The walk starts from this framing, and a restart
+restores his original mark and the portrait view.
+
 ## What counts as entering
 
 Entry has to be explicit, and only after admission with both doors fully open:

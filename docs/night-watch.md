@@ -35,11 +35,18 @@ An answer that costs patience brings back the scowl. Trola keeps the suspicious
 look through the follow-up question, including reminders and clarifications.
 While he listens, his eyelids and upper lip shift independently. Even at full
 patience, ordinary interest keeps the eyes narrowed and mouth corners down.
-On the shelter route, the charity remark raises one brow before the security
-question. Offering to chop wood earns a small nod.
+When the player starts speaking to him, Trola glances down toward their
+mouth and leans in. He stays attentive through transcription and the choice
+highlight. A scripted aside leaves him in his ordinary idle.
+
+He tilts his head at a request for shelter and sets his brow at a threat.
+The highlighted choice starts the reaction for a spoken answer. A click
+starts it as he prepares his reply. The charity remark raises one brow
+before the security question. Offering to chop wood earns a small nod.
 
 On every route a successful joke earns a one-sided smirk from 0.10 to 0.60
-seconds into the invitation. These gestures play once per line, so a pause
+seconds into the invitation. His cheek and brow rise together above the tusk
+and his chin settles just after the smile. These gestures play once per line, so a pause
 or a new voice clause cannot restart them. Trola is watchful again by the
 time the gate opens. See [facial performance](trola-turns.md#facial-performance)
 for the underlying poses and speech timing.

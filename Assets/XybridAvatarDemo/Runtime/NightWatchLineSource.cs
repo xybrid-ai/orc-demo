@@ -130,6 +130,7 @@ public sealed class NightWatchLineSource : IGatekeeperLineSource
         lesson = node == tree.Opening;
         string delivery = (node.id, option.id) switch
         {
+            ("challenge", "shelter") => NightWatchPerformance.Shelter,
             ("shelter.why", "honest") => NightWatchPerformance.Incredulous,
             ("shelter.earn", "chores") => NightWatchPerformance.Approval,
             _ => ""

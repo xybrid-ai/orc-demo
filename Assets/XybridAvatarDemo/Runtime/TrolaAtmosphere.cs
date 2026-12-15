@@ -18,6 +18,8 @@ public sealed class TrolaAtmosphere : MonoBehaviour
     private Vector3 cameraHome;
     private float[] intensities;
     private DepthOfField focus;
+    private GatekeeperPerformer performer;
+    private float portraitAperture;
     private float elapsed;
     private RenderPipelineAsset previousPipeline;
     private bool pipelineChanged;
@@ -61,16 +63,19 @@ public sealed class TrolaAtmosphere : MonoBehaviour
     private void OnDisable()
     {
         if (gatekeeper != null) gatekeeper.PatienceChanged -= ReactToPatience;
+        if (focus != null) focus.aperture.value = portraitAperture;
         if (pipelineChanged && QualitySettings.renderPipeline == cinematicPipeline) QualitySettings.renderPipeline = previousPipeline;
         pipelineChanged = false;
     }
 
     private void Awake()
     {
+        if (gatekeeper != null) performer = gatekeeper.GetComponent<GatekeeperPerformer>();
         if (portraitCamera != null) { cameraHome = portraitCamera.transform.position; homeFieldOfView = portraitCamera.fieldOfView; }
         intensities = new float[fireLights?.Length ?? 0];
         for (int i = 0; i < intensities.Length; i++) if (fireLights[i] != null) intensities[i] = fireLights[i].intensity;
-        if (atmosphereVolume != null) atmosphereVolume.profile.TryGet(out focus);
+        if (atmosphereVolume != null && atmosphereVolume.profile.TryGet(out focus))
+            portraitAperture = focus.aperture.value;
     }
 
     private void ReactToPatience(int previous, int current)
@@ -91,7 +96,17 @@ public sealed class TrolaAtmosphere : MonoBehaviour
             }
         if (portraitCamera == null || actor == null) return;
         Vector3 drifted = cameraHome + new Vector3(.022f * Mathf.Sin(elapsed * .18f), .009f * Mathf.Sin(elapsed * .13f), 0);
-        Quaternion look = Quaternion.LookRotation(actor.position + lookOffset - drifted);
+        Vector3 aim = actor.position + lookOffset;
+        var step = performer != null ? performer.GateStep : null;
+        float reveal = step?.Reveal ?? 0;
+        if (reveal > 0)
+        {
+            // Lift the sightline over his shoulder to the hearth. Keep the framing
+            // anchored to his original mark so the lens doesn't bob with his knees.
+            drifted += step.Facing * new Vector3(.2f * step.PassSide, .32f, .44f) * reveal;
+            aim = step.Home + lookOffset - step.Facing * Vector3.right * (.14f * step.PassSide * reveal);
+        }
+        Quaternion look = Quaternion.LookRotation(aim - drifted);
         float weight = CinematicWeight;
         if (weight > 0) { drifted = Vector3.Lerp(drifted, cinematicPosition, weight); look = Quaternion.Slerp(look, cinematicRotation, weight); }
         portraitCamera.transform.position = drifted + look * ShakePosition;
@@ -104,6 +119,8 @@ public sealed class TrolaAtmosphere : MonoBehaviour
         }
         if (focus != null)
         {
+            // Keep Trola sharp and bring the people beside the fire into view.
+            focus.aperture.value = Mathf.Lerp(portraitAperture, 12, reveal);
             Vector3 face = actor.position + new Vector3(0, 1.55f, .12f);
             float distance = Mathf.Max(.5f, Vector3.Dot(face - portraitCamera.transform.position, portraitCamera.transform.forward));
             if (weight > 0 && cinematicFocus > 0) distance = Mathf.Lerp(distance, cinematicFocus, weight);
