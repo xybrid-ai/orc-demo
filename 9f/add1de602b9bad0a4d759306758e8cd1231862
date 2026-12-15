@@ -1,0 +1,33 @@
+Assets/DemoPlayerVoice.meta
+  s_97d74b72535350::t_5f1691c74d3d5a 1-8
+Assets/DemoPlayerVoice/Editor.meta
+  s_97d74b72535350::t_a05437f4b3f2c1 1-8
+Assets/DemoPlayerVoice/Editor/DemoPlayerVoice.cs
+  s_edb3f4ef19b362::t_f3c613a7792e8f 1-458
+Assets/DemoPlayerVoice/Editor/DemoPlayerVoice.cs.meta
+  s_97d74b72535350::t_51f3ec5dc693cc 1-2
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.15",
+  "base_commit_sha": "9fadd1de602b9bad0a4d759306758e8cd1231862",
+  "prompts": {},
+  "sessions": {
+    "s_97d74b72535350": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "01a277c8-4649-71c2-aace-316bf696c5c5",
+        "model": "unknown"
+      },
+      "human_author": "Glenn Sonna <3216616+theGlenn@users.noreply.github.com>"
+    },
+    "s_edb3f4ef19b362": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "edf96be8-11b7-48e5-897a-bdc51ce05f30",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Glenn Sonna <3216616+theGlenn@users.noreply.github.com>"
+    }
+  }
+}
