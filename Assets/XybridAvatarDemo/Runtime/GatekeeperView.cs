@@ -25,7 +25,7 @@ public sealed class GatekeeperView : MonoBehaviour
     public Button enterButton;
     [Tooltip("What the player just said (a choice's words, or a typed name or business), above Trola's subtitle. Built at runtime when unset.")]
     public Text playerLine;
-    [Tooltip("With the interface skin (docs/interface.md): the speaker plate's name, to the left above his subtitle while he has a line. Built at runtime when unset.")]
+    [Tooltip("With the interface skin (docs/interface.md): his name, at the screen's bottom-left corner while he has a line. Built at runtime when unset.")]
     public Text speakerLabel;
     private string shownChoices; // The label set the current buttons were built for; null while the row is hidden.
     private readonly HashSet<string> previewedCheckpoints = new HashSet<string>();
@@ -604,7 +604,6 @@ public sealed class GatekeeperView : MonoBehaviour
         rect.anchorMin = new Vector2(.12f, .225f); rect.anchorMax = new Vector2(.88f, .225f);
         rect.pivot = new Vector2(.5f, 0); rect.sizeDelta = new Vector2(0, 36);
         if (nightLayout) rect.anchoredPosition = Vector2.up * NightSubtitleLift;
-        playerLineRaise = 0;
         playerLine = line.GetComponent<Text>();
         playerLine.font = sentence.font; playerLine.fontSize = 24; // Upright and warm grey: italic pale blue is Vesper's voice.
         playerLine.alignment = TextAnchor.LowerCenter; playerLine.horizontalOverflow = HorizontalWrapMode.Wrap;
@@ -627,14 +626,14 @@ public sealed class GatekeeperView : MonoBehaviour
     }
 
     // ---------------------------------------------------------------- Interface skin (docs/interface.md)
-    // With the staged pack: Send and the interrupt/Try again button take the plain fill once; a "Gatekeeper" plate sits
-    // to the left above his subtitle while he has a line, its left edge on the text's (the dialogue shade gives the line
-    // its contrast; the parchment bar behind it is optional, skin.subtitleBar). Both are siblings of the subtitle, placed
-    // from the plain line (never by touching the subtitle: ShownLine) wherever it is (the night lift), and fade with it
-    // when Vesper dims it. The player's line moves up to clear the plate.
-    private bool fixedDressed;
-    private Image subtitleBar, speakerPlate;
-    private float playerLineRaise, barAlpha = 1, measuredWidth;
+    // With the staged pack: Send and the interrupt/Try again button take the plain fill once, and his name ("Gatekeeper")
+    // sits in plain lettering, no background, at the screen's bottom-left corner while he has a line, fading with the
+    // subtitle when Vesper dims it. The dialogue shade gives his line its contrast; the parchment bar behind it is
+    // optional (skin.subtitleBar), a sibling of the subtitle fitted to the plain line (never by touching the subtitle:
+    // ShownLine) wherever it is (the night lift).
+    private bool fixedDressed, subtitleDressed;
+    private Image subtitleBar;
+    private float barAlpha = 1, measuredWidth;
     private string measuredLine;
     private Vector2 measuredSize;
     private void DressFixedButtons()
@@ -651,68 +650,51 @@ public sealed class GatekeeperView : MonoBehaviour
         if (!Application.isPlaying || sentence == null) return;
         var skin = GatekeeperSkin.Current;
         if (skin == null) return;
-        if (speakerPlate == null)
+        if (!subtitleDressed)
         {
-            if (skin.subtitleBar && subtitleBar == null)
+            subtitleDressed = true;
+            if (skin.subtitleBar)
                 subtitleBar = skin.Plate(sentence.transform.parent, "Subtitle bar", skin.subtitleBarColor, sentence.transform);
-            speakerPlate = skin.Plate(sentence.transform.parent, "Speaker plate", skin.plateColor, sentence.transform);
-            if (speakerPlate == null) return;
             if (speakerLabel == null)
             {
                 var name = new GameObject("Speaker", typeof(RectTransform), typeof(CanvasRenderer), typeof(Text), typeof(Shadow));
-                name.layer = speakerPlate.gameObject.layer;
+                name.layer = sentence.gameObject.layer;
                 var rect = (RectTransform)name.transform;
-                rect.SetParent(speakerPlate.transform, false);
-                rect.anchorMin = Vector2.zero; rect.anchorMax = Vector2.one; rect.offsetMin = rect.offsetMax = Vector2.zero;
+                rect.SetParent(sentence.transform.parent, false);
+                rect.SetSiblingIndex(sentence.transform.GetSiblingIndex());
+                // The canvas's bottom-left corner, under the standing moves (PlayerVoiceInput centres its hint instead).
+                rect.anchorMin = rect.anchorMax = Vector2.zero; rect.pivot = Vector2.zero;
+                rect.anchoredPosition = skin.speakerMargin; rect.sizeDelta = new Vector2(480, skin.speakerFontSize + 12);
                 speakerLabel = name.GetComponent<Text>();
                 speakerLabel.font = sentence.font; speakerLabel.fontSize = skin.speakerFontSize; speakerLabel.color = skin.speakerColor;
-                speakerLabel.alignment = TextAnchor.MiddleCenter; speakerLabel.horizontalOverflow = HorizontalWrapMode.Overflow;
+                speakerLabel.alignment = TextAnchor.LowerLeft; speakerLabel.horizontalOverflow = HorizontalWrapMode.Overflow;
+                speakerLabel.verticalOverflow = VerticalWrapMode.Overflow;
                 speakerLabel.supportRichText = false; speakerLabel.raycastTarget = false;
                 name.GetComponent<Shadow>().effectColor = new Color(0, 0, 0, .9f);
+                name.SetActive(false);
             }
             speakerLabel.text = skin.speakerName;
         }
-        // Measured once per line and subtitle width (the night lift only moves it).
         string plain = gatekeeper != null ? lineText : null;
-        bool show = !string.IsNullOrWhiteSpace(plain);
-        float width = sentence.rectTransform.rect.width;
-        if (show && (plain != measuredLine || width != measuredWidth))
+        bool speaking = !string.IsNullOrWhiteSpace(plain) && sentence.isActiveAndEnabled;
+        if (speakerLabel != null && speakerLabel.gameObject.activeSelf != speaking) speakerLabel.gameObject.SetActive(speaking);
+        if (subtitleBar != null)
         {
-            try { measuredSize = GatekeeperSkin.Measure(sentence, plain); }
-            catch (System.Exception error) { Debug.LogWarning("[Interface] Could not measure the subtitle: " + error.Message); measuredSize = new Vector2(width, sentence.fontSize); }
-            measuredLine = plain; measuredWidth = width;
-        }
-        bool speaking = show && sentence.isActiveAndEnabled;
-        var bar = subtitleBar != null
-            ? GatekeeperSkin.SizePlate(subtitleBar, sentence, speaking, measuredSize, skin.subtitlePadding, skin.subtitleMinHeight) : default;
-        if (speakerPlate.gameObject.activeSelf != speaking) speakerPlate.gameObject.SetActive(speaking);
-        if (speaking)
-        {
-            // The line is centred in its rect: the text's left edge is the widest line's, its top half the lines' height
-            // above the centre. Anchored where the subtitle is, so it holds at any screen size.
-            var rect = sentence.rectTransform;
-            var anchor = rect.anchorMin + Vector2.Scale(rect.anchorMax - rect.anchorMin, rect.pivot);
-            Vector2 centre = rect.anchoredPosition + rect.rect.center;
-            float plateLeft = centre.x - Mathf.Min(measuredSize.x, rect.rect.width) / 2 + skin.plateInset;
-            float plateBottom = (subtitleBar != null ? bar.yMax : centre.y + measuredSize.y / 2) + skin.plateGap;
-            GatekeeperSkin.Follow(speakerPlate, anchor, new Vector2(plateLeft, plateBottom) + skin.plateSize / 2, skin.plateSize);
-            if (playerLine != null)
+            // Measured once per line and subtitle width (the night lift only moves it).
+            float width = sentence.rectTransform.rect.width;
+            if (speaking && (plain != measuredLine || width != measuredWidth))
             {
-                // Clear the plate: the line's bottom stays this far above the plate's top (both in the parent's space).
-                var line = playerLine.rectTransform;
-                var plate = speakerPlate.rectTransform;
-                float top = plate.localPosition.y + plate.rect.yMax;
-                float bottom = line.localPosition.y + line.rect.yMin - playerLineRaise;
-                float raise = Mathf.Max(0, top + skin.playerLineGap - bottom);
-                if (!Mathf.Approximately(raise, playerLineRaise)) { line.anchoredPosition += Vector2.up * (raise - playerLineRaise); playerLineRaise = raise; }
+                try { measuredSize = GatekeeperSkin.Measure(sentence, plain); }
+                catch (System.Exception error) { Debug.LogWarning("[Interface] Could not measure the subtitle: " + error.Message); measuredSize = new Vector2(width, sentence.fontSize); }
+                measuredLine = plain; measuredWidth = width;
             }
+            GatekeeperSkin.SizePlate(subtitleBar, sentence, speaking, measuredSize, skin.subtitlePadding, skin.subtitleMinHeight);
         }
-        // Vesper dims the subtitle through a CanvasGroup on it; the bar and the plate follow.
+        // Vesper dims the subtitle through a CanvasGroup on it; the name and the bar follow.
         float alpha = sentence.TryGetComponent(out CanvasGroup dim) ? dim.alpha : 1;
         if (alpha == barAlpha) return;
         barAlpha = alpha;
         if (subtitleBar != null) subtitleBar.canvasRenderer.SetAlpha(alpha);
-        speakerPlate.canvasRenderer.SetAlpha(alpha);
         if (speakerLabel != null) speakerLabel.canvasRenderer.SetAlpha(alpha);
     }
 }

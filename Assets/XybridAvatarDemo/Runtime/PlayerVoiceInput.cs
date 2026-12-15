@@ -478,7 +478,8 @@ public sealed class PlayerVoiceInput : MonoBehaviour
     private string Hint() => controller.AcceptsChoice ? "Hold Option to answer · Tab for hints"
         : controller.CanEnter ? "Hold Option to speak · say \"go in\" to enter the camp" : "Hold Option to speak";
 
-    // A small line at the bottom left of the dialogue canvas, built the first time it has something to say.
+    // A small line at the bottom left of the dialogue canvas, built the first time it has something to say. With the
+    // interface skin that corner holds his name (docs/interface.md), so the line is centred under the choices instead.
     private Text StatusText()
     {
         if (status != null || view == null || view.sentence == null) return status;
@@ -486,10 +487,11 @@ public sealed class PlayerVoiceInput : MonoBehaviour
         line.layer = view.sentence.gameObject.layer;
         var rect = (RectTransform)line.transform;
         rect.SetParent(view.sentence.transform.parent, false);
-        rect.anchorMin = new Vector2(.02f, .02f); rect.anchorMax = new Vector2(.4f, .02f);
+        bool corner = GatekeeperSkin.Current == null;
+        rect.anchorMin = new Vector2(corner ? .02f : .3f, .02f); rect.anchorMax = new Vector2(corner ? .4f : .7f, .02f);
         rect.pivot = new Vector2(0, 0); rect.sizeDelta = new Vector2(0, 28);
         status = line.GetComponent<Text>();
-        status.font = view.sentence.font; status.fontSize = 18; status.alignment = TextAnchor.LowerLeft;
+        status.font = view.sentence.font; status.fontSize = 18; status.alignment = corner ? TextAnchor.LowerLeft : TextAnchor.LowerCenter;
         status.horizontalOverflow = HorizontalWrapMode.Wrap; status.verticalOverflow = VerticalWrapMode.Truncate;
         status.supportRichText = false; status.raycastTarget = false; status.color = new Color(.8f, .76f, .68f, .75f);
         line.GetComponent<Shadow>().effectColor = new Color(0, 0, 0, .9f);

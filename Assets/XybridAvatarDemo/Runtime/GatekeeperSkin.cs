@@ -21,7 +21,7 @@ public sealed class GatekeeperSkin : ScriptableObject
     public Sprite barLeft, barRight;
     [Tooltip("SPR_DarkFantasy_Bar_13: the outcome banner's bottom bar.")]
     public Sprite barBottom;
-    [Tooltip("SPR_HUD_DarkFantasy_Bar_Parchment_01: the speaker plate, ACCESS DENIED's reason bar and the optional subtitle bar.")]
+    [Tooltip("SPR_HUD_DarkFantasy_Bar_Parchment_01: ACCESS DENIED's reason bar and the optional subtitle bar.")]
     public Sprite parchment;
 
     [Header("Buttons")]
@@ -39,7 +39,7 @@ public sealed class GatekeeperSkin : ScriptableObject
     public float topBarHalfWidth = 450, bottomBarWidth = 850, barHeight = 64;
     public Color barTint = Color.white;
 
-    [Header("Subtitle bar and speaker plate")]
+    [Header("Subtitle bar (optional) and speaker name")]
     [Tooltip("Draw the parchment bar behind Trola's subtitle. Off by default: the dialogue shade gives the line its contrast.")]
     public bool subtitleBar;
     public Color subtitleBarColor = new Color(31 / 255f, 43 / 255f, 46 / 255f, .6f);
@@ -48,14 +48,12 @@ public sealed class GatekeeperSkin : ScriptableObject
     public float subtitleMinHeight = 60;
     [Tooltip("The parchment's pixels-per-unit multiplier: its torn left edge is 300 sprite pixels.")]
     public float parchmentMultiplier = 4;
+    [Tooltip("His name in plain lettering, no background, at the screen's bottom-left corner while he has a line.")]
     public string speakerName = "Gatekeeper";
-    public Color plateColor = new Color(31 / 255f, 43 / 255f, 46 / 255f, .6f), speakerColor = new Color(.56f, .77f, .86f);
-    public Vector2 plateSize = new Vector2(220, 44);
-    [Tooltip("The plate's shift from the subtitle's left edge, in canvas units (positive moves it right).")]
-    public float plateInset;
+    public Color speakerColor = new Color(.56f, .77f, .86f);
     public int speakerFontSize = 28;
-    [Tooltip("Gap between the plate and the subtitle's top (the bar's, when it is on), and between the plate and the player's line above it.")]
-    public float plateGap = 4, playerLineGap = 6;
+    [Tooltip("The name's distance from the screen's left and bottom edges, in canvas units. The standing moves start 56 above the bottom: keep the name below them.")]
+    public Vector2 speakerMargin = new Vector2(40, 20);
 
     [Header("ACCESS DENIED's reason")]
     public Color reasonBarColor = new Color(8 / 255f, 11 / 255f, 13 / 255f, .9f);

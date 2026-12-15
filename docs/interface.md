@@ -11,30 +11,32 @@ other Synty packs, and it is optional. Without it the interface looks exactly as
 | Answer choices (night watch), Start, Try again | Dark fill inside the spiked frame (`Frame_Box_Medium_12`). |
 | Standing moves (Praise the wall, Ask about the camp, Offer coin), Hints, Enter camp, Send, Skip opening | The same fill, no frame. |
 | ACCESS GRANTED, ACCESS DENIED, THROWN OUT | One shared banner: a dark band fading at either end, the spiked bar above it in two halves meeting at the centre (`Bar_04_Left`, `Bar_04_Right`) and the bar below (`Bar_13`). Not on the plain "Inside the camp" card. |
-| Trola's subtitle | A small parchment plate (`Bar_Parchment_01`) reading **Gatekeeper**, to the left above the line like a speaker tag. No bar behind the line: the dialogue shade gives it its contrast. |
+| Trola's subtitle | His name, **Gatekeeper**, in plain lettering at the screen's bottom-left corner while he has a line. No background and no bar behind the line: the dialogue shade gives it its contrast. |
 | ACCESS DENIED's reason | A parchment bar behind it. |
 
 Nothing may look like a recommended answer. Every answer gets the same frame and fill; there is no pre-lit or arrowed
 button. The red **Threaten him (defeat)** button is the Editor-only test action and is unchanged.
 
-The conversation screen no longer names him: the plate says "Gatekeeper", the voice hint reads "Hold Option to
+The conversation screen no longer names him: the corner says "Gatekeeper", the voice hint reads "Hold Option to
 answer · Tab for hints", and a spoken answer that arrives too late flashes "He moved on". Ending reasons keep his
 name ("Trola wasn't convinced.").
 
 Layout, `Text` components, button names and the subtitle's text are unchanged, so phrase-by-phrase subtitles, spoken
-choices and `GatekeeperSelfTest` behave exactly as before. The skin only adds sprites behind and around them:
+choices and `GatekeeperSelfTest` behave exactly as before. The skin adds sprites behind and around them, his name, and
+moves one line:
 
 - The fill goes on each button's own image, so the existing colours, the hover tint and the amber spoken-choice
   flash still apply.
 - A frame is a child of its button named `Frame`, behind the label. The choice row's direct children are still only
   the choices.
-- The plate is a sibling of the subtitle, behind it. It is placed from the plain line, measured with a private
-  `TextGenerator`, so the subtitle itself is never touched (`ShownLine` stays the plain line). The line is centred,
-  so the plate's left edge sits on the text's left edge (the wider line's, for two lines) and its bottom just above
-  the first line. It is anchored where the subtitle is, follows its night lift, hides when the line is empty, and
-  fades with it when Vesper dims it. The player's "You: …" line stays centred and moves up to clear the plate.
-- The parchment bar behind the line is still available (`subtitleBar`), but off. With it on, the bar is fitted to the
-  whole line and the plate sits above the bar's top edge.
+- His name is a `Text` named `Speaker` on the dialogue canvas, anchored to its bottom-left corner below the standing
+  moves, so it holds at any screen size and never meets the choices. It shows while he has a line, hides when the
+  line is empty and fades with the subtitle when Vesper dims it. It does not follow the night lift.
+- The voice hint ("Hold Option to answer · Tab for hints") held that corner, so with the skin it is centred under the
+  choices instead. Without the skin it stays at the bottom left.
+- The parchment bar behind the line is still available (`subtitleBar`), but off. With it on, the bar is a sibling of
+  the subtitle, behind it, fitted to the whole plain line with a private `TextGenerator`, so the subtitle itself is
+  never touched (`ShownLine` stays the plain line).
 
 ## Dialogue shade
 
@@ -90,9 +92,8 @@ Everything is on `GatekeeperSkin.asset`, in canvas units (1920 × 1080 reference
 | `subtitleBar` | off | Draw the parchment bar behind the subtitle. |
 | `subtitleBarColor`, `subtitlePadding`, `subtitleMinHeight` | dark teal 0.6, 64 × 12, 60 | The subtitle bar, when on. |
 | `parchmentMultiplier` | 4 | Scale of the parchment's torn edges. |
-| `speakerName`, `plateColor`, `speakerColor`, `plateSize`, `speakerFontSize` | Gatekeeper, dark teal 0.6, ice blue, 220 × 44, 28 | The speaker plate. |
-| `plateInset` | 0 | The plate's shift from the text's left edge (positive moves it right). |
-| `plateGap`, `playerLineGap` | 4, 6 | Space between the line's top (the bar's, when on) and the plate, and between the plate and the player's line. |
+| `speakerName`, `speakerColor`, `speakerFontSize` | Gatekeeper, ice blue, 28 | His name in the corner. |
+| `speakerMargin` | 40 × 20 | The name's distance from the screen's left and bottom edges. The standing moves start 56 above the bottom. |
 | `reasonBarColor`, `reasonPadding` | near-black 0.9, 70 × 12 | ACCESS DENIED's reason bar. |
 
 uGUI shrinks sliced borders that do not fit, per axis, which squashes the corners on short buttons. So the frame's

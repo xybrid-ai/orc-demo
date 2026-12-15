@@ -33,12 +33,8 @@ MonoBehaviour:
   subtitleMinHeight: 60
   parchmentMultiplier: 4
   speakerName: Gatekeeper
-  plateColor: {r: 0.12156863, g: 0.16862746, b: 0.18039216, a: 0.6}
   speakerColor: {r: 0.56, g: 0.77, b: 0.86, a: 1}
-  plateSize: {x: 220, y: 44}
-  plateInset: 0
   speakerFontSize: 28
-  plateGap: 4
-  playerLineGap: 6
+  speakerMargin: {x: 40, y: 20}
   reasonBarColor: {r: 0.03137255, g: 0.043137256, b: 0.050980393, a: 0.9}
   reasonPadding: {x: 70, y: 12}
