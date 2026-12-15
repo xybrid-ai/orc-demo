@@ -26,7 +26,8 @@ Material:
     m_Ints: []
     m_Floats: []
     m_Colors:
-    - _Horizon: {r: 0.15, g: 0.2, b: 0.31, a: 1}
-    - _Top: {r: 0.04, g: 0.06, b: 0.12, a: 1}
+    - _Horizon: {r: 0.29, g: 0.37, b: 0.44, a: 1}
+    - _Moon: {r: 0.229, g: 0.107, b: -1, a: 0.0125}
+    - _Top: {r: 0.05, g: 0.08, b: 0.16, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

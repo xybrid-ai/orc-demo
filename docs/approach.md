@@ -137,6 +137,21 @@ Move `Road approach/Fireside watch/Trola at the fire` to change where Trola wait
 toward the coals. Keep the actor itself on the portrait mark. If moving the hearth, adjust the firelight
 and `CampSoundscape.HearthAt` along with it.
 
+### Moonlit marsh
+
+**Xybrid ▸ Avatar Demo ▸ Build Marsh Environment** refreshes the surroundings in the open
+`GoblinSpeakingDemo` scene. The saved scene already includes them. If rebuilding the whole set, run
+this last, after the dusk portrait, road and camp activity. The action replaces only
+`Village Gate Set/Marsh environment`, reapplies the dusk sky, adjusts the road moonlight and fits
+the worn ground past the last plank. It uses the same local Goblin War Camp assets as the road.
+
+The two ground meshes share a world-space mud material. The banks, outer watch torches and crooked
+trees are scene objects. `MarshAir` sways the rushes and adds mist, fireflies and distant flames
+in Play Mode. The dusk sky material controls the moon's world direction and angular radius.
+When adjusting the trees, check both the drifting title and the first road view at 16:9.
+Leave the moon clear of the lettering, the banks clear of Trola's turn and the horizon hidden
+at both ends of the palisade.
+
 ## Tuning
 
 All on the runtime `ExperienceDirector` (Inspector in Play Mode), its `timing` block and, under

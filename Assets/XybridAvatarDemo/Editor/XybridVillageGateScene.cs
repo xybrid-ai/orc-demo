@@ -223,7 +223,7 @@ public static partial class XybridVillageGateScene
         CampSmoke(watch, hearth + Vector3.up * .5f, -.23f);
         // Cool raking light catches the plank edges and picks out the grass between the pools of firelight.
         RoadLight("Moonlight on the road", road, new Vector3(-.7f, 5.7f, 1.8f), new Vector3(.4f, 0, 4.8f),
-            new Color(.57f, .75f, 1), 36, 11, 98);
+            RoadMoon, 36, 11, 98);
         RoadLight("Palisade skylight", road, new Vector3(2.1f, 4.6f, -.8f), new Vector3(-.2f, 1.7f, -5),
             new Color(.56f, .72f, 1), 20, 10, 115);
         RoadLight("Torch spill on deliveries", supplies, new Vector3(1.8f, 1.45f, 4.85f), new Vector3(2.9f, .5f, 3.2f),
@@ -380,11 +380,16 @@ public static partial class XybridVillageGateScene
         return go;
     }
 
+    private static string LitMaterialPath(Material source)
+    {
+        string guid = AssetDatabase.AssetPathToGUID(AssetDatabase.GetAssetPath(source));
+        return Materials + "/" + source.name + "-" + guid.Substring(0, 8) + ".mat";
+    }
+
     private static Material LitMaterial(Material source)
     {
         if (converted.TryGetValue(source, out var existing)) return existing;
-        string guid = AssetDatabase.AssetPathToGUID(AssetDatabase.GetAssetPath(source));
-        string path = Materials + "/" + source.name + "-" + guid.Substring(0, 8) + ".mat";
+        string path = LitMaterialPath(source);
         var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
         if (mat == null) { mat = new Material(Shader.Find("Universal Render Pipeline/Lit")); AssetDatabase.CreateAsset(mat, path); }
         Undo.RecordObject(mat, "Set scene palette material");

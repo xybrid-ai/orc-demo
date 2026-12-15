@@ -48,9 +48,7 @@ public static class XybridDuskScene
         RenderSettings.ambientGroundColor = new Color(.025f, .03f, .045f);
         RenderSettings.fogColor = new Color(.055f, .078f, .125f); RenderSettings.fogDensity = .035f;
         RenderSettings.fog = true; RenderSettings.fogMode = FogMode.ExponentialSquared;
-        var sky = Material("Dusk sky", "Xybrid/Trola Dusk Sky");
-        sky.SetColor("_Top", new Color(.04f, .06f, .12f)); sky.SetColor("_Horizon", new Color(.15f, .20f, .31f));
-        RenderSettings.skybox = sky;
+        ApplySky();
 
         var fireLights = new List<Light>();
         var set = GameObject.Find("Village Gate Set");
@@ -102,6 +100,14 @@ public static class XybridDuskScene
         actor.SetAffect(.90f, .78f, 0, 0); actor.EvaluateAt(-1, 0);
         EditorSceneManager.MarkSceneDirty(scene); EditorSceneManager.SaveScene(scene); AssetDatabase.SaveAssets();
         Debug.Log("[Dusk] Portrait camera, firelight, blue rim, mist, motion, and slim HUD saved.");
+    }
+
+    internal static void ApplySky()
+    {
+        var sky = Material("Dusk sky", "Xybrid/Trola Dusk Sky");
+        Undo.RecordObject(sky, "Set the marsh sky");
+        sky.SetColor("_Top", new Color(.05f, .08f, .16f)); sky.SetColor("_Horizon", new Color(.29f, .37f, .44f));
+        RenderSettings.skybox = sky;
     }
 
     private static VolumeProfile Profile(Camera camera, Transform actor)
