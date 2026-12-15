@@ -23,11 +23,11 @@ BYTES = 256136
 LICENSE = 'Apache-2.0'
 # key: (file id, catalogue name, SHA-256 from the Hugging Face tree API at REVISION)
 VOICES = {
+    'snow_queen': ('NIWoEurJHMJjyUTe', 'The Snow Queen', 'bc8a8fcb95bb4f32d2d4376aa69d81b186b3ba2f8e9b6cb6a403b2b194590e85'),
     'bryony': ('gfP44RlHwr2kEwk7', 'Bryony', 'bcc207a73b7885e45b49ab633d3377a10158292e3a7cef9cd6764ad107f1cb9b'),
     'delia': ('nGzMHMPAWGaJFHOo', 'Delia', 'a0c3dcb91b2247eca56536be9ae8e8becc1c807b1136c5fe101552d6a155b24a'),
     'fairy_godmother': ('QXNr0SvkukLB4wPq', 'Fairy Godmother', 'f390c09f5e279c0f2171995a534b92f5ca5c83443906879da68fc27445f89d89'),
     'morwenna': ('nOykTmcH9ydsGGIc', 'Morwenna of the Deep', '2ff2db91e70648623df8d42c0dcd7c336b2f14cb4362d602a20f292a4d862154'),
-    'snow_queen': ('NIWoEurJHMJjyUTe', 'The Snow Queen', 'bc8a8fcb95bb4f32d2d4376aa69d81b186b3ba2f8e9b6cb6a403b2b194590e85'),
     'hadley': ('bXwrkHhURL1VFJdG', 'Hadley', 'a879938aa9a2df0a8220bdadef88137929f71e887bd91e7db205bd5fa11661d2'),
 }
 CHECKPOINT_FILES = ['config.json', 'tokenizer.json', 'model.q8.gguf']
@@ -87,8 +87,8 @@ def stage(source, target, expected):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('--voice', default='bryony',
-                        help='Stock voice to stage, a comma-separated list, or "all" (default: bryony). The first one is '
+    parser.add_argument('--voice', default='snow_queen',
+                        help='Stock voice to stage, a comma-separated list, or "all" (default: snow_queen). The first one is '
                              'her default voice; every one listed can be picked in Play Mode (F4, or F9 to cycle). '
                              'Keys: ' + ', '.join(sorted(VOICES)) + '.')
     parser.add_argument('--from', dest='source', type=Path, help='Use this local copy instead of downloading (one voice only; still size- and SHA-checked).')

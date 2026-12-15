@@ -7,6 +7,10 @@ public sealed class GatekeeperView : MonoBehaviour
 {
     public GatekeeperController gatekeeper;
     public Image dialogueShade;
+    [Tooltip("The dialogue shade's soft falloff, replacing the scene's sharper one at runtime: darkness at the bottom of the screen, how high it reaches (share of the screen) and how quickly it thins (higher is quicker). It eases out to nothing at the top, with no visible edge.")]
+    [Range(0, 1)] public float shadeDarkness = .72f;
+    [Range(.1f, 1)] public float shadeHeight = .46f;
+    public float shadeFalloff = 1.5f;
     public Text sentence;
     public GameObject inputRow;
     public InputField input;
@@ -21,6 +25,8 @@ public sealed class GatekeeperView : MonoBehaviour
     public Button enterButton;
     [Tooltip("What the player just said (a choice's words, or a typed name or business), above Trola's subtitle. Built at runtime when unset.")]
     public Text playerLine;
+    [Tooltip("With the interface skin (docs/interface.md): his name, at the screen's bottom-left corner while he has a line. Built at runtime when unset.")]
+    public Text speakerLabel;
     private string shownChoices; // The label set the current buttons were built for; null while the row is hidden.
     private readonly HashSet<string> previewedCheckpoints = new HashSet<string>();
     private readonly List<Button> choiceButtons = new List<Button>();
@@ -72,7 +78,35 @@ public sealed class GatekeeperView : MonoBehaviour
         if (hintsButton != null) hintsButton.onClick.AddListener(ToggleHints);
         if (enterButton != null) enterButton.onClick.AddListener(Enter);
         if (input != null) { input.onEndEdit.AddListener(SubmitOnEnter); input.onValueChanged.AddListener(InputActivity); }
+        SoftenShade();
         Refresh();
+    }
+
+    // The scene's shade (alpha .96 * sqrt(1 - t)) rises steeply at its top and draws a line across the screen. This one
+    // eases out (1 - smoothstep(t)) ^ shadeFalloff, darkest under the choices and gone well above the subtitle.
+    private Texture2D shadeTexture;
+    private Sprite shadeSprite;
+    private void SoftenShade()
+    {
+        if (!Application.isPlaying || dialogueShade == null || shadeSprite != null) return;
+        const int height = 256;
+        shadeTexture = new Texture2D(1, height, TextureFormat.RGBA32, false) { name = "Dialogue shade (runtime)", wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.DontSave };
+        for (int y = 0; y < height; y++)
+        {
+            float t = y / (height - 1f), ease = t * t * (3 - 2 * t);
+            shadeTexture.SetPixel(0, y, new Color(.008f, .012f, .02f, shadeDarkness * Mathf.Pow(1 - ease, Mathf.Max(.1f, shadeFalloff))));
+        }
+        shadeTexture.Apply(false, true);
+        shadeSprite = Sprite.Create(shadeTexture, new Rect(0, 0, 1, height), new Vector2(.5f, .5f), 100, 0, SpriteMeshType.FullRect);
+        shadeSprite.name = shadeTexture.name;
+        dialogueShade.sprite = shadeSprite; dialogueShade.type = Image.Type.Simple;
+        var rect = dialogueShade.rectTransform;
+        rect.anchorMin = Vector2.zero; rect.anchorMax = new Vector2(1, shadeHeight); rect.offsetMin = rect.offsetMax = Vector2.zero;
+    }
+    private void OnDestroy()
+    {
+        if (shadeSprite != null) Destroy(shadeSprite);
+        if (shadeTexture != null) Destroy(shadeTexture);
     }
 
     private void OnDisable()
@@ -130,6 +164,9 @@ public sealed class GatekeeperView : MonoBehaviour
         // A calm refusal stays at the gate. The director letters it with its detail; this caption covers play without it.
         if (ended && !directed && night && !string.IsNullOrEmpty(prompt.EndDetail)) PlayerLine().text = prompt.EndDetail;
         RefreshChoices();
+        DressFixedButtons();
+        KeepTextSharp();
+        DressSubtitle();
         if (accepting) input.ActivateInputField();
     }
 
@@ -195,6 +232,7 @@ public sealed class GatekeeperView : MonoBehaviour
                 label.text = "Enter camp"; if (sentence != null) label.font = sentence.font;
                 label.fontSize = 18; label.supportRichText = false; label.horizontalOverflow = HorizontalWrapMode.Overflow;
             }
+            GatekeeperSkin.Current?.Dress(enterButton, false, 36);
         }
         if (enterButton == null) return;
         enterButton.interactable = show;
@@ -202,7 +240,9 @@ public sealed class GatekeeperView : MonoBehaviour
     }
     private void Update()
     {
+        KeepTextSharp();
         ShowSubtitle();
+        DressSubtitle();
         RefreshSubmissionStatus();
         AnimateChoices();
         if (caretToEnd && input != null && input.isFocused)
@@ -303,6 +343,7 @@ public sealed class GatekeeperView : MonoBehaviour
             // acknowledgements use exactly the controller's order, independently of visual position.
             layout.ignoreLayout = nightLayout || aggressive;
             if (!aggressive) suggestionIndices.Add(i);
+            if (!nightLayout) GatekeeperSkin.Current?.Dress(button, !aggressive, 52);
         }
         // Give Vesper time to claim the checkpoint before starting the preview. Without her, hints still preview.
         if (previewedCheckpoints.Add(checkpoint)) previewFrame = Time.frameCount + 2;
@@ -340,6 +381,8 @@ public sealed class GatekeeperView : MonoBehaviour
             label.resizeTextMinSize = 13;
             label.resizeTextMaxSize = standing ? 19 : 23;
             if (standing) button.targetGraphic.color = threat ? new Color(.38f, .10f, .07f, .94f) : new Color(.08f, .10f, .11f, .82f);
+            // Answers framed, standing moves (and the Editor-only threat) plain: nothing looks recommended.
+            GatekeeperSkin.Current?.Dress(button, !standing, standing ? 44 : 52);
             if (threat) button.navigation = new Navigation { mode = Navigation.Mode.None };
         }
     }
@@ -402,6 +445,7 @@ public sealed class GatekeeperView : MonoBehaviour
         rect.anchoredPosition = Vector2.zero; rect.sizeDelta = new Vector2(88, 36);
         var text = hintsButton.GetComponentInChildren<Text>(true);
         if (text != null) { text.text = "Hints"; text.font = sentence.font; text.fontSize = 18; text.supportRichText = false; }
+        GatekeeperSkin.Current?.Dress(hintsButton, false, 36);
     }
     private void AnimateChoices()
     {
@@ -581,5 +625,96 @@ public sealed class GatekeeperView : MonoBehaviour
         if (text != null) { text.text = label == "Ask about the camp" ? "Talk about camp" : label; text.font = sentence.font; text.fontSize = 23; text.supportRichText = false; }
         button.interactable = true; button.gameObject.SetActive(true);
         return button;
+    }
+
+    // uGUI rebuilds a Text when its rect changes size, not when the canvas scale does. A label whose rect keeps its size
+    // (his name pinned to the corner, Hints, Enter camp) would keep glyphs rasterised for the old scale after a resized
+    // window or Game view and look blurry, so the dialogue canvas's text is rebuilt whenever its scale changes.
+    private Canvas dialogueCanvas;
+    private float textScale;
+    private void KeepTextSharp()
+    {
+        if (!Application.isPlaying) return;
+        if (dialogueCanvas == null) dialogueCanvas = GetComponentInParent<Canvas>();
+        if (dialogueCanvas == null) return;
+        float scale = dialogueCanvas.scaleFactor;
+        if (scale == textScale) return;
+        bool first = textScale == 0;
+        textScale = scale;
+        if (first) return;
+        foreach (var text in GetComponentsInChildren<Text>(true)) text.SetAllDirty();
+    }
+
+    // ---------------------------------------------------------------- Interface skin (docs/interface.md)
+    // With the staged pack: Send and the interrupt/Try again button take the plain fill once, and his name ("Gatekeeper")
+    // sits in plain lettering, no background, at the screen's bottom-left corner while he has a line, fading with the
+    // subtitle when Vesper dims it. The dialogue shade gives his line its contrast; the parchment bar behind it is
+    // optional (skin.subtitleBar), a sibling of the subtitle fitted to the plain line (never by touching the subtitle:
+    // ShownLine) wherever it is (the night lift).
+    private bool fixedDressed, subtitleDressed;
+    private Image subtitleBar;
+    private float barAlpha = 1, measuredWidth;
+    private string measuredLine;
+    private Vector2 measuredSize;
+    private void DressFixedButtons()
+    {
+        if (fixedDressed || !Application.isPlaying) return;
+        fixedDressed = true;
+        var skin = GatekeeperSkin.Current;
+        if (skin == null) return;
+        skin.Dress(send, false, 54);
+        skin.Dress(action, false, 44);
+    }
+    private void DressSubtitle()
+    {
+        if (!Application.isPlaying || sentence == null) return;
+        var skin = GatekeeperSkin.Current;
+        if (skin == null) return;
+        if (!subtitleDressed)
+        {
+            subtitleDressed = true;
+            if (skin.subtitleBar)
+                subtitleBar = skin.Plate(sentence.transform.parent, "Subtitle bar", skin.subtitleBarColor, sentence.transform);
+            if (speakerLabel == null)
+            {
+                var name = new GameObject("Speaker", typeof(RectTransform), typeof(CanvasRenderer), typeof(Text), typeof(Shadow));
+                name.layer = sentence.gameObject.layer;
+                var rect = (RectTransform)name.transform;
+                rect.SetParent(sentence.transform.parent, false);
+                rect.SetSiblingIndex(sentence.transform.GetSiblingIndex());
+                // The canvas's bottom-left corner, under the standing moves (PlayerVoiceInput centres its hint instead).
+                rect.anchorMin = rect.anchorMax = Vector2.zero; rect.pivot = Vector2.zero;
+                rect.anchoredPosition = skin.speakerMargin; rect.sizeDelta = new Vector2(480, skin.speakerFontSize + 12);
+                speakerLabel = name.GetComponent<Text>();
+                speakerLabel.font = sentence.font; speakerLabel.fontSize = skin.speakerFontSize; speakerLabel.color = skin.speakerColor;
+                speakerLabel.alignment = TextAnchor.LowerLeft; speakerLabel.horizontalOverflow = HorizontalWrapMode.Overflow;
+                speakerLabel.verticalOverflow = VerticalWrapMode.Overflow;
+                speakerLabel.supportRichText = false; speakerLabel.raycastTarget = false;
+                name.GetComponent<Shadow>().effectColor = new Color(0, 0, 0, .9f);
+                name.SetActive(false);
+            }
+            speakerLabel.text = skin.speakerName;
+        }
+        string plain = gatekeeper != null ? lineText : null;
+        bool speaking = !string.IsNullOrWhiteSpace(plain) && sentence.isActiveAndEnabled;
+        if (speakerLabel != null && speakerLabel.gameObject.activeSelf != speaking) speakerLabel.gameObject.SetActive(speaking);
+        if (subtitleBar != null)
+        {
+            // Measured once per line and subtitle width (the night lift only moves it).
+            float width = sentence.rectTransform.rect.width;
+            if (speaking && (plain != measuredLine || width != measuredWidth))
+            {
+                try { measuredSize = GatekeeperSkin.Measure(sentence, plain); }
+                catch (System.Exception error) { Debug.LogWarning("[Interface] Could not measure the subtitle: " + error.Message); measuredSize = new Vector2(width, sentence.fontSize); }
+                measuredLine = plain; measuredWidth = width;
+            }
+            GatekeeperSkin.SizePlate(subtitleBar, sentence, speaking, measuredSize, skin.subtitlePadding, skin.subtitleMinHeight);
+        }
+        // Vesper dims the subtitle through a CanvasGroup on it; the name and the bar follow.
+        float alpha = sentence.TryGetComponent(out CanvasGroup dim) ? dim.alpha : 1;
+        if (alpha == barAlpha) return;
+        barAlpha = alpha;
+        if (subtitleBar != null) subtitleBar.canvasRenderer.SetAlpha(alpha);
+        if (speakerLabel != null) speakerLabel.canvasRenderer.SetAlpha(alpha);
     }
 }

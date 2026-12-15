@@ -69,7 +69,7 @@ public sealed class SpiritVoice : MonoBehaviour
     private GatekeeperLiveSpeech engine;
     private AudioSource output, sfx;
     private readonly Queue<Pending> queue = new Queue<Pending>();
-    private readonly Dictionary<string, Task<GatekeeperLiveSpeech.Generated>> prefetched = new Dictionary<string, Task<GatekeeperLiveSpeech.Generated>>(StringComparer.Ordinal);
+    private readonly Dictionary<(string text, float delta), Task<GatekeeperLiveSpeech.Generated>> prefetched = new();
     private readonly Dictionary<SpiritSound, AudioClip> sounds = new Dictionary<SpiritSound, AudioClip>();
     private readonly float[] meter = new float[256];
     private Pending current;
@@ -246,14 +246,15 @@ public sealed class SpiritVoice : MonoBehaviour
     }
 
     // Her prefetched audio for this text has finished (ready or failed); false when nothing was prefetched for it.
-    public bool PrefetchSettled(string text) => !string.IsNullOrWhiteSpace(text) && prefetched.TryGetValue(text.Trim(), out var task) && task.IsCompleted;
+    public bool PrefetchSettled(string text, float delta = 0) => !string.IsNullOrWhiteSpace(text) && prefetched.TryGetValue((text.Trim(), delta), out var task) && task.IsCompleted;
     public void Prefetch(SpiritCue cue)
     {
         TryCreateEngine(); // A checkpoint's Changed can arrive before this frame's Update.
         if (cue == null || string.IsNullOrWhiteSpace(cue.Text) || !CanSynthesize) return;
         string text = cue.Text.Trim();
-        if (prefetched.ContainsKey(text)) return;
-        try { prefetched[text] = engine.Prepare(text); }
+        var key = (text, cue.DurationDelta);
+        if (prefetched.ContainsKey(key)) return;
+        try { prefetched[key] = engine.Prepare(text, durationDelta: cue.DurationDelta); }
         catch (Exception error) { LastFailure = "prefetch failed: " + error.Message; }
     }
 
@@ -275,7 +276,7 @@ public sealed class SpiritVoice : MonoBehaviour
             var cue = current.cue;
             string text = cue.Text.Trim(), failure = null;
             float requested = current.requestedAt;
-            var task = Take(text);
+            var task = Take((text, cue.DurationDelta));
             LastPrefetched = task != null;
             if (task == null && VoiceExpected)
             {
@@ -284,7 +285,7 @@ public sealed class SpiritVoice : MonoBehaviour
                 if (session != generation) yield break;
                 if (CanSynthesize)
                 {
-                    try { task = engine.Prepare(text, true); }
+                    try { task = engine.Prepare(text, true, cue.DurationDelta); }
                     catch (Exception error) { failure = "synthesis failed: " + error.Message; }
                 }
             }
@@ -379,10 +380,10 @@ public sealed class SpiritVoice : MonoBehaviour
 
     private void RevealWhole() { revealed = int.MaxValue; revealAlpha = 1; revealVoice = null; }
 
-    private Task<GatekeeperLiveSpeech.Generated> Take(string text)
+    private Task<GatekeeperLiveSpeech.Generated> Take((string text, float delta) key)
     {
-        if (!prefetched.TryGetValue(text, out var task)) return null;
-        prefetched.Remove(text);
+        if (!prefetched.TryGetValue(key, out var task)) return null;
+        prefetched.Remove(key);
         return task.IsCanceled ? null : task;
     }
 

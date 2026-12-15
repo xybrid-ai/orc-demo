@@ -26,6 +26,8 @@ The first start shows the NIGHT WATCH title over the distant camp, then each enc
 both run by ExperienceDirector; TrolaAtmosphere stays the single camera writer. -xybridNoTitle skips the title,
 -xybridNoOpening skips both; see docs/approach.md. Outcome lettering (ACCESS GRANTED/DENIED, THROWN OUT) is the
 director's too.
+The optional interface skin (Synty Dark Fantasy HUD frames, Cinzel kept) is staged by python3 tools/setup_synty_hud.py
+and only adds sprites behind the code-built UI; without the pack it looks as before. See docs/interface.md.
 After admission the player enters the camp explicitly (Enter camp, or clear words; d1 /decide asks enter_camp,
 restart serve_decisions.py after updating); endings carry a reason beside the outcome. See docs/entry.md.
 Only an Expelled ending strikes: GatekeeperPerformer applies the strike last (after the idle and its offsets) and

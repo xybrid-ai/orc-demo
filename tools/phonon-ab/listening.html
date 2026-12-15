@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="conductor-embed-aspect" content="1:1">
+<title>Night Watch · {{speaker}} listening room</title>
+<style>
+* {box-sizing:border-box}
+body {margin:0; color-scheme:light dark}
+main {max-width:760px; margin:auto; padding:clamp(14px,4vw,32px); font:15px/1.45 var(--font-sans,system-ui);
+  --line:var(--border, #8885); --ink:light-dark(#056557,#82dbc4); --wash:color-mix(in srgb,var(--ink) 10%, transparent)}
+header,footer,.row,.pair,nav {display:flex;align-items:center;gap:10px}
+header,footer,.row {justify-content:space-between}
+header {font-size:12px;letter-spacing:.13em;font-weight:650;text-transform:uppercase;color:var(--ink)}
+h1 {font:normal clamp(24px,5vw,34px)/1.15 Georgia,serif;letter-spacing:-.025em;margin:18px 0 6px}
+p {margin:6px 0 16px}
+p,small,#count {color:var(--muted-foreground,light-dark(#555,#bbb))}
+button {font:inherit;color:inherit;cursor:pointer;border-radius:9px;border:1px solid var(--line);background:transparent;min-height:38px;padding:6px 12px}
+button:hover:enabled,button[aria-pressed=true],button.active {background:var(--wash);border-color:var(--ink);color:var(--ink)}
+button:disabled {opacity:.45;cursor:default}
+button:focus-visible {outline:2px solid var(--ink);outline-offset:2px}
+nav {gap:6px;margin-top:14px}
+nav button {flex:1;border-radius:0;border:0;border-bottom:3px solid var(--line);padding:4px;min-height:32px;font-size:13px}
+nav button.done {border-color:var(--ink)}
+.row {padding:10px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.play {display:flex;align-items:center;gap:12px;font-weight:600;text-align:left;min-height:42px;flex:1;min-width:135px;border-color:transparent}
+.glyph {display:grid;place-items:center;border-radius:50%;width:30px;height:30px;flex:none;background:var(--wash);color:var(--ink);font-size:13px}
+small {font-size:13px}
+.pair {margin-top:12px;justify-content:space-between}
+footer {margin-top:20px}
+#next:enabled {background:var(--ink);color:light-dark(white,#132421);border-color:transparent}
+#note {font-size:13px;margin:10px 0 0}
+#list .details {flex-basis:100%;font-size:14px}
+#result {white-space:pre-line;font-size:14px}
+[hidden] {display:none}
+@media(max-width:430px) {main {font-size:14px} button {padding:5px 8px}.row {gap:4px;padding:6px 0}header {font-size:10px}.play {gap:6px;min-width:110px}}
+</style>
+</head>
+<body>
+<main>
+<header><span>☾ &nbsp; Night Watch &nbsp; / &nbsp; {{speaker}}</span><span id="count"></span></header>
+<nav aria-label="Scene"></nav>
+<h1 id="title"></h1>
+<p id="hint">{{question}} Listen for the rhythm and the ends of words. The order changes with each scene.</p>
+<div id="list"></div>
+<div class="pair">
+  <button id="all">Play all four</button>
+  <button id="tie">No preference</button>
+</div>
+<footer>
+  <button id="back">Back</button>
+  <button id="next">Next scene →</button>
+</footer>
+<p id="note" role="status"></p>
+<div id="result"></div>
+</main>
+<script>
+const {trials, audio} = /*DATA*/;
+const get = id => document.getElementById(id);
+const picks = trials.map(() => null), heard = new Set();
+const player = new Audio();
+let scene = 0, revealed = false, playing = -1, sequence = false;
+function button(text, action) {
+  const el = document.createElement("button");
+  el.textContent = text;
+  el.onclick = action;
+  return el;
+}
+function stop() {
+  player.pause();
+  player.onended = null;
+  playing = -1;
+  sequence = false;
+  playbackState();
+}
+function playbackState() {
+  document.querySelectorAll(".play").forEach((el,i) => {
+    el.classList.toggle("active", playing === i);
+    el.firstChild.textContent = playing === i ? "■" : "▶";
+    el.setAttribute("aria-label", (playing === i ? "Stop" : "Play") + " take " + (i+1));
+    el.lastChild.textContent = heard.has(trials[scene].takes[i].id) ? "Heard" : "";
+  });
+  get("all").textContent = sequence ? "Stop" : "Play all four";
+}
+function play(i, chain = false) {
+  if (playing === i && !chain) return stop();
+  stop();
+  playing = i;
+  sequence = chain;
+  const id = trials[scene].takes[i].id;
+  player.src = "data:audio/wav;base64," + audio[id];
+  player.onended = () => {
+    heard.add(id);
+    if (chain && i < 3) play(i+1, true);
+    else stop();
+  };
+  playbackState();
+  player.play().catch(err => {
+    if (err.name === "AbortError") return;
+    stop();
+    get("note").textContent = "Playback failed. Open the standalone listening page in your browser.";
+  });
+}
+function choose(i) {
+  picks[scene] = i;
+  update();
+}
+function update() {
+  const n = picks.filter(x => x !== null).length;
+  get("count").textContent = revealed ? "Results" : n + " / 5 chosen";
+  document.querySelectorAll("nav button").forEach((b,i) => {
+    b.classList.toggle("done", picks[i] !== null);
+    b.classList.toggle("active", scene === i);
+    b.setAttribute("aria-current", scene === i ? "step" : "false");
+  });
+  document.querySelectorAll(".pick").forEach((b,i) => {
+    const picked = picks[scene] === i;
+    b.setAttribute("aria-pressed", picked);
+    b.textContent = picked ? "✓ Picked" : "Pick";
+    b.hidden = revealed && !picked;
+    b.disabled = revealed;
+  });
+  get("tie").setAttribute("aria-pressed", picks[scene] === -1);
+  get("tie").hidden = revealed && picks[scene] !== -1;
+  get("tie").disabled = revealed;
+  get("back").disabled = scene === 0;
+  get("next").textContent = !revealed && n === trials.length ? "Reveal results" : "Next scene →";
+  get("next").disabled = revealed ? scene === trials.length-1 : picks[scene] === null;
+}
+function show(i) {
+  stop();
+  scene = i;
+  const trial = trials[i];
+  get("title").textContent = trial.title;
+  get("list").replaceChildren();
+  trial.takes.forEach((t,j) => {
+    const row = document.createElement("div");
+    row.className = "row";
+    const listen = button("", () => play(j));
+    listen.className = "play";
+    const icon = document.createElement("span");
+    icon.className = "glyph";
+    listen.append(icon, "Take " + (j+1), document.createElement("small"));
+    const pick = button("Pick", () => choose(j));
+    pick.className = "pick";
+    pick.setAttribute("aria-label", "Pick take " + (j+1));
+    row.append(listen, pick);
+    if (revealed) {
+      const info = document.createElement("div");
+      info.className = "details";
+      const label = document.createElement("strong");
+      label.textContent = t.label;
+      info.append(label, document.createElement("br"), t.text);
+      row.append(info);
+    }
+    get("list").append(row);
+  });
+  update();
+  playbackState();
+}
+function reveal() {
+  revealed = true;
+  const winners = trials.map((t,i) => t.takes[picks[i]]?.label ?? "No preference");
+  const tally = [...new Set(winners)].map(k => [k,winners.filter(x => x === k).length]);
+  get("hint").textContent = tally.sort((a,b) => b[1]-a[1]).map(([k,n]) => k + " ("+n+")").join("  /  ");
+  get("note").textContent = "Your picks • Select a scene above to replay the takes.";
+  get("result").textContent = trials.map((t,i) => t.title + " — " + winners[i]).join("\n");
+  show(scene);
+}
+trials.forEach((t,i) => {
+  const tab = button(String(i+1).padStart(2,"0"), () => show(i));
+  tab.setAttribute("aria-label", "Scene " + (i+1) + ", " + t.title);
+  document.querySelector("nav").append(tab);
+});
+get("back").onclick = () => show(scene-1);
+get("next").onclick = () => {
+  if (revealed) return show(scene+1);
+  if (!picks.includes(null)) return reveal();
+  let next = (scene+1) % trials.length;
+  while (picks[next] !== null) next = (next+1) % trials.length;
+  show(next);
+};
+get("tie").onclick = () => choose(-1);
+get("all").onclick = () => sequence ? stop() : play(0,true);
+get("note").textContent = "Use 1–4 to play, Esc to stop. Picks last until you close or refresh this page.";
+document.addEventListener("keydown", e => {
+  if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
+  if (/^[1-4]$/.test(e.key)) play(Number(e.key)-1);
+  if (e.key === "Escape") stop();
+});
+show(0);
+</script>
+</body>
+</html>

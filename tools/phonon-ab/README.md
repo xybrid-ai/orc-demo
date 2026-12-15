@@ -27,3 +27,61 @@ P7E=/path/to/phonon-7e71a02d.200 SEEDS="1 2 3" tools/phonon-ab/run.sh
 The engines use different random number generators, so clips are compared as
 per-item means over seeds, never paired by seed. zzz seed 0 equals seed 1.
 xn-ptts runs with `XN_KAI=0`, so both engines use plain Q8_0 kernels.
+
+## Vesper blind listening test
+
+Run this separately from the engine comparison. It preserves the five original Night Watch
+lines and their rewrites so the results remain reproducible after script edits.
+The four takes use the original Snow Queen dialogue, the rewrite in that voice,
+the rewrite with `duration_delta=-0.06`, and the rewrite in a different voice at
+normal pace. The pace condition is applied during synthesis.
+
+Use an Apple Silicon Mac with uv, the .NET runtime (tested with .NET 10),
+the staged 31m checkpoint and Snow Queen, and the project's compiled Unity
+Editor scripts. The local blend also needs Bryony. See [Vesper setup](../../docs/spirit.md#setup).
+Run **one** of the following from the repo root.
+
+```sh
+uv run --python 3.12 tools/phonon-ab/vesper.py --voice /path/to/vesper.safetensors
+uv run --python 3.12 tools/phonon-ab/vesper.py --blend
+```
+
+For a custom voice, use Gradium Studio's **Download for Phonon** export.
+The intended direction is a young adult British spirit sharing a secret with
+a close friend, warm and quietly amused, with gentle teasing and a flowing,
+slightly hesitant rhythm. The offline alternative interpolates the staged
+speaker prompts (68% Bryony and 32% The Snow Queen) before synthesis. It
+saves a temporary voice under `.context/tmp/vesper/` and never installs it.
+
+Each run replaces `.context/vesper/index.html`, the numbered WAVs and
+`key.json`. Open the self-contained HTML, pick one take or no preference per
+scene, then reveal. Picks live only while the page stays open. The key records
+the mapping and the seed for `--shuffle`, which reproduces the order. Use a
+fresh order for a new blind session.
+
+All clips use local ptts 0.6.0 on CPU with six threads, Q8, temperature 0.3,
+seed 0 and the Editor assembly's `GatekeeperSpeechTrim`. The page plays
+complete 24 kHz mono clips with loudness matched by constant gain. It omits
+Unity's spirit effects and camp ambience. The test changes no game defaults.
+
+## Trola blind listening test
+
+Use the [staged zzz rc.9 plugin and bundle](../../docs/phonon-zzz.md), the
+compiled Unity Editor scripts, .NET and uv on Apple Silicon. From the repo root run
+
+```sh
+uv run --python 3.12 tools/phonon-ab/trola.py
+```
+
+Open `.context/trola/index.html`. The page shuffles four takes per scene and
+keeps picks until you close or refresh it. Reveal after all five scenes.
+The numbered WAVs and `key.json` sit alongside the page. Each run replaces
+these files. Pass `--shuffle` with the recorded seed to repeat the order.
+
+The original turn, conversational rewrite and version with interjections use
+the game's Phonon provider, Trola clone, six threads and whole-line trim.
+The fourth take uses the conversational recording, shortening quiet stretches
+inside it to at most 220 ms with short fades at the joins. The staged zzz
+bridge has no per-line pace setting. The test leaves speech speed and pitch
+alone, matches loudness with constant gain and omits the camp audio. It makes
+no changes to the game or its dialogue.

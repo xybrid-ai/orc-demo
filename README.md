@@ -97,6 +97,10 @@ hashes. Imported/derived assets stay local even outside `Assets/Synty`.
   voice, `Assets/StreamingAssets/Phonon/spirit.safetensors` with its
   provenance, staged by `tools/setup_spirit_voice.py`, and your own camp laugh
   clips under `Assets/XybridAvatarDemo/Resources/CampAmbience/`.
+- Optional and not in `local-assets.json`: six sprites from Synty's
+  **INTERFACE Dark Fantasy HUD** (v1.1.2) for the interface frames, staged from
+  the pack you downloaded by `tools/setup_synty_hud.py`. Without them the
+  interface keeps its plain look ([interface skin](docs/interface.md)).
 
 ## Legacy dialogue experiments
 

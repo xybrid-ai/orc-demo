@@ -47,7 +47,7 @@ def main():
     if arch != 'arm64':
         parser.error('Expected ARM64-only plugin; found ' + arch)
     exports = subprocess.check_output(['nm', '-gU', str(library)], text=True)
-    for symbol in ['abi_version', 'open', 'synthesize', 'cancel', 'close']:
+    for symbol in ['abi_version', 'open', 'synthesize', 'set_duration_delta', 'cancel', 'close']:
         if '_orc_phonon_' + symbol not in exports:
             parser.error('Missing native export: ' + symbol)
     PLUGIN.parent.mkdir(parents=True, exist_ok=True)

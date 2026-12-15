@@ -155,6 +155,9 @@ public sealed class SpiritDirector : MonoBehaviour
         CurrentCue = night ? NightCue(node, prompt.NightLesson && lessonUsed ? null : advice)
             : Lines.AdviserCue(checkpoint, !explanationUsed);
         if (CurrentCue == null) return;
+        // The faster take won only for through.Passed. The Liked greeting keeps its own rhythm.
+        if (night && node == "threshold" && Controller.Outcome == GatekeeperOutcome.Passed)
+            CurrentCue.DurationDelta = -.06f;
         if (prompt.NightLesson) lessonUsed = true;
         if (!night || intro) explanationUsed = true; // An interrupted explanation is consumed too.
         advicePending = true; started = false; token++;

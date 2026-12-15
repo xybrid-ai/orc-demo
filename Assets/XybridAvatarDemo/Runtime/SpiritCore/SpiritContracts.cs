@@ -53,6 +53,7 @@ public sealed class SpiritCheckpoint
 public sealed class SpiritCue
 {
     public string LineId = "", Family = "", Key = "", Text = "", Rule = ""; public bool CloseAfter, Alarm;
+    public float DurationDelta; // Phonon synthesis condition. Zero keeps the voice's normal timing.
     public string WarnsAgainst = "";   // option target this line warns against; counts once the line starts (NoteSpoken)
 }
 public sealed class SpiritMomentPlan
