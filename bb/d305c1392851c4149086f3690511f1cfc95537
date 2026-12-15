@@ -1,0 +1,40 @@
+Assets/XybridAvatarDemo/Scenarios/TrolaNightWatch.json
+  s_7e1999ae352f91::t_fd7920dfa774ba 716-717,810,841-842,918,1547
+Assets/XybridAvatarDemo/Runtime/NightWatchPerformance.cs.meta
+  s_b17b1324a750bc::t_93e107f3dbc23e 1-2
+Assets/XybridAvatarDemo/Runtime/NightWatchLineSource.cs
+  s_7e1999ae352f91::t_484cd6666dcc00 119-120,131-136,146,175,177,179,223
+Assets/XybridAvatarDemo/Runtime/NightWatchPerformance.cs
+  s_b17b1324a750bc::t_93e107f3dbc23e 1-17
+Assets/XybridAvatarDemo/Runtime/GatekeeperPerformer.cs
+  s_b17b1324a750bc::t_93e107f3dbc23e 47,264,266-267,380,575,634-640,657,665-677,679-682,685-717,988-989
+  s_7e1999ae352f91::t_f9c1524baf06c2 72,683-684,982
+docs/night-watch.md
+  s_7e1999ae352f91::t_6a5a999a86dae8 36-45
+tools/npc-quality/NightWatchChecks.cs
+  s_7e1999ae352f91::t_ce47a8e42abdf7 64-68,71,186-198,283,291,302-314
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.15",
+  "base_commit_sha": "bbd305c1392851c4149086f3690511f1cfc95537",
+  "prompts": {},
+  "sessions": {
+    "s_7e1999ae352f91": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a276d3-5fc6-72f0-b351-8fc77c793f94",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Glenn Sonna <3216616+theGlenn@users.noreply.github.com>"
+    },
+    "s_b17b1324a750bc": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "01a276d3-5fc6-72f0-b351-8fc77c793f94",
+        "model": "unknown"
+      },
+      "human_author": "Glenn Sonna <3216616+theGlenn@users.noreply.github.com>"
+    }
+  }
+}
