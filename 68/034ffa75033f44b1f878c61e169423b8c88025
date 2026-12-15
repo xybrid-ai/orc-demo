@@ -1,0 +1,66 @@
+Assets/XybridAvatarDemo/Runtime/TrolaStrike.cs
+  s_93fdbc1a9a9639::t_6b029165b6632f 52
+  s_93fdbc1a9a9639::t_b2fda3693aa379 6,20,22,24,50-51,53-62
+Assets/NightWatchRetake/Editor/RetakePlayerVoice.cs
+  s_93fdbc1a9a9639::t_b0eed0962911da 253-255
+Assets/XybridAvatarDemo/Runtime/ExperienceDirector.cs
+  s_93fdbc1a9a9639::t_e651bf16a274ed 188,463,645,648,661-668,670,672,683-687,698-699
+Assets/XybridAvatarDemo/Runtime/Knockdown.cs
+  s_93fdbc1a9a9639::t_36dad8191ec88b 7-10,15,21,23-25,27,29,31,44,59-60,78,80-82,107
+Assets/XybridAvatarDemo/Runtime/SpiritDirector.cs
+  s_00ea5b69d23f32::t_02593fbcebcb93 32,244,250,259
+Assets/XybridAvatarDemo/Runtime/SpiritPresence.cs
+  s_00ea5b69d23f32::t_a43ffe6f8632a3 193-208,213
+Assets/XybridAvatarDemo/Scenarios/TrolaNightWatch.json
+  s_93fdbc1a9a9639::t_6225331bb685d8 716,774-775,840,884-885,910,916,933,935-936,942,1520-1521,1538
+docs/defeat.md
+  s_93fdbc1a9a9639::t_d291077852f33a 3-7,9,11,13-46,50-53,55-71
+docs/entry.md
+  s_93fdbc1a9a9639::t_d136a036b86a1c 41
+docs/night-watch.md
+  s_93fdbc1a9a9639::t_f90c283dbae773 47-55
+docs/spirit.md
+  s_93fdbc1a9a9639::t_f8faba61657f24 8-10,16-17,19-20
+tools/npc-quality/NightWatchChecks.cs
+  s_c77f115411df19::t_849d5d7ad22167 158,188,197-199,203-207,311,316,318-319
+tools/npc-quality/night-paraphrases.json
+  s_93fdbc1a9a9639::t_3ea3967ede4e17 1472,1476,1511,1515,1518,1550,1554,1557,3062,3101,3140,7588,7626,7664,7702,7741
+Assets/XybridAvatarDemo/Runtime/GatekeeperPerformer.cs
+  s_93fdbc1a9a9639::t_cdfa84dc897a53 538-543
+Assets/XybridAvatarDemo/Runtime/NightWatchLineSource.cs
+  s_93fdbc1a9a9639::t_f287e6d99fb2ab 144
+Assets/XybridAvatarDemo/Runtime/TrolaAtmosphere.cs
+  s_93fdbc1a9a9639::t_7b6ab7cbe9b043 5-6
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.15",
+  "base_commit_sha": "68034ffa75033f44b1f878c61e169423b8c88025",
+  "prompts": {},
+  "sessions": {
+    "s_00ea5b69d23f32": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "125e4b0d-443e-462f-9754-8e351da9b313",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Glenn Sonna <3216616+theGlenn@users.noreply.github.com>"
+    },
+    "s_93fdbc1a9a9639": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a279f5-c2ed-7d73-b24f-6794dea5e958",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Glenn Sonna <3216616+theGlenn@users.noreply.github.com>"
+    },
+    "s_c77f115411df19": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a279b2-1e19-7941-90c8-ffd0e09db00f",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Glenn Sonna <3216616+theGlenn@users.noreply.github.com>"
+    }
+  }
+}
