@@ -23,7 +23,7 @@ public static class RetakePlayerVoice
     const double Beat = .6, VesperQuiet = .8, PreRoll = .3;
     const int Attempts = 2;
 
-    [Serializable] class Line { public string file, node, target, text; public float seconds, inputStart, inputEnd; }
+    [Serializable] class Line { public string file, node, target, text; public float seconds, inputStart, inputEnd; public bool bakedClick; }
     [Serializable] class Take { public Line[] lines; }
 
     sealed class Wait { public Func<bool> until; public double deadline; public string what; public bool soft; }
@@ -44,7 +44,6 @@ public static class RetakePlayerVoice
     static GatekeeperController hookedController;
     static int restarts;
     static double hearableAt; // PlayerVoiceInput refuses DebugHear during its d1 /choose backoff.
-    static readonly System.Reflection.PropertyInfo VoiceState = typeof(PlayerVoiceInput).GetProperty("State");
 
     static double T => EditorApplication.timeSinceStartup;
     static GatekeeperController C => UnityEngine.Object.FindAnyObjectByType<GatekeeperController>();
@@ -225,7 +224,8 @@ public static class RetakePlayerVoice
         Check(take != null, problem);
         var clips = new AudioClip[take.lines.Length];
         var heard = new float[take.lines.Length][];
-        for (int i = 0; i < take.lines.Length; i++) clips[i] = Clip(take.lines[i], out heard[i]);
+        var baked = new bool[take.lines.Length];
+        for (int i = 0; i < take.lines.Length; i++) clips[i] = Clip(take.lines[i], out heard[i], out baked[i]);
         if (source != null) UnityEngine.Object.Destroy(source.gameObject); // A restart replays the take with a fresh source.
         source = new GameObject("Demo player voice").AddComponent<AudioSource>();
         source.playOnAwake = false; source.spatialBlend = 0; source.volume = 1; source.priority = 0; source.ignoreListenerPause = true;
@@ -244,7 +244,7 @@ public static class RetakePlayerVoice
         else Mark("Waiting for the encounter (press Enter on the title)");
 
         for (int i = 0; i < take.lines.Length; i++)
-            yield return Say(take.lines[i], clips[i], heard[i], i);
+            yield return Say(take.lines[i], clips[i], heard[i], baked[i], i);
 
         // The threat ends in the strike and THROWN OUT.
         yield return Until(() => D.IsDefeated, 40, "strike");
@@ -290,16 +290,9 @@ public static class RetakePlayerVoice
                         if (text != null && text.text != choice.label) text.text = choice.label;
                     }
     }
-    static void SetListening(PlayerVoiceInput p, bool listening)
-    {
-        if (p == null || VoiceState == null) return;
-        var now = (PlayerVoiceInput.Status)VoiceState.GetValue(p);
-        if (listening && now == PlayerVoiceInput.Status.Ready) VoiceState.SetValue(p, PlayerVoiceInput.Status.Listening);
-        else if (!listening && now == PlayerVoiceInput.Status.Listening) VoiceState.SetValue(p, PlayerVoiceInput.Status.Ready);
-    }
     static bool VesperBusy() { var s = S; return s != null && (s.IsAdvising || s.IsReacting || s.IsWarning || s.Voice != null && s.Voice.IsSpeaking); }
 
-    static IEnumerator Say(Line line, AudioClip clip, float[] heard, int index)
+    static IEnumerator Say(Line line, AudioClip clip, float[] heard, bool bakedClick, int index)
     {
         for (int attempt = 1; ; attempt++)
         {
@@ -319,25 +312,29 @@ public static class RetakePlayerVoice
             S?.InterruptAdvice();
             c.HoldIdle(Holder);
             PlainThreatLabel();
-            if (line.inputStart <= 0)
+            double windowStart = Mathf.Max(0, line.inputStart);
+            double windowEnd = line.inputEnd > 0 ? Mathf.Min(clip.length, line.inputEnd) : clip.length;
+            if (windowEnd <= windowStart) windowEnd = clip.length;
+            if (windowStart <= 0)
             {
                 v.SetChoiceInputBusy(true);
-                SetListening(p, true);
+                p.BeginScriptedInput(!bakedClick); // the same press click, indicator and duck as a held Option key
             }
             source.clip = clip; source.Play();
             double from = T;
             Mark("Player line " + (index + 1) + " starts: \"" + line.text + "\" (" + clip.length.ToString("0.00") + " s)");
-            if (line.inputStart > 0)
+            if (windowStart > 0)
             {
-                yield return Until(() => T - from >= line.inputStart, line.inputStart + 5, "aside playback");
+                yield return Until(() => T - from >= windowStart, windowStart + 5, "aside playback");
                 v.SetChoiceInputBusy(true);
-                SetListening(p, true);
-                Mark("In-character speech input begins");
+                p.BeginScriptedInput(!bakedClick);
+                Mark("In-character speech input begins" + (bakedClick ? " (press click is baked into the recording)" : ""));
             }
-            yield return Until(() => T - from >= clip.length, clip.length + 5, "player line playback");
+            yield return Until(() => T - from >= windowEnd, Math.Max(windowStart, windowEnd) + 5, "player input window");
+            p.EndScriptedInput(true); // release click and indicator exactly at the recording's input end
+            if (windowEnd < clip.length - .001) yield return Until(() => T - from >= clip.length, clip.length + 5, "player line playback");
             Mark("Player line " + (index + 1) + " ends");
 
-            SetListening(p, false);
             PlainThreatLabel();
             string choiceBefore = p.LastChoice; int turnsBefore = c.Turns;
             bool taken = c.Prompt.NightNode == line.node && c.AcceptsChoice && p.DebugHear(heard, 1, clip.frequency);
@@ -381,9 +378,9 @@ public static class RetakePlayerVoice
 
     static void ReleaseInput()
     {
-        var c = C; var v = V;
+        var c = C; var v = V; var p = P;
         if (source != null) source.Stop();
-        SetListening(P, false);
+        if (p != null) p.EndScriptedInput(false); // cancellation or teardown: no closing click, no stuck indicator
         if (c != null) c.ReleaseIdle(Holder);
         if (v != null) v.SetChoiceInputBusy(false);
     }
@@ -402,8 +399,9 @@ public static class RetakePlayerVoice
     }
 
     // The clip as played aloud, and as heard: the same samples after a pre-roll of silence, like a key press.
-    static AudioClip Clip(Line line, out float[] heard)
+    static AudioClip Clip(Line line, out float[] heard, out bool bakedClick)
     {
+        bakedClick = false; heard = null;
         byte[] wav = File.ReadAllBytes(Path.Combine(TakeDir, line.file));
         Check(wav.Length > 44 && System.Text.Encoding.ASCII.GetString(wav, 0, 4) == "RIFF", line.file + " is not a WAV");
         int p = 12, channels = 0, rate = 0, bits = 0, data = -1, bytes = 0;
@@ -418,6 +416,7 @@ public static class RetakePlayerVoice
         int count = bytes / 2, pad = (int)(PreRoll * rate);
         var samples = new float[count];
         for (int i = 0; i < count; i++) samples[i] = BitConverter.ToInt16(wav, data + i * 2) / 32768f;
+        bakedClick = line.bakedClick || (line.inputStart > 0 && HasBakedClick(samples, rate, line.inputStart));
         int inputFirst = Mathf.RoundToInt(line.inputStart * rate);
         int inputLast = line.inputEnd > 0 ? Mathf.RoundToInt(line.inputEnd * rate) : count;
         Check(inputFirst >= 0 && inputFirst < inputLast && inputLast <= count, line.file + ": invalid speech input window");
@@ -427,6 +426,22 @@ public static class RetakePlayerVoice
         var clip = AudioClip.Create("Player " + line.file, count, 1, rate, false);
         clip.SetData(samples, 0);
         return clip;
+    }
+
+    // An older recording could carry its own simulated press click in the quiet gap just before the in-character
+    // window. Detect that short transient so the game's shared feedback does not play a second click on top of it.
+    internal static bool HasBakedClick(float[] samples, int rate, float inputStart)
+    {
+        if (samples == null || samples.Length == 0 || inputStart <= 0) return false;
+        int end = Mathf.Clamp(Mathf.RoundToInt(inputStart * rate), 0, samples.Length);
+        int from = Mathf.Max(0, end - Mathf.RoundToInt(.28f * rate));
+        float peak = 0;
+        for (int i = from; i < end; i++) peak = Mathf.Max(peak, Mathf.Abs(samples[i]));
+        if (peak < .02f) return false;
+        int tail = Mathf.Max(0, end - Mathf.RoundToInt(.06f * rate));
+        float tailPeak = 0;
+        for (int i = tail; i < end; i++) tailPeak = Mathf.Max(tailPeak, Mathf.Abs(samples[i]));
+        return tailPeak < peak * .25f;
     }
 
     // ------------------------------------------------------------------------------------------------ screenshots

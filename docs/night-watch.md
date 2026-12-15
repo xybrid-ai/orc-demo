@@ -14,6 +14,15 @@ is two or lower. Praise and questions about camp help once while Trola is
 receptive. A bribe or a repeated move costs one patience. Standing moves return
 to the same question.
 
+The gate has its own quiet score: a low bowed-string bed and three sparse
+descending F–E–D phrases across a 45-second loop, a warmer resolve as the gate
+opens and silence on expulsion. Holding **Left Option** shows an amber
+microphone with **Speaking to Gatekeeper** and plays a soft switch click; music
+and camp recede while the player speaks, and camp laughter and hammering stop.
+Releasing hides the indicator with a quieter closing click. See
+[camp soundscape](spirit.md#camp-soundscape) and
+[push-to-talk feedback](voice-input.md#push-to-talk-feedback).
+
 ## Trola's expression
 
 Trola looks up from the fire, then lowers his chin as he steps into the road.

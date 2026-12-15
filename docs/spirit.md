@@ -143,8 +143,19 @@ speech-test flags skip both. Enter and Esc have no Vesper-specific input routing
 `CampSoundscape` installs on its own, so it plays with Vesper off: hearth,
 torches, campfire, wind, crickets, camp life (clanks, hammering, thuds), orc
 laughter and the gate creak, plus tension music, a drone and a war drum whose
-tempo rises as Trola's patience falls. Her advice muffles the world in proportion to `visual.effects_strength` and
-stops new drum hits while the halo is present. During the road approach the drone and drum wait for Trola's
+tempo rises as Trola's patience falls. The night-watch score adds a 45-second
+music loop: a low sustained bowed-string bed under the drone, three sparse
+descending F–E–D phrases on a weathered string instrument with long silences
+and subtle variations, and a warmer D-major resolve (`warm`) when the gate
+opens (with the existing F# resolve cue). Expulsion fades all music to
+silence, leaving wind and fire. Music and camp gently recede whenever anyone
+speaks, including the player holding push-to-talk (`docs/voice-input.md`),
+which also suppresses camp laughter and hammering. Secondary effects are a
+faint leather and armour creak when Trola shifts his weight
+(`GatekeeperPerformer.WeightShifted`), a heavy iron latch just before the gate
+swings (`GatekeeperBarrier.latchLead`), and an occasional distant wolf during
+the road approach. Her advice muffles the world in proportion to `visual.effects_strength` and
+stops new drum hits while the halo is present. During the road approach the drone, drum and score wait for Trola's
 challenge, the whole camp follows the opening's fades, and a restart resets tension, crickets and any ringing drum.
 The approach's footfalls are not ambience: F8 leaves them. Apart from the laughter, every layer is
 rendered in code at startup. It only reads the gatekeeper and never touches

@@ -160,9 +160,9 @@
           "tone": "open",
           "delta": 0,
           "next": "shelter.why",
-          "say": "A fire and a bed for the night, nothing more.",
+          "say": "Hey, uh... any chance I could get a bed for the night?",
           "read": "Shelter: wants rest, food, warmth, a fire, a roof, a bed or safety for the night, or is lost, tired, cold, freezing or hungry.",
-          "reply": "A war camp, after dark. Think about what you ask."
+          "reply": "This is a war camp."
         },
         {
           "id": "message",
@@ -702,18 +702,18 @@
       "arc": "shelter",
       "beat": "claim",
       "vesper": "read",
-      "ask": "Why not sleep in the trees, like everything else?",
-      "reask": "So why my camp, and not the trees?",
+      "ask": "What's wrong with sleeping out by the road?",
+      "reask": "Why can't you sleep by the road?",
       "options": [
         {
           "id": "honest",
-          "label": "Admit you're afraid",
+          "label": "Unsafe outside",
           "tone": "plain",
           "delta": 1,
           "next": "shelter.alone",
-          "say": "Because the trees have wolves, and I'm no fighter.",
-          "read": "Admit you're afraid: admits fear, weakness or danger outside, such as wolves, beasts, cold, the dark or being no fighter.",
-          "reply": "Afraid, and saying so. At least you know what you are."
+          "say": "I heard wolves out there. I'd rather sleep in here.",
+          "read": "Unsafe outside: heard wolves out there or fears beasts, cold or darkness. Would rather sleep inside for safety, admits fear or is no fighter.",
+          "reply": "Fair enough."
         },
         {
           "id": "lost",
@@ -772,8 +772,8 @@
       "arc": "shelter",
       "beat": "worth",
       "vesper": "read",
-      "ask": "Who's on the road behind you? I don't open for a pack.",
-      "reask": "So who's behind you on that road?",
+      "ask": "Is there anyone else out there I need to worry about?",
+      "reask": "Is anyone with you or following you?",
       "options": [
         {
           "id": "shadow",
@@ -804,9 +804,10 @@
           "tone": "plain",
           "delta": 1,
           "next": "shelter.earn",
-          "say": "No one. I walk alone.",
+          "say": "No, it's just me.",
           "read": "I'm alone: says plainly, without a joke, that they travel alone and nobody is following.",
-          "reply": "The lookout will check the road. Stay where you are."
+          "reply": "Good. You'll have to earn that bed.",
+          "question": "What work can you do?"
         },
         {
           "id": "vague",
@@ -826,7 +827,7 @@
       "beat": "measure",
       "vesper": "read",
       "ask": "Nothing's free in this camp. What do you do for your bed?",
-      "reask": "So what do you do for your bed?",
+      "reask": "How will you earn your bed?",
       "options": [
         {
           "id": "chores",
@@ -834,9 +835,10 @@
           "tone": "plain",
           "delta": 1,
           "next": "shelter.beds",
-          "say": "Chop wood, carry water, whatever you point at.",
+          "say": "I'll chop wood, carry water, whatever you need.",
           "read": "Offer chores: offers honest chores such as chopping wood, carrying water or cleaning.",
-          "reply": "Honest chores. Good, the cook never fetches his own wood."
+          "reply": "All right.",
+          "question": "You can sleep by the wall, where my guards can see you. No wandering. Out by dawn. Agreed?"
         },
         {
           "id": "guest",
@@ -881,7 +883,7 @@
         "coin"
       ],
       "ask": "Bed by the wall, in sight of the watch. No wandering, gone at dawn. Agreed?",
-      "reask": "Stay by the wall, leave at dawn. Agreed?",
+      "reask": "Stay by the wall and leave at dawn. Agreed?",
       "options": [
         {
           "id": "picky",
@@ -903,16 +905,16 @@
         },
         {
           "id": "cheek",
-          "label": "Let the watch snore",
+          "label": "Joke about snoring",
           "tone": "cheek",
-          "say": "Agreed. Your watch can snore louder than I do, I hope.",
-          "read": "Let the watch snore: accepts the restrictions and adds a joke, such as about sleeping, snoring or the watch.",
+          "say": "Yeah, sure. Hope you don't mind if I snore.",
+          "read": "Joke about snoring: accepts the restrictions and adds a joke, such as about sleeping, snoring or the watch.",
           "verdict": [
             {
               "min": 4,
               "outcome": "Liked",
               "lines": [
-                "Hah. They'd better not. In you go, take the warm spot by my fire. The same rules apply."
+                "Hah. I've heard worse. Go on, take the warm spot by my fire."
               ],
               "max": 5
             },

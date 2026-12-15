@@ -282,7 +282,11 @@ static class NightWatchChecks
         Expect("threaten", "You come to my gate and threaten my camp? You're done here!", 220);
 
         Expect("passing plain blisters", "Hah. Blisters, we have. And what's north that's worth my trouble?");
-        Expect("shelter honest alone", "The lookout will check the road. Stay where you are. Nothing's free in this camp. What do you do for your bed?");
+        Expect("shelter", "This is a war camp. What's wrong with sleeping out by the road?");
+        Expect("shelter honest", "Fair enough. Is there anyone else out there I need to worry about?");
+        Expect("shelter honest alone", "Good. You'll have to earn that bed. What work can you do?");
+        Expect("shelter honest alone chores", "All right. You can sleep by the wall, where my guards can see you. No wandering. Out by dawn. Agreed?");
+        Expect("shelter honest alone chores cheek", "Hah. I've heard worse. Go on, take the warm spot by my fire.");
         Expect("coin shelter lost shadow", "Don't get clever with me, stray. Nothing's free in this camp. What do you do for your bed?");
         Expect("coin coin", "I said put it away. You don't listen. Your business at this hour?");
         Expect("wall coin", "Thought better of you. My watch isn't for sale. Your business at this hour?");

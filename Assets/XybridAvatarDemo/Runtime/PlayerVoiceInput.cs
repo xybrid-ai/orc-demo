@@ -29,6 +29,30 @@ public sealed class PlayerVoiceInput : MonoBehaviour
     public float LastSpeechSeconds { get; private set; }
     // The last answer spoken at the buttons and what it became, for F4.
     public string LastChoice { get; private set; } = "";
+    // Push-to-talk feedback, shared by a held Left Option and scripted video takes (RetakePlayerVoice): the indicator,
+    // the press/release switch clicks and the signal that lets CampSoundscape recede while the player speaks.
+    public static bool SpeakingToGatekeeper { get; private set; }
+    public const string SpeakingLabel = "Speaking to Gatekeeper";
+    public bool FeedbackActive => feedbackActive;
+    public int PressClicks { get; private set; }
+    public int ReleaseClicks { get; private set; }
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetFeedbackSession()
+    {
+        SpeakingToGatekeeper = false;
+        microphoneSprite = null; indicatorPlateSprite = null; microphoneTexture = null; indicatorPlateTexture = null;
+    }
+
+    private bool feedbackActive;
+    private AudioSource feedbackSource;
+    private AudioClip pressClickClip, releaseClickClip;
+    private RectTransform indicator;
+    private CanvasGroup indicatorGroup;
+    private float indicatorAlpha;
+    private static Texture2D microphoneTexture, indicatorPlateTexture;
+    private static Sprite microphoneSprite, indicatorPlateSprite;
+    private static readonly Color IndicatorAmber = new Color(1f, .72f, .32f, 1f);
 
     private GatekeeperController controller;
     private GatekeeperView view;
@@ -76,6 +100,7 @@ public sealed class PlayerVoiceInput : MonoBehaviour
         controller = GetComponent<GatekeeperController>();
         view = FindAnyObjectByType<GatekeeperView>();
         if (controller != null) { controller.Restarted += CancelInput; controller.PlayerActed += OnPlayerActed; }
+        EnsureFeedbackAudio();
         if (!File.Exists(Path.Combine(BundleDirectory, "model_metadata.json"))) { LastError = "not staged: python3 tools/setup_asr.py"; return; }
         State = Status.Loading;
         StartCoroutine(Load(BundleDirectory));
@@ -111,6 +136,14 @@ public sealed class PlayerVoiceInput : MonoBehaviour
         CancelInput();
         if (holding && controller != null) controller.ReleaseIdle(this);
         if (mic != null) Microphone.End(null);
+        if (pressClickClip != null) Destroy(pressClickClip);
+        if (releaseClickClip != null) Destroy(releaseClickClip);
+        if (microphoneSprite != null) Destroy(microphoneSprite);
+        if (indicatorPlateSprite != null) Destroy(indicatorPlateSprite);
+        if (microphoneTexture != null) Destroy(microphoneTexture);
+        if (indicatorPlateTexture != null) Destroy(indicatorPlateTexture);
+        microphoneSprite = indicatorPlateSprite = null; microphoneTexture = indicatorPlateTexture = null;
+        indicator = null; indicatorGroup = null;
         var loaded = model; model = null;
         if (transcription != null && !transcription.IsCompleted)
             transcription.ContinueWith(t => { var ignored = t.Exception; loaded?.Dispose(); }, TaskScheduler.Default);
@@ -162,6 +195,7 @@ public sealed class PlayerVoiceInput : MonoBehaviour
         }
         else if (holding && (!key || Time.unscaledTime - pressedAt > maxSeconds)) StartCoroutine(EndListening());
         if (autoSendText != null) AutoSend();
+        AnimateIndicator();
         RefreshStatus();
     }
 
@@ -191,6 +225,7 @@ public sealed class PlayerVoiceInput : MonoBehaviour
         captureActive = true;
         view?.SetChoiceInputBusy(true);
         controller.HoldIdle(this);
+        StartFeedback(true);
     }
 
     // The input slot and checkpoint are captured at key down, even if the hints are already gone.
@@ -210,6 +245,7 @@ public sealed class PlayerVoiceInput : MonoBehaviour
     private IEnumerator EndListening()
     {
         holding = false; State = Status.Transcribing;
+        StopFeedback(true);
         int version = inputVersion;
         yield return new WaitForSecondsRealtime(postRollSeconds);
         if (version != inputVersion) { RecoverCancelledTranscription(); yield break; }
@@ -226,6 +262,23 @@ public sealed class PlayerVoiceInput : MonoBehaviour
         view?.SetChoiceInputBusy(true);
         StartCoroutine(Hear(interleaved, channels, rate, inputVersion));
         return true;
+    }
+
+    // Scripted video takes (RetakePlayerVoice): the same held-key feedback and listening state, timed to the exact input
+    // window of the recording. click=false skips a press click already baked into that recording.
+    public bool BeginScriptedInput(bool click = true)
+    {
+        if (controller == null || State != Status.Ready) return false;
+        State = Status.Listening; autoSendText = null;
+        view?.SetChoiceInputBusy(true);
+        StartFeedback(click);
+        return true;
+    }
+
+    public void EndScriptedInput(bool click = true)
+    {
+        if (State == Status.Listening) State = model != null ? Status.Ready : Status.NotStaged;
+        StopFeedback(click);
     }
 
     private IEnumerator Hear(float[] raw, int channels, int rate, int version)
@@ -431,6 +484,7 @@ public sealed class PlayerVoiceInput : MonoBehaviour
     private void CancelInput()
     {
         inputVersion++; holding = false; captureActive = false; autoSendText = null;
+        CancelFeedback();
         if (State == Status.Listening) State = model != null ? Status.Ready : Status.NotStaged;
         RecoverCancelledTranscription();
         answerCancel?.Cancel();
@@ -466,7 +520,8 @@ public sealed class PlayerVoiceInput : MonoBehaviour
 
     private void RefreshStatus()
     {
-        string text = State == Status.Listening ? "Listening..." : State == Status.Transcribing ? "..."
+        // While listening, the amber push-to-talk indicator speaks for the input rather than the corner hint.
+        string text = State == Status.Listening || feedbackActive ? "" : State == Status.Transcribing ? "..."
             : Time.unscaledTime < flashUntil ? flash
             : answering ? "..."
             : State == Status.Ready && Wanted && autoSendText == null ? Hint() : "";
@@ -496,6 +551,154 @@ public sealed class PlayerVoiceInput : MonoBehaviour
         status.supportRichText = false; status.raycastTarget = false; status.color = new Color(.8f, .76f, .68f, .75f);
         line.GetComponent<Shadow>().effectColor = new Color(0, 0, 0, .9f);
         return status;
+    }
+
+    // ---------------------------------------------------------------- Push-to-talk feedback
+    private void EnsureFeedbackAudio()
+    {
+        if (feedbackSource != null) return;
+        feedbackSource = gameObject.AddComponent<AudioSource>();
+        feedbackSource.playOnAwake = false; feedbackSource.loop = false; feedbackSource.spatialBlend = 0;
+        feedbackSource.volume = 1; feedbackSource.priority = 0; feedbackSource.ignoreListenerPause = true;
+        int rate = ProceduralAudio.CampOneShotRate;
+        pressClickClip = MakeFeedbackClip("Push-to-talk press", ProceduralAudio.Render(SpiritSound.PttPress, 1, rate), rate);
+        releaseClickClip = MakeFeedbackClip("Push-to-talk release", ProceduralAudio.Render(SpiritSound.PttRelease, 1, rate), rate);
+    }
+    private static AudioClip MakeFeedbackClip(string name, float[] samples, int rate)
+    {
+        var clip = AudioClip.Create(name, samples.Length, 1, rate, false);
+        clip.SetData(samples, 0);
+        return clip;
+    }
+    private void StartFeedback(bool click)
+    {
+        if (feedbackActive) return;
+        feedbackActive = true; SpeakingToGatekeeper = true;
+        EnsureFeedbackAudio();
+        BuildIndicator();
+        if (click) PlayFeedbackClick(true);
+    }
+    private void StopFeedback(bool click)
+    {
+        if (!feedbackActive) return;
+        feedbackActive = false; SpeakingToGatekeeper = false;
+        if (click) PlayFeedbackClick(false);
+    }
+    private void CancelFeedback()
+    {
+        feedbackActive = false; SpeakingToGatekeeper = false;
+        indicatorAlpha = 0;
+        if (indicatorGroup != null) indicatorGroup.alpha = 0;
+        if (indicator != null && indicator.gameObject.activeSelf) indicator.gameObject.SetActive(false);
+    }
+    private void PlayFeedbackClick(bool press)
+    {
+        EnsureFeedbackAudio();
+        var clip = press ? pressClickClip : releaseClickClip;
+        if (feedbackSource == null || clip == null) return;
+        feedbackSource.PlayOneShot(clip, press ? CampMix.PttPress : CampMix.PttRelease);
+        if (press) PressClicks++; else ReleaseClicks++;
+    }
+    private void AnimateIndicator()
+    {
+        bool wanted = feedbackActive;
+        indicatorAlpha = Mathf.MoveTowards(indicatorAlpha, wanted ? 1 : 0, Time.unscaledDeltaTime / (wanted ? .08f : .12f));
+        if (indicator == null || indicatorGroup == null) return;
+        bool show = indicatorAlpha > .001f;
+        if (indicator.gameObject.activeSelf != show) indicator.gameObject.SetActive(show);
+        if (indicatorGroup.alpha != indicatorAlpha) indicatorGroup.alpha = indicatorAlpha;
+    }
+    private void BuildIndicator()
+    {
+        if (indicator != null) return;
+        if (view == null) view = FindAnyObjectByType<GatekeeperView>();
+        if (view == null || view.sentence == null) return;
+        var parent = view.sentence.transform.parent;
+        int layer = view.sentence.gameObject.layer;
+        var root = new GameObject("Push to talk indicator", typeof(RectTransform), typeof(CanvasGroup));
+        root.layer = layer;
+        var rect = (RectTransform)root.transform;
+        rect.SetParent(parent, false);
+        rect.anchorMin = rect.anchorMax = new Vector2(.5f, .95f); rect.pivot = new Vector2(.5f, 1f);
+        rect.anchoredPosition = Vector2.zero; rect.sizeDelta = new Vector2(500, 60);
+        indicator = rect; indicatorGroup = root.GetComponent<CanvasGroup>();
+        indicatorGroup.interactable = false; indicatorGroup.blocksRaycasts = false; indicatorGroup.alpha = 0;
+        var plateGo = new GameObject("Plate", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+        plateGo.layer = layer;
+        var plateRect = (RectTransform)plateGo.transform;
+        plateRect.SetParent(rect, false);
+        plateRect.anchorMin = Vector2.zero; plateRect.anchorMax = Vector2.one; plateRect.offsetMin = Vector2.zero; plateRect.offsetMax = Vector2.zero;
+        var plate = plateGo.GetComponent<Image>();
+        plate.sprite = IndicatorPlateSprite(); plate.type = Image.Type.Sliced; plate.color = Color.white; plate.raycastTarget = false;
+        var iconGo = new GameObject("Microphone", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+        iconGo.layer = layer;
+        var iconRect = (RectTransform)iconGo.transform;
+        iconRect.SetParent(rect, false);
+        iconRect.anchorMin = iconRect.anchorMax = new Vector2(0, .5f); iconRect.pivot = new Vector2(0, .5f);
+        iconRect.anchoredPosition = new Vector2(26, 0); iconRect.sizeDelta = new Vector2(34, 34);
+        var icon = iconGo.GetComponent<Image>();
+        icon.sprite = MicrophoneSprite(); icon.color = IndicatorAmber; icon.raycastTarget = false;
+        var textGo = new GameObject("Label", typeof(RectTransform), typeof(CanvasRenderer), typeof(Text), typeof(Shadow));
+        textGo.layer = layer;
+        var textRect = (RectTransform)textGo.transform;
+        textRect.SetParent(rect, false);
+        textRect.anchorMin = new Vector2(0, 0); textRect.anchorMax = new Vector2(1, 1);
+        textRect.offsetMin = new Vector2(74, 0); textRect.offsetMax = new Vector2(-20, 0);
+        var label = textGo.GetComponent<Text>();
+        label.font = view.sentence.font; label.fontSize = 30; label.fontStyle = FontStyle.Normal; label.text = SpeakingLabel;
+        label.alignment = TextAnchor.MiddleLeft; label.horizontalOverflow = HorizontalWrapMode.Overflow; label.verticalOverflow = VerticalWrapMode.Overflow;
+        label.supportRichText = false; label.raycastTarget = false; label.color = IndicatorAmber;
+        var shadow = textGo.GetComponent<Shadow>(); shadow.effectColor = new Color(0, 0, 0, .85f); shadow.effectDistance = new Vector2(1, -2);
+        root.SetActive(false);
+    }
+    private static Sprite IndicatorPlateSprite()
+    {
+        if (indicatorPlateSprite != null) return indicatorPlateSprite;
+        const int size = 64;
+        indicatorPlateTexture = new Texture2D(size, size, TextureFormat.RGBA32, false) { name = "Push to talk plate (runtime)", wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.HideAndDontSave };
+        var fill = new Color(.03f, .035f, .045f, .9f); var edge = new Color(1f, .72f, .32f, .62f);
+        for (int y = 0; y < size; y++)
+            for (int x = 0; x < size; x++)
+            {
+                float dx = Mathf.Abs(x + .5f - size / 2f), dy = Mathf.Abs(y + .5f - size / 2f), radius = 16f, half = size / 2f;
+                float qx = dx - (half - radius), qy = dy - (half - radius);
+                float dist = new Vector2(Mathf.Max(qx, 0), Mathf.Max(qy, 0)).magnitude + Mathf.Min(Mathf.Max(qx, qy), 0) - radius;
+                float inside = Mathf.Clamp01(.5f - dist), line = Mathf.Clamp01(1.35f - Mathf.Abs(dist + 1.35f));
+                Color c = Color.Lerp(fill, edge, line); c.a *= inside;
+                indicatorPlateTexture.SetPixel(x, y, c);
+            }
+        indicatorPlateTexture.Apply(false, true);
+        indicatorPlateSprite = Sprite.Create(indicatorPlateTexture, new Rect(0, 0, size, size), new Vector2(.5f, .5f), 100, 0, SpriteMeshType.FullRect, new Vector4(20, 20, 20, 20));
+        indicatorPlateSprite.name = indicatorPlateTexture.name;
+        return indicatorPlateSprite;
+    }
+    private static Sprite MicrophoneSprite()
+    {
+        if (microphoneSprite != null) return microphoneSprite;
+        const int size = 48;
+        microphoneTexture = new Texture2D(size, size, TextureFormat.RGBA32, false) { name = "Push to talk mic (runtime)", wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.HideAndDontSave };
+        for (int y = 0; y < size; y++)
+            for (int x = 0; x < size; x++)
+            {
+                float px = x + .5f, py = y + .5f;
+                // Capsule head.
+                float dx = Mathf.Abs(px - 24f), dy = Mathf.Abs(py - 29f);
+                float qx = dx, qy = dy - 6f;
+                float capsule = new Vector2(Mathf.Max(qx, 0), Mathf.Max(qy, 0)).magnitude + Mathf.Min(Mathf.Max(qx, qy), 0) - 7f;
+                // Lower half of the cradle ring.
+                float cx = px - 24f, cy = py - 23f, r = Mathf.Sqrt(cx * cx + cy * cy);
+                float ring = Mathf.Abs(r - 10.5f) - 1.4f;
+                if (py > 22f) ring = Mathf.Max(ring, 1f);
+                // Stem and base.
+                float stem = Mathf.Max(Mathf.Abs(px - 24f) - 1.4f, Mathf.Max(8.5f - py, py - 12.5f));
+                float baseLine = Mathf.Max(Mathf.Abs(py - 7f) - 1.5f, Mathf.Abs(px - 24f) - 8f);
+                float dist = Mathf.Min(Mathf.Min(capsule, ring), Mathf.Min(stem, baseLine));
+                microphoneTexture.SetPixel(x, y, new Color(1, 1, 1, Mathf.Clamp01(.5f - dist)));
+            }
+        microphoneTexture.Apply(false, true);
+        microphoneSprite = Sprite.Create(microphoneTexture, new Rect(0, 0, size, size), new Vector2(.5f, .5f), 100, 0, SpriteMeshType.FullRect);
+        microphoneSprite.name = microphoneTexture.name;
+        return microphoneSprite;
     }
 
     // F4 panel line.

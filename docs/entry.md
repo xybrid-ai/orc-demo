@@ -15,7 +15,7 @@ expulsion from a calm refusal. Each outcome is lettered on screen: see [Outcome 
 
 | When | What happens |
 | --- | --- |
-| Admission (passage or friendship) | Trola's ending lines, then the gate opens. Friendship used to end here; now both admissions continue. As the doors start to swing, **ACCESS GRANTED** fades in above the subtitle, holds and fades away, without covering or blocking the choices. |
+| Admission (passage or friendship) | Trola's ending lines, then the gate opens: a heavy iron latch releases just before the doors swing. The existing F# resolve and a warmer D-major string layer accompany the opening. Friendship used to end here; now both admissions continue. As the doors start to swing, **ACCESS GRANTED** fades in above the subtitle, holds and fades away, without covering or blocking the choices. |
 | Gate fully open | Trola's greeting says how to finish. Passage: "Gate's open. Go in when you're ready, or talk, if you must." Friendship: "Go in when you like. Or stay and talk, I've had worse company." The reply field and the **Enter camp** button (bottom right) appear. |
 | Free talk | Typed or spoken (hold Left Option) remarks work as before, through d1's `/decide` and the authored replies. The voice hint reads "say "go in" to enter the camp". |
 | Entry requested | The reply field and the button go at once, and nothing more is answered (no typing, no queued reply, no idle taunts, no interruption). If Trola is mid-line, he finishes it first. |

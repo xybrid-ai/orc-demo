@@ -110,7 +110,10 @@ public sealed class GatekeeperPerformer : MonoBehaviour
     public bool Striking => CurrentStrike != null;
     public Transform StrikeHand => armHand?.t;
     public event Action StrikeImpact;
+    public event Action WeightShifted;
+    public int WeightShiftCount { get; private set; }
     public float StrikeImpactSeconds => new TrolaStrike(strike).ImpactSeconds;
+    private float lastWeightShiftAt = -99, previousWeightRoll;
     private Vector3 strikeTarget;
 
     // Debug preview: drives the same evaluation without a conversation.
@@ -320,6 +323,14 @@ public sealed class GatekeeperPerformer : MonoBehaviour
         float breathChest = -s.breathChestDegrees * depth * breath;
         float spineRoll = s.weightShiftRollDegrees * Noise(1.3f, clock / Mathf.Max(.1f, s.weightShiftSeconds)) * life;
         float spineYaw = s.weightShiftYawDegrees * Noise(7.9f, clock / Mathf.Max(.1f, s.weightShiftSeconds)) * life;
+        // A weight shift back across his stance (the roll noise changing sign), at most every few seconds: leather and
+        // armour creak (CampSoundscape). Held still or previewing, he does not shift.
+        if (!Previewing && CurrentStrike == null && watch == null && life > .35f && previousWeightRoll * spineRoll < 0
+            && clock - lastWeightShiftAt >= Mathf.Max(4.5f, s.weightShiftSeconds * .5f))
+        {
+            lastWeightShiftAt = clock; WeightShiftCount++; WeightShifted?.Invoke();
+        }
+        previousWeightRoll = life > .05f ? spineRoll : 0;
         float micro = s.microHeadDegrees * life * Mathf.Lerp(1, s.speakingMicroScale, speakBlend);
 
         // Accents on loudness peaks.
@@ -932,6 +943,7 @@ public sealed class GatekeeperPerformer : MonoBehaviour
         lastLineFamily = GatekeeperPerformanceSettings.Family.Neutral;
         repeatIndex = nodIndex = -1;
         repeatAt = nodStart = exhaleStart = interruptStart = earFlickStart = stareUntil = -99;
+        lastWeightShiftAt = -99; previousWeightRoll = 0;
         restless = restlessVelocity = laughEnv = roarEnv = quietEnv = speakBlend = lowPatience = highPatience = 0;
         CurrentStrike = null; current = default; accents.Clear();
         Neutral(mood); Neutral(snapshot); Neutral(target); Neutral(lastLinePose);

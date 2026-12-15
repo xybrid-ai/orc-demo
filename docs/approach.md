@@ -51,7 +51,8 @@ The walk is a gently eased first-person
 path at about 1.45 m/s on the close-up's 60 mm lens, with a 1.6 cm head bob, 0.8 cm sway and 0.2° roll per stride
 (the long lens magnifies roll), all fading as the walker slows. Procedural footfalls play once per 0.8 m stride,
 a little quieter under Vesper's voice. The camp loops are positional, so the hearth, torches and campfire swell as
-the gate approaches; the tension drone and drum wait for Trola's challenge, and the whole camp follows the fades.
+the gate approaches; the tension drone, night-watch music and drum wait for Trola's challenge, and the whole camp
+follows the fades. An occasional distant wolf calls from the tree line before his challenge.
 The dialogue gradient fades in with Trola’s challenge, leaving the road visible as the player approaches.
 
 No conversation input is accepted during the opening: there is no prompt, Left Option reports "Nothing to answer

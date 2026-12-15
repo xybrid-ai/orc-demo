@@ -8,8 +8,10 @@ KittenTTS 2 with paired WarChief remains available.
 The [NPC Tavern](https://github.com/xybrid-ai/xybrid-unity-tavern) is a separate project.
 
 Hold **Left Option** to talk with local Whisper and d1
-([voice setup](docs/voice-input.md)). Without them the buttons stay visible.
-With speech available, recall suggestions with **Tab** or **Hints**.
+([voice setup](docs/voice-input.md)); a small amber indicator, soft switch clicks
+and a gentle music/camp recede mark the push-to-talk window. Without them the
+buttons stay visible. With speech available, recall suggestions with **Tab** or
+**Hints**.
 Subtitles appear phrase by phrase as Trola and Vesper speak; see
 [docs/subtitles.md](docs/subtitles.md).
 Each encounter opens on the road: a short walk up to the gate, Vesper's warning

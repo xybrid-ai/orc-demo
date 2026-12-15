@@ -16,7 +16,7 @@ public enum SpiritDecisionSource { D1, Keywords }
 public enum SpiritWindowState { Closed, Speaking, Listening, Thinking, Answering, Closing }
 public enum SpiritWindowEvent { None, DraftTooLong, Close }
 public enum SpiritCloseReason { None, Finished, Budget, Replies, Silence, Agreed, Dismissed, PlayerActed, TrolaActive, Escape, Restart, Disabled, Timeout }
-public enum SpiritSound { BreathIn, Exhale, Gasp, Shimmer, Clank, Hammer, Thud, Clatter, GateCreak, DrumHit }
+public enum SpiritSound { BreathIn, Exhale, Gasp, Shimmer, Clank, Hammer, Thud, Clatter, GateCreak, DrumHit, LeatherCreak, GateLatch, Wolf, PttPress, PttRelease }
 
 public sealed class SpiritDecision
 {

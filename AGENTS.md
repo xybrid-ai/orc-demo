@@ -21,6 +21,9 @@ address Trola. See docs/spirit.md.
 Speech input (hold Left Option) uses Whisper through the SDK: stage it with
 python3 tools/setup_asr.py; see docs/voice-input.md. Spoken answers at Trola's
 choice buttons go through d1 POST /choose (restart serve_decisions.py after updating).
+Push-to-talk shares its soft press/release clicks, amber "Speaking to Gatekeeper"
+indicator and music/camp recede with scripted video takes; use each take's exact
+input window and skip a press click already baked into a recording.
 Subtitles reveal phrase by phrase (display only, speech unchanged); see docs/subtitles.md.
 The first start shows the NIGHT WATCH title over the distant camp, then each encounter opens with a road approach,
 both run by ExperienceDirector; TrolaAtmosphere stays the single camera writer. -xybridNoTitle skips the title,
@@ -32,5 +35,8 @@ After admission the player enters the camp explicitly (Enter camp, or clear word
 restart serve_decisions.py after updating); endings carry a reason beside the outcome. See docs/entry.md.
 Only an Expelled ending strikes: GatekeeperPerformer applies the strike last (after the idle and its offsets) and
 ExperienceDirector knocks the viewpoint down; calm refusals stay calm. See docs/defeat.md.
+The night-watch score (45 s bowed bed, sparse F–E–D phrases, warm gate resolve) lives in ProceduralAudio/CampSoundscape;
+expulsion leaves wind and fire. Trola's weight shift has a faint creak, the gate a latch and the approach an occasional
+wolf. See docs/spirit.md.
 Default validation: one Editor confirmation; no builds or measurement suites
 unless explicitly requested. See README.md for external dependency limits.
