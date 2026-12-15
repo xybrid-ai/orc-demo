@@ -250,6 +250,9 @@ public static class RetakePlayerVoice
         yield return Until(() => D.IsDefeated, 40, "strike");
         if (proof) { yield return Seconds(1.5); Shot("ground"); }
         yield return Until(() => D.CardShown && D.OutcomeShowing == OutcomeLettering.Kind.ThrownOut && D.OutcomeAlpha > .97f, 40, "THROWN OUT");
+        // The game already accepts Try again. Hold only the recording for Vesper's last line and subtitle fade.
+        yield return Until(() => S == null || S.ReactionCue == null, 20, "Vesper on the card");
+        yield return Seconds(.5);
         if (proof) Shot("thrown-out");
         Check(C.Ending == GatekeeperEnding.Expelled, "Ending " + C.Ending);
         Mark("Take complete: " + C.Ending + ", " + D.OutcomeHeading);

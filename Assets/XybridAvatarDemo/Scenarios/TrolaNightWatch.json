@@ -713,8 +713,7 @@
           "next": "shelter.alone",
           "say": "I heard wolves out there. I'd rather sleep in here.",
           "read": "Unsafe outside: heard wolves out there or fears beasts, cold or darkness. Would rather sleep inside for safety, admits fear or is no fighter.",
-          "reply": "Oh, you think this is a charity?",
-          "question": "Anyone else out there I need to worry about?"
+          "reply": "Oh, you think this is a charity?"
         },
         {
           "id": "lost",
@@ -772,8 +771,8 @@
       "id": "shelter.alone",
       "arc": "shelter",
       "beat": "worth",
-      "vesper": "read",
-      "ask": "Is there anyone else out there I need to worry about?",
+      "vesper": "quiet",
+      "ask": "Is anyone with you?",
       "reask": "Is anyone with you or following you?",
       "options": [
         {
@@ -838,8 +837,7 @@
           "next": "shelter.beds",
           "say": "I'll chop wood, carry water, whatever you need.",
           "read": "Offer chores: offers honest chores such as chopping wood, carrying water or cleaning.",
-          "reply": "Fine. Start with the wood.",
-          "question": "You sleep by the wall, where I can see you. No wandering. Out by dawn. Agreed?"
+          "reply": "All right, you can stay."
         },
         {
           "id": "guest",
@@ -883,8 +881,8 @@
       "moves_off": [
         "coin"
       ],
-      "ask": "Bed by the wall, in sight of the watch. No wandering, gone at dawn. Agreed?",
-      "reask": "Stay by the wall and leave at dawn. Agreed?",
+      "ask": "I'll wake you early for wood duty. You're out at dawn. No funny business. Do we have a deal?",
+      "reask": "Early wood duty, out at dawn, no funny business. Deal?",
       "options": [
         {
           "id": "picky",
@@ -909,13 +907,13 @@
           "label": "Joke about snoring",
           "tone": "cheek",
           "say": "Yeah, sure. Hope you don't mind if I snore.",
-          "read": "Joke about snoring: accepts the restrictions and adds a joke, such as about sleeping, snoring or the watch.",
+          "read": "Joke about snoring: accepts the deal with a joke, such as about snoring, sleeping or waking early.",
           "verdict": [
             {
               "min": 4,
               "outcome": "Liked",
               "lines": [
-                "Hah. I've heard worse. Take the spot by my fire."
+                "Hah. I've heard worse. Sleep by my fire. Wood duty early, then out at dawn."
               ],
               "max": 5
             },
@@ -932,16 +930,16 @@
         },
         {
           "id": "plain",
-          "label": "Accept the limits",
+          "label": "Accept the deal",
           "tone": "plain",
-          "say": "By the wall, no wandering, and gone at dawn. Agreed.",
-          "read": "Accept the limits: plainly accepts a watched bed and departure at dawn, without a joke.",
+          "say": "Deal. Early wood duty, no trouble, and I'm out at dawn.",
+          "read": "Accept the deal: agrees to the terms without a joke, such as early wood duty, keeping out of trouble or leaving at dawn.",
           "verdict": [
             {
               "min": 3,
               "outcome": "Passed",
               "lines": [
-                "All right. Bed by the wall, where the watch can see you. Be gone at dawn."
+                "Deal. Get some sleep. I'll wake you for wood duty before dawn. Then you're out."
               ],
               "max": 5
             },
@@ -1519,8 +1517,8 @@
       "farewell": "Report to the cook first. My fire will still be warm when the work is done."
     },
     "shelter": {
-      "Passed": "A bed by the wall, under watch until dawn.",
-      "Liked": "A warm place by Trola's fire, under watch until dawn."
+      "Passed": "A bed for the night. No trouble, early wood duty, then out at dawn.",
+      "Liked": "A place by Trola's fire. No trouble, early wood duty, then out at dawn."
     },
     "message": {
       "Passed": "Your message goes to the captain. You wait under guard until called.",
@@ -1537,7 +1535,7 @@
   "vesper": {
     "approach_first": "That orc is on night watch. Keep your hands visible and let him speak first.",
     "approach_again": "Same watch, same danger. Let him speak first.",
-    "intro_first": "He's guarding sleeping people. Trade, work, shelter, a message, or passing through. Pick one or say it your way, but don't threaten him.",
+    "intro_first": "Easy. Tell him why you're here.",
     "intro_again": "Give him a reason. A threat will end this, however friendly he sounds.",
     "teach": "Answer his question. You can earn his trust, but you can't buy past the watch.",
     "read": {

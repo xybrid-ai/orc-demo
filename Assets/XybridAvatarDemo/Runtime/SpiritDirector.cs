@@ -29,7 +29,7 @@ public sealed class SpiritDirector : MonoBehaviour
     // and ended before Trola speaks. Advice guards never cancel it while Trola has not started.
     public SpiritCue ApproachCue => approachCue;
     public bool IsWarning => approachSaying;
-    // Trola's strike (docs/defeat.md): her reaction is chosen and prefetched as he winds up, said once the player is down,
+    // Trola's strike (docs/defeat.md): her reaction is chosen and prefetched as he winds up, said over the end card,
     // and ended by a restart. While it is active nothing else she does may stop her voice.
     public SpiritCue ReactionCue => reactionCue;
     public bool IsReacting => reactionSaying;
@@ -241,12 +241,13 @@ public sealed class SpiritDirector : MonoBehaviour
         }
         catch (Exception error) { Fail(error); }
     }
-    public void SayReaction()
+    public void SayReaction(Transform card)
     {
         if (!reactionActive || reactionSaying || !Active) return;
         try
         {
             reactionSaying = true; defeatSeen = true;
+            Presence.PlaceOnCard(card);
             Presence.Show(SpiritMomentKind.Whisper, SpiritAdvisor.Band(Controller.Patience), true);
             Voice.Say(reactionCue, ++token);
             Note("defeat reaction → " + reactionCue.LineId);
@@ -255,6 +256,7 @@ public sealed class SpiritDirector : MonoBehaviour
     }
     public void EndReaction(bool snap)
     {
+        if (snap && Presence != null) Presence.ClearCardLine();
         if (!reactionActive) return;
         bool saying = reactionSaying;
         reactionActive = reactionSaying = false; reactionCue = null; token++;

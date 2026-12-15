@@ -141,7 +141,7 @@ public sealed class NightWatchLineSource : IGatekeeperLineSource
         if (lesson) advice = v.teach;
         else if (node.vesper == "feeling") advice = v.feeling.At(after);
         else if (delta < 0) advice = v.read.bad.At(after);
-        else if (Math.Sign(before - 3) != Math.Sign(after - 3)) advice = v.read.good.At(after);
+        else if (node.vesper == "read" && Math.Sign(before - 3) != Math.Sign(after - 3)) advice = v.read.good.At(after);
         string question = string.IsNullOrWhiteSpace(band?.question) ? option.question : band.question;
         return ReplyAndAsk(reply, string.IsNullOrWhiteSpace(question) ? node.ask : question, delta < 0, .45f, delivery);
     }

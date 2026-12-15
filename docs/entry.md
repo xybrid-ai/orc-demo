@@ -38,7 +38,7 @@ and it never takes clicks itself.
 | --- | --- | --- | --- |
 | Admission (`Passed` or `Liked`) | **ACCESS GRANTED**, ice blue (#9FD8F2), in the upper middle of the screen | The frame admission opens the gate (`GateOpenRequested`), as the doors start to swing | Holds 1.5 s and fades away over 1 s. The conversation goes on underneath: Thank him, Ask for advice and Enter camp stay visible and clickable. |
 | Calm refusal (`Refused`) | **ACCESS DENIED**, crimson (#B0141E) | 0.3 s after Trola finishes speaking (the encounter `Ended`) | Stays, with the reason (`Prompt.EndDetail`, such as "Trola wasn't convinced.") and **Try again** under it, over a soft dark band. No strike and no black: his last subtitle and Vesper's words stay. |
-| Expulsion (`Expelled`) | **THROWN OUT**, crimson | After the strike, the fall, Vesper's reaction and the fade to black ([docs/defeat.md](defeat.md)) | Stays on the defeat card, with the reason and **Try again**. |
+| Expulsion (`Expelled`) | **THROWN OUT**, crimson | After the fall and fade to black. Vesper reacts over the card ([docs/defeat.md](defeat.md)) | Stays on the defeat card, with the reason and **Try again**. |
 
 With the [interface skin](interface.md), all three share one banner behind the lettering: a dark band with the
 pack's spiked bar above and its bar below. ACCESS DENIED's reason sits on a parchment bar, and Try again is framed.

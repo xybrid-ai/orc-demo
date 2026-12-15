@@ -5,17 +5,19 @@ answers address Trola. The [night watch](night-watch.md) reads her lines from
 the `vesper` section of [the tree](../Assets/XybridAvatarDemo/Scenarios/TrolaNightWatch.json).
 
 On the [road approach](approach.md), Vesper warns the player before Trola
-speaks. Skipping the walk cancels the warning. At the gate she names five
-possible reasons for visiting. After the first business choice she explains
-how to earn trust. **Try again** uses shorter greetings and skips that lesson.
+speaks. Skipping the walk cancels the warning. At the gate she says
+“Easy. Tell him why you’re here.” After the first business choice she explains
+how to earn trust. **Try again** uses a separate reminder and skips that lesson.
 Scheduling consumes each introduction even if the player interrupts. A new
 Play session resets them, including with domain reload disabled.
 
 Vesper reacts to standing moves, repeated moves, setbacks and improvements
 that change Trola's mood. She stays quiet on ordinary answers while his mood
-holds steady. Before the verdict she shares a feeling about his reaction.
+holds steady and leaves the shelter question “Is anyone with you?” to the
+player. Before the verdict she shares a feeling about his reaction.
 She comments when the gate opens and on a calm refusal. After an expulsion
-she waits for the camera to land before speaking.
+she waits for **THROWN OUT** to become readable. Her subtitle appears above
+the heading and **Try again** clears it along with her voice.
 
 The stage, question ID and turn count identify a night-watch checkpoint.
 Returning after a neutral reply, clarification or idle taunt does not repeat

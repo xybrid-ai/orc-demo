@@ -535,10 +535,12 @@ public sealed class GatekeeperPerformer : MonoBehaviour
         Rotate(chest, right, blow.Lean * .4f); Rotate(upperChest, right, blow.Lean * .6f);
         float side = Vector3.Dot(armUpper.t.position - root.position, right) >= 0 ? 1 : -1;
         Vector3 toViewer = (strikeTarget - armUpper.t.position).normalized;
-        // Cocked: elbow up and out, fist back by the head. Landed: the arm straight at the viewer, coming slightly across.
-        Vector3 cockedUpper = (up * .9f - forward * .35f + right * side * .45f).normalized;
-        Vector3 cockedLower = (up * .35f - forward * .8f + right * side * .1f).normalized;
-        Vector3 landedUpper = (toViewer - right * side * .12f).normalized, landedLower = toViewer;
+        // Keep the elbow below the pauldron and the hand just in front of it. The forearm
+        // unfolds as the shoulder comes round, with a little bend left at contact.
+        Vector3 cockedUpper = (right * side * .68f - up * .58f - forward * .42f).normalized;
+        Vector3 cockedLower = (up * .75f + forward * .72f - right * side * .24f).normalized;
+        Vector3 bend = right * side * .1f - up * .08f;
+        Vector3 landedUpper = (toViewer + bend).normalized, landedLower = (toViewer - bend).normalized;
         Vector3 down = Vector3.Cross(up, landedUpper).normalized;
         Vector3 throughUpper = Quaternion.AngleAxis(blow.Timing.followDrop, down) * landedUpper;
         Vector3 throughLower = Quaternion.AngleAxis(blow.Timing.followDrop * 1.3f, down) * landedLower;

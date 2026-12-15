@@ -190,11 +190,27 @@ public sealed class SpiritPresence : MonoBehaviour
     }
 
     public void SetVoiceEnvelope(float rms) { envelope = Mathf.Clamp01(rms); }
+
+    // The end card draws above the black fade. Keep the same phrase reveal and 83% anchor
+    // there, clear of the heading at 60%. A retry can interrupt the line or its fade.
+    public void PlaceOnCard(Transform card)
+    {
+        line.rectTransform.SetParent(card, false);
+    }
+
+    public void ClearCardLine()
+    {
+        if (line == null || line.transform.parent == textCanvas.transform) return;
+        lineAlpha = lineTarget = 0;
+        line.text = lineText = "";
+        line.rectTransform.SetParent(textCanvas.transform, false);
+    }
+
     public void ShowLine(string text, bool firstOfSession)
     {
         if (!built) return;
         lineText = text ?? ""; linePhrases = GatekeeperSubtitleTiming.Phrases(lineText); revealVisible = -1;
-        nameTag.text = Spaced(spiritName); nameTag.enabled = firstOfSession;
+        nameTag.text = Spaced(spiritName); nameTag.enabled = firstOfSession && line.transform.parent == textCanvas.transform;
         // Skipping the road can make the longer business introduction her first line.
         if (firstOfSession)
         {

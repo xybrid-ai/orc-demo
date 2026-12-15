@@ -44,6 +44,15 @@ or a new voice clause cannot restart them. Trola is watchful again by the
 time the gate opens. See [facial performance](trola-turns.md#facial-performance)
 for the underlying poses and speech timing.
 
+## Shelter
+
+Trola follows his charity remark with “Is anyone with you?” Vesper leaves
+that question open for the player's answer. Offering chores earns a deal
+for the night. Trola wakes the player early for wood duty, expects them to
+stay out of trouble and sends them on their way at dawn. The gate stays
+closed until the player accepts and Trola delivers a successful verdict.
+Both the plain acceptance and the snoring joke keep those terms.
+
 ## Waiting
 
 Trola gives a silent player two reminders at each question, then waits.
